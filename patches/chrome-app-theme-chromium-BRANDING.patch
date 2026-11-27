@@ -19,6 +19,6 @@ index f8363d5b294fe210ebfdd18374e95b54d6ff5c17..96593ded7910b778228f25892cffce9a
 +PRODUCT_INSTALLER_FULLNAME=Compass Installer
 +PRODUCT_INSTALLER_SHORTNAME=Compass Installer
 +COPYRIGHT=Copyright @LASTCHANGE_YEAR@ The Compass Authors. All rights reserved.
-+MAC_BUNDLE_ID=it.cipi1965.compass
++MAC_BUNDLE_ID=browser.compass.orevx
 +MAC_CREATOR_CODE=Cmps
  MAC_TEAM_ID=

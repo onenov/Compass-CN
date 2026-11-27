@@ -588,7 +588,7 @@ class MacJoinsReleaseTest(unittest.TestCase):
 
   def add(self, manifest, chromium='157.0.8103.51'):
     from unittest import mock
-    info = {'CompassVersion': '20261121.1035', 'SUFeedURL': 'x',
+    info = {'CompassVersion': '20261121.1035', 'SUFeedURL': release.MAC_FEED,
             'CFBundleShortVersionString': chromium,
             'LSMinimumSystemVersion': '12.0'}
     with tempfile.TemporaryDirectory() as d:
@@ -614,9 +614,34 @@ class MacJoinsReleaseTest(unittest.TestCase):
     self.assertEqual(len(manifest['releases']), 1)
     self.assertIs(added, manifest['releases'][0])
     self.assertIn('win', added)
-    self.assertEqual(added['mac']['file'], 'mac/Compass-20261121.1035.dmg')
+    self.assertEqual(added['mac']['file'], 'downloads/compass/20261121.1035/Compass-20261121.1035.dmg')
+    self.assertEqual(added['mac']['url'], release.MAC_BASE_URL + '/' + added['mac']['file'])
     self.assertEqual([p.name for p in release.mac_release_files(added)],
                      ['Compass-20261121.1035.dmg'])
+
+  def test_retry_stages_archives_before_public_feed(self):
+    from unittest import mock
+    manifest = self.windows_first()
+    entry = self.add(manifest)
+    mac = entry['mac']
+    path = 'downloads/compass/20261121.1035/from.delta'
+    delta = {'file': path, 'url': release.MAC_BASE_URL + '/' + path,
+             'from': '20261120.1000', 'ed_signature': 'sig', 'size': 5}
+    mac['deltas'].append(delta)
+    entry['date'] = '2026-11-21T10:35:00Z'
+    with tempfile.TemporaryDirectory() as folder:
+      public = Path(folder)
+      with mock.patch.object(release, 'MAC_PUBLIC', public), \
+          mock.patch.object(release, 'upload_mac') as upload:
+        release.stage_mac(manifest, upload=True)
+      feed = public / 'compass/mac/appcast.xml'
+      upload.assert_called_once_with(
+          [public / mac['file'], public / delta['file'],
+           public / 'compass/releases.json', feed], public)
+      xml = ET.parse(feed)
+      self.assertEqual(release.MAC_FEED, xml.findtext('./channel/link'))
+      self.assertEqual([mac['url'], delta['url']],
+                       [el.get('url') for el in xml.iter('enclosure')])
 
   def test_refuses_a_second_mac_build(self):
     manifest = self.windows_first()

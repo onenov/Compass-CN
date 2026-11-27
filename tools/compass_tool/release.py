@@ -52,6 +52,12 @@ DELTA_COUNT = 3
 
 RELEASE_DIR = Path.home() / 'Library' / 'Application Support' / \
     'Compass Release'
+MAC_BASE_URL = 'https://browser-update.orevx.com'
+MAC_FEED = MAC_BASE_URL + '/compass/mac/appcast.xml'
+MAC_RELEASE_DIR = RELEASE_DIR.with_name('Compass-CN Release')
+MAC_PUBLIC = MAC_RELEASE_DIR / 'public'
+MAC_KEY_FILE = Path(os.environ.get('COMPASS_SPARKLE_KEY_FILE',
+    Path(__file__).resolve().parents[3] / 'Cert/compass/sparkle_ed25519.key'))
 KEY_FILE = RELEASE_DIR / 'sparkle_ed25519.key'
 SITE_DIR = RELEASE_DIR / 'site'
 
@@ -228,6 +234,56 @@ def appcast(manifest: Dict, base_url: str = BASE_URL) -> str:
           '</rss>\n' % (base_url, '\n'.join(items)))
 
 
+def write_mac_feeds(manifest: Dict, public: Path) -> List[Path]:
+  site = public / 'compass'
+  save(manifest, site)
+  feed = site / 'mac' / 'appcast.xml'
+  feed.parent.mkdir(parents=True, exist_ok=True)
+  feed.write_text(appcast(manifest, MAC_BASE_URL + '/compass'))
+  return [site / 'releases.json', feed]
+
+
+def check_mac_server(manifest: Dict) -> None:
+  import urllib.error
+  import urllib.request
+  from xml.etree import ElementTree
+  try:
+    remote = fetch_manifest(MAC_BASE_URL + '/compass')
+  except urllib.error.HTTPError as error:
+    if error.code != 404:
+      raise
+    # A fresh site has an empty Sparkle feed until its first release.
+    with urllib.request.urlopen(MAC_FEED, timeout=30) as response:
+      channel = ElementTree.parse(response).find('./channel')
+    if channel is None or channel.find('item') is not None:
+      raise ReleaseError('missing Compass-CN releases.json on a populated site')
+    return
+  check_against_server(manifest, remote)
+
+
+def upload_mac(paths: List[Path], public: Path) -> None:
+  host, ssh = upload_target(MAC_RELEASE_DIR / 'upload.json')
+  for path in paths:
+    subprocess.run(['rsync', '-Rt', '-e', ssh, str(path.relative_to(public)),
+                    host + ':/opt/browser-update/public/'], cwd=public,
+                   check=True)
+
+
+def stage_mac(manifest: Dict, upload: bool) -> None:
+  feeds = write_mac_feeds(manifest, MAC_PUBLIC)
+  if upload:
+    # Also supports retrying a staged release with "release feeds". Transfer
+    # every referenced file before switching the public feed; rsync skips
+    # files already present on the server.
+    archives = []
+    for entry in manifest['releases']:
+      mac = entry.get('mac')
+      if mac:
+        archives.extend(MAC_PUBLIC / asset['file']
+                        for asset in [mac] + mac.get('deltas', []))
+    upload_mac(archives + feeds, MAC_PUBLIC)
+
+
 def _timestamp(iso: str) -> float:
   import calendar
   return calendar.timegm(time.strptime(iso, '%Y-%m-%dT%H:%M:%SZ'))
@@ -322,8 +378,8 @@ def add_mac_release(manifest: Dict, dmg: Path, channel: str, commit: str,
   if not version:
     raise ReleaseError('%s has no CompassVersion: build with compass_version '
                        'set (compass release does)' % dmg)
-  if info.get('SUFeedURL') is None:
-    raise ReleaseError('%s has no SUFeedURL: not a release build' % dmg)
+  if info.get('SUFeedURL') != MAC_FEED:
+    raise ReleaseError('%s does not use the Compass-CN update feed' % dmg)
   existing = [r for r in manifest['releases'] if r['version'] == version]
   if existing and existing[0].get('mac'):
     raise ReleaseError('release %s has a Mac build already' % version)
@@ -331,17 +387,19 @@ def add_mac_release(manifest: Dict, dmg: Path, channel: str, commit: str,
     raise ReleaseError('release %s is Chromium %s, not %s' % (
         version, existing[0]['chromium'], info['CFBundleShortVersionString']))
 
-  mac_dir = site / 'mac'
+  if not re.fullmatch(r'[0-9]+(?:\.[0-9]+)+', version):
+    raise ReleaseError('invalid CompassVersion: %s' % version)
+  mac_dir = site / 'downloads' / 'compass' / version
   mac_dir.mkdir(parents=True, exist_ok=True)
   archive = mac_dir / ('Compass-%s.dmg' % version)
   shutil.copyfile(dmg, archive)
   sign_update = tools / 'sign_update'
   mac = {
-      'file': 'mac/' + archive.name,
-      'url': github_url(version, archive.name),
+      'file': archive.relative_to(site).as_posix(),
+      'url': MAC_BASE_URL + '/' + archive.relative_to(site).as_posix(),
       'size': archive.stat().st_size,
       'sha256': sha256(archive),
-      'ed_signature': ed_sign(sign_update, archive),
+      'ed_signature': ed_sign(sign_update, archive, MAC_KEY_FILE),
       'minimum_system_version': info.get('LSMinimumSystemVersion', ''),
       'deltas': make_deltas(manifest, archive, version, tools, site),
   }
@@ -492,7 +550,7 @@ def make_deltas(manifest: Dict, archive: Path, version: str, tools: Path,
     return deltas
   with MountedApp(archive) as new_app:
     for release in earlier:
-      delta = site / 'mac' / ('Compass-%s-%s.delta' %
+      delta = archive.parent / ('Compass-%s-%s.delta' %
                               (release['version'], version))
       with MountedApp(site / release['mac']['file']) as old_app:
         print('delta %s -> %s' % (release['version'], version))
@@ -500,10 +558,10 @@ def make_deltas(manifest: Dict, archive: Path, version: str, tools: Path,
                         str(new_app), str(delta)], check=True)
       deltas.append({
           'from': release['version'],
-          'file': 'mac/' + delta.name,
-          'url': github_url(version, delta.name),
+          'file': delta.relative_to(site).as_posix(),
+          'url': MAC_BASE_URL + '/' + delta.relative_to(site).as_posix(),
           'size': delta.stat().st_size,
-          'ed_signature': ed_sign(tools / 'sign_update', delta),
+          'ed_signature': ed_sign(tools / 'sign_update', delta, MAC_KEY_FILE),
       })
   return deltas
 

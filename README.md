@@ -121,3 +121,9 @@ Chromium 源码默认检出到仓库旁的 `../compass-chromium`，可通过环�
 Compass 与 Chromium 一样采用 [BSD 三条款许可证](LICENSE)。`server/` 中的同步服务器派生自 [brave/go-sync](https://github.com/brave/go-sync)，继续遵循 Mozilla 公共许可证 2.0，详见[服务器许可证](server/LICENSE)和[版权声明](server/NOTICE.md)。Chromium 及其包含的第三方代码保留各自的许可证。
 
 Compass 是独立项目，与 Arc 的开发商 The Browser Company 及 Google 均无隶属关系。
+
+### macOS 自建更新源
+
+正式版的 Sparkle 清单位于 `https://browser-update.orevx.com/compass/mac/appcast.xml`。稳定版、测试版和每日构建共用该清单，完整安装包和差分包位于 `/downloads/compass/<版本>/`。
+
+`compass release publish --no-upload` 在本地准备签名后的安装包和清单，站点目录为 `~/Library/Application Support/Compass-CN Release/public/`。通过 `COMPASS_SPARKLE_KEY_FILE` 指定私钥。正式发布时可在同级的 `Compass-CN Release/upload.json` 配置 rsync 的 `host`、可选的 `port` 和 `key`，去掉 `--no-upload` 即可先传安装包，再更新服务器 `/opt/browser-update/public/` 中的清单。

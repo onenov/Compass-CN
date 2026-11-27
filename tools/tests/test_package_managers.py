@@ -79,7 +79,7 @@ class CaskTest(unittest.TestCase):
     self.assertIn('  depends_on macos: :ventura\n', text)
     self.assertIn('  app "Compass.app"\n', text)
     self.assertIn('json.dig("mac", "version")', text)
-    self.assertIn('"~/Library/Preferences/it.cipi1965.compass.plist",', text)
+    self.assertIn('"~/Library/Preferences/browser.compass.orevx.plist",', text)
     self.assertTrue(text.endswith('end\n'))
 
   def test_zap_paths_are_sorted(self):

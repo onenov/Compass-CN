@@ -859,13 +859,14 @@ def _release(layout: Layout, args) -> None:
     print(symbols.symbolicate(args.version, args.offsets,
                               args.cpu or 'arm64', args.binary), end='')
     return
-  manifest = release.load()
-  # Everything that writes the feeds starts from the server's releases: a
-  # stale local copy would drop the ones it lacks (build-win only reads the
-  # server's).
-  if args.action in ('publish', 'publish-win', 'promote', 'feeds') and \
-      not args.no_upload:
-    release.check_against_server(manifest, release.fetch_manifest())
+  mac = args.action == 'publish' or (sys.platform == 'darwin' and
+        args.action in ('list', 'promote', 'feeds'))
+  manifest = release.load(release.MAC_PUBLIC / 'compass') if mac else release.load()
+  if args.action in ('publish', 'publish-win', 'promote', 'feeds') and not args.no_upload:
+    if mac:
+      release.check_mac_server(manifest)
+    else:
+      release.check_against_server(manifest, release.fetch_manifest())
   if args.action == 'list':
     for r in manifest['releases']:
       print('%-15s %-7s %s  chromium %s  %s' % (
@@ -883,6 +884,10 @@ def _release(layout: Layout, args) -> None:
       raise CommandError('%s is on %s: it can only go to a more tested '
                          'channel' % (args.version, found['channel']))
     found['channel'] = to
+    if mac:
+      release.stage_mac(manifest, not args.no_upload)
+      print('%s is on %s' % (args.version, to))
+      return
     feeds = release.write_feeds(manifest)
     if not args.no_upload:
       release.promote_on_github(found)
@@ -891,6 +896,9 @@ def _release(layout: Layout, args) -> None:
     promote_android(args.version, to, args.no_upload)
     return
   if args.action == 'feeds':
+    if mac:
+      release.stage_mac(manifest, not args.no_upload)
+      return
     feeds = release.write_feeds(manifest)
     if not args.no_upload:
       release.upload(feeds)
@@ -950,22 +958,16 @@ def _release(layout: Layout, args) -> None:
   # The build takes hours, and another release (Windows, say) may have come
   # out since the start: begin again from the latest releases, or the feeds
   # would drop it.
-  manifest = release.load()
+  public = release.MAC_PUBLIC
+  manifest = release.load(public / 'compass')
   if not args.no_upload:
-    release.check_against_server(manifest, release.fetch_manifest())
+    release.check_mac_server(manifest)
   added = release.add_mac_release(manifest, dmgs[0], args.channel,
-                                  git_commit(layout.root), tools,
+                                  git_commit(layout.root), tools, site=public,
                                   notes=args.notes or '')
-  feeds = release.write_feeds(manifest)
-  if not args.no_upload:
-    release.publish_assets(added, release.mac_release_files(added),
-                           git_commit(layout.root, short=False))
-    release.upload(feeds)
-  print('released %s on %s: %s' % (added['version'], args.channel,
-                                   release.archive_url(added['mac'])))
-  if not args.no_upload:
-    # The Homebrew tap's cask. Never fails the release (it's out by now).
-    package_managers.after_mac_release(added, args.no_package_managers)
+  release.stage_mac(manifest, not args.no_upload)
+  print('Compass %s (%s): %s' % (added['version'], args.channel,
+                                  release.archive_url(added['mac'])))
   # The dSYMs of each CPU's build (a universal app's are in the per-CPU out
   # directories it was merged from).
   if args.universal:

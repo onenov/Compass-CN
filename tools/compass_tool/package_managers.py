@@ -56,7 +56,7 @@ MACOS_NAMES = {
 }
 DEFAULT_MINIMUM_MACOS = '13.0'
 # Bundle ID and folders the app writes, for `brew uninstall --zap`.
-MAC_BUNDLE_ID = 'it.cipi1965.compass'
+MAC_BUNDLE_ID = 'browser.compass.orevx'
 
 # winget --------------------------------------------------------------------
 
@@ -129,8 +129,8 @@ cask "%(token)s" do
 
   zap trash: [
     "~/Library/Application Support/Compass",
-    "~/Library/Caches/Compass",
     "~/Library/Caches/%(bundle)s",
+    "~/Library/Caches/Compass",
     "~/Library/HTTPStorages/%(bundle)s",
     "~/Library/Preferences/%(bundle)s.plist",
     "~/Library/Saved Application State/%(bundle)s.savedState",
