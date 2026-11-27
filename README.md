@@ -1,140 +1,123 @@
 <p align="center">
-  <img src="assets/compass.svg" alt="" width="96" height="96">
+  <img src="assets/compass.svg" alt="Compass 标志" width="96" height="96">
 </p>
 
 <h1 align="center">Compass</h1>
 
 <p align="center">
-  An open-source Arc alternative built on Chromium: a sidebar of spaces,
-  pinned tabs and folders, and sync that never needs an account.
+  Compass 是一款基于 Chromium 的开源浏览器，为习惯 Arc 的用户提供另一种选择。<br>
+  在侧栏里管理空间、固定标签页和文件夹，无需注册账号即可跨设备同步。
 </p>
 
 <p align="center">
-  <a href="https://compassbrowser.org">compassbrowser.org</a> ·
-  <a href="https://compassbrowser.org/#download">Download</a> ·
-  <a href="https://github.com/Compass-Browser/Compass/issues">Issues</a> ·
-  <a href="ARCHITECTURE.md">Architecture</a> ·
-  <a href="CONTRIBUTING.md">Contributing</a>
+  <a href="https://compassbrowser.org">官方网站</a> ·
+  <a href="https://compassbrowser.org/#download">下载上游发行版</a> ·
+  <a href="https://github.com/Compass-Browser/Compass/issues">上游问题反馈</a> ·
+  <a href="ARCHITECTURE.md">架构说明</a> ·
+  <a href="CONTRIBUTING.md">贡献指南</a>
 </p>
 
-## What it is
+本仓库维护 Compass 的桌面简体中文界面。如需使用本仓库的译文，请参阅[源码构建](#源码构建)。
 
-Compass keeps Chromium's engine, extensions and security model, and replaces
-the tab strip with a sidebar:
+<a id="what-it-is"></a>
 
-- **Spaces:** separate sets of tabs for work, home and everything else, each
-  with its own colors and, if you like, its own profile.
-- **Pinned tabs and folders:** the sites you live in, nested in folders, kept
-  as you left them.
-- **Split view:** two tabs side by side in one window.
-- **Command bar, Peek and little windows:** open things quickly, preview a
-  link without opening a tab, and read links from other apps in a small
-  window of their own.
-- **Automatic picture-in-picture** when you leave a tab that's playing video.
-- **Sync without an account:** devices pair with a short code; everything is
-  end-to-end encrypted, so the server ([`server/`](server)) can't read it.
-  You can run your own.
-- **Compass for iPhone** ([`ios/`](ios)): your spaces, tabs, history and
-  passwords from the desktop.
+## 主要功能
 
-## A personal project
+Compass 沿用 Chromium 的浏览器引擎、扩展系统和安全模型，用侧栏管理标签页。
 
-Compass is a personal project. I build it for my own use and share it in
-case it's useful to someone else. Most of the code is written with AI
-coding tools, with me directing and reviewing the work.
+- **空间。** 将工作、生活等不同用途的标签页分开。每个空间可以设置自己的配色，也可以使用独立的个人资料。
+- **固定标签页和文件夹。** 把常用网站固定在侧栏，按需放入多级文件夹，下次打开仍保留原来的布局。
+- **分屏。** 在同一个窗口中并排浏览两个标签页。
+- **命令栏、链接预览（Peek）和小窗。** 用命令栏快速打开内容，直接预览链接，或在独立的小窗里阅读来自其他应用的链接。
+- **自动画中画。** 切换到其他标签页时，正在播放的视频会自动进入画中画。
+- **免账号同步。** 设备通过短码配对，数据采用端到端加密。同步服务器无法读取内容，也可以[自行部署](server)。
+- **iPhone 版。** 在手机上使用桌面端的空间、标签页、历史记录和密码。[iOS 源码](ios)
 
-It comes as is, with no guarantee of any kind. It may have bugs, break
-after an update, or stop being maintained. Keep your own backups of
-anything you can't afford to lose, and use it at your own risk.
+<a id="a-personal-project"></a>
 
-### How sync security works
+## 关于这个项目
 
-- No accounts. The first device makes a random 128-bit seed. From it,
-  each device derives (HKDF-SHA256) an Ed25519 key that signs its
-  requests to the server, and a Chromium sync custom passphrase that
-  encrypts all data on the device before upload.
-- The server can see data types, item IDs, versions, sizes, times and
-  the device list (names, platforms). It can't see the content.
-- Adding a device: a code like `7-482913`. The 6 digits never reach the
-  server. The two devices run SPAKE2 over the server, then send the seed
-  with AES-256-GCM. A wrong code closes the pairing.
-- Recovery: the seed as 12 BIP39 words. Without a device or the words,
-  the data can't be recovered.
-- Every device holds the seed. Removing a device doesn't revoke it;
-  "Reset sync" makes a new seed.
-- No default server. You can run your own (`server/`).
+Compass 源于上游作者的个人需要。作者将它开源，供有相同需求的人使用。大部分代码借助 AI 编程工具编写，由作者决定实现方式并审查改动。
 
-Details: [docs/design/sync.md](docs/design/sync.md).
+项目按现状提供，不作担保。软件可能存在缺陷，更新后可能无法正常运行，也可能停止维护。请自行备份重要数据，并自行承担使用风险。
 
-## Download
+<a id="how-sync-security-works"></a>
 
-| Platform | Status | Get it |
+### 同步如何保护数据
+
+- **密钥。** 第一台设备生成一个随机的 128 位种子。各设备用 HKDF-SHA256 从种子派生出 Ed25519 密钥和 Chromium 同步所用的自定义加密口令。前者为发往服务器的请求签名，后者用于在设备上加密待上传的数据。
+- **服务器可见的信息。** 服务器能看到数据类型、条目 ID、版本、大小、时间，以及设备名称和平台等元数据。同步的具体内容保持加密。
+- **设备配对。** 配对码形如 `7-482913`，其中的六位数字只在设备端使用。两台设备通过服务器中转运行 SPAKE2，再用 AES-256-GCM 加密传输种子。输入错误的配对码会终止配对。
+- **恢复。** 种子可以表示为 12 个 BIP39 助记词。如果所有设备和助记词都丢失，就无法恢复数据。
+- **移除设备。** 每台设备都持有种子。从列表移除设备后，它已有的种子仍然有效。如需生成新种子，请使用“重置同步”。
+- **服务器。** 项目没有预设的同步服务器，可部署仓库中的 `server/` 服务。
+
+协议细节见[同步设计文档](docs/design/sync.md)。
+
+<a id="download"></a>
+
+## 下载上游发行版
+
+| 平台 | 版本 | 获取方式 |
 |---|---|---|
-| macOS 13 or later | Stable and beta | [compassbrowser.org](https://compassbrowser.org/#download) |
-| Windows 10/11, 64-bit | Beta | [compassbrowser.org](https://compassbrowser.org/#download) |
-| iPhone | Beta | [TestFlight](https://testflight.apple.com/join/SE4bmbk1) |
+| macOS 13 或更高版本 | 稳定版、测试版 | [官网下载](https://compassbrowser.org/#download) |
+| Windows 10 / 11（64 位） | 测试版 | [官网下载](https://compassbrowser.org/#download) |
+| iPhone | 测试版 | [TestFlight](https://testflight.apple.com/join/SE4bmbk1) |
 
-Or with a package manager:
-
-```sh
-brew install --cask compass-browser/tap/compass   # macOS, Homebrew
-winget install Compass.Browser                    # Windows (once winget-pkgs accepts it)
-```
-
-The desktop builds update themselves: Sparkle on macOS, Compass's own
-updater on Windows ([docs/design/updates.md](docs/design/updates.md)).
-
-## Building
-
-Compass is a full Chromium fork, so building it needs a machine that can
-build Chromium: about 100 GB of disk, and a few hours for the first build.
-Prerequisites for macOS and Windows are in [docs/building.md](docs/building.md).
+也可以通过包管理器安装：
 
 ```sh
-tools/compass init            # depot_tools + Chromium at config/chromium_version
-tools/compass gen debug       # out/Debug with Compass's GN args
-tools/compass build           # build Compass
-tools/compass run             # launch it with a development profile
-tools/compass test            # build and run compass_unittests
+brew install --cask compass-browser/tap/compass   # macOS，使用 Homebrew
+winget install Compass.Browser                    # Windows，待 winget-pkgs 收录后可用
 ```
 
-The Chromium checkout goes in `../compass-chromium`, next to this repository;
-set `COMPASS_CHROMIUM_DIR` to put it somewhere else. The iOS app
-(`tools/compass ios`) and the sync server ([server/README.md](server/README.md))
-build on their own and don't need Chromium.
+上游桌面版支持自动更新。macOS 使用 Sparkle，Windows 使用 Compass 自己的更新程序。[更新机制](docs/design/updates.md)
 
-## Repository layout
+<a id="building"></a>
 
-| Path | What |
+## 源码构建
+
+Compass 是完整的 Chromium 分支。首次构建需要约 100 GB 磁盘空间和数小时编译时间。macOS 和 Windows 所需的工具与环境见[构建文档](docs/building.md)。
+
+```sh
+tools/compass init            # 安装 depot_tools，检出 config/chromium_version 指定的 Chromium
+tools/compass gen debug       # 使用 Compass 的 GN 参数生成 out/Debug
+tools/compass build           # 编译 Compass
+tools/compass run             # 使用开发用个人资料启动
+tools/compass test            # 编译并运行 compass_unittests
+```
+
+Chromium 源码默认检出到仓库旁的 `../compass-chromium`，可通过环境变量 `COMPASS_CHROMIUM_DIR` 指定其他位置。iOS 应用（`tools/compass ios`）和[同步服务器](server/README.md)各自独立构建，无需检出 Chromium。
+
+<a id="repository-layout"></a>
+
+## 仓库结构
+
+| 路径 | 内容 |
 |---|---|
-| `browser/`, `common/`, `components/` | Compass's C++ code (`//compass/...`) |
-| `resources/`, `strings/` | WebUI (sidebar, settings, command bar) and strings |
-| `chromium_src/` | Compile-time overrides of upstream files ([README](chromium_src/README.md)) |
-| `patches/` | Small patches to upstream files, one per file ([README](patches/README.md)) |
-| `config/`, `build/` | Pinned Chromium version, GN args, build integration |
-| `ios/` | Compass for iPhone |
-| `server/` | The sync server, a fork of brave/go-sync |
-| `tools/` | The `compass` CLI, release tooling and end-to-end helpers |
-| `website/` | compassbrowser.org |
-| `docs/` | Building, rebasing and the design documents |
+| `browser/`、`common/`、`components/` | Compass 的 C++ 源码（`//compass/...`） |
+| `resources/`、`strings/` | 侧栏、设置、命令栏等 WebUI 及界面文案 |
+| `chromium_src/` | 编译时用于覆盖上游实现的文件。[目录说明](chromium_src/README.md) |
+| `patches/` | 修改上游源码的小型补丁，每个上游文件对应一份补丁。[目录说明](patches/README.md) |
+| `config/`、`build/` | 固定使用的 Chromium 版本、GN 参数和构建配置 |
+| `ios/` | Compass 的 iPhone 版 |
+| `server/` | 基于 brave/go-sync 的同步服务器 |
+| `tools/` | `compass` 命令行工具、发布工具和端到端测试辅助工具 |
+| `website/` | compassbrowser.org 网站源码 |
+| `docs/` | 构建指南、同步上游改动的说明和设计文档 |
 
-Start with [ARCHITECTURE.md](ARCHITECTURE.md); each feature has a design
-document in [docs/design/](docs/design).
+可以从[架构概览](ARCHITECTURE.md)读起，再按功能查阅[设计文档](docs/design)。
 
-## Contributing
+<a id="contributing"></a>
 
-Bug reports, ideas and pull requests are welcome: see
-[CONTRIBUTING.md](CONTRIBUTING.md). Please report security issues privately,
-as described in [SECURITY.md](SECURITY.md).
+## 参与贡献
 
-## License
+欢迎报告问题、提出想法或提交拉取请求。参与方式见[贡献指南](CONTRIBUTING.md)。如发现安全问题，请按[安全报告指南](SECURITY.md)私下反馈。
 
-Compass is under the BSD 3-Clause license, the same as Chromium
-([LICENSE](LICENSE)). The sync server in `server/` is a fork of
-[brave/go-sync](https://github.com/brave/go-sync) and stays under the Mozilla
-Public License 2.0 ([server/LICENSE](server/LICENSE),
-[server/NOTICE.md](server/NOTICE.md)). Chromium and the third-party code it
-includes keep their own licenses.
+<a id="license"></a>
 
-Compass is an independent project, not affiliated with The Browser Company
-(the makers of Arc) or with Google.
+## 许可证
+
+Compass 与 Chromium 一样采用 [BSD 三条款许可证](LICENSE)。`server/` 中的同步服务器派生自 [brave/go-sync](https://github.com/brave/go-sync)，继续遵循 Mozilla 公共许可证 2.0，详见[服务器许可证](server/LICENSE)和[版权声明](server/NOTICE.md)。Chromium 及其包含的第三方代码保留各自的许可证。
+
+Compass 是独立项目，与 Arc 的开发商 The Browser Company 及 Google 均无隶属关系。
