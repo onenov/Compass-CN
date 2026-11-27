@@ -51,6 +51,8 @@ const GROUP_LABELS: Record<string, string> = {
 };
 
 function loadGroups(): Promise<EmojiGroup[]> {
+  const language = document.documentElement.lang || navigator.language;
+  const simplifiedChinese = new Intl.Locale(language).maximize().script === 'Hans';
   groupsPromise ??= import('./emoji_data.js').then(
       ({EMOJI_GROUPS}) => EMOJI_GROUPS
           // Windows has no flag emoji: they'd show as two letters.
@@ -62,11 +64,12 @@ function loadGroups(): Promise<EmojiGroup[]> {
                      group.label,
                  icon: group.icon,
                  emoji: group.emoji.split('\n').map(line => {
-                   const [emoji, name, keywords] = line.split('\t');
+                   const [emoji, english, keywords, chinese, chineseKeywords] = line.split('\t');
+                   const name = simplifiedChinese && chinese ? chinese : english;
                    return {
                      emoji: emoji!,
                      name: name!,
-                     words: `${name} ${keywords}`.toLowerCase()
+                     words: `${english} ${keywords} ${simplifiedChinese ? chinese + ' ' + chineseKeywords : ''}`.toLowerCase()
                                 .split(/[\s:,]+/)
                                 .filter(word => word),
                    };

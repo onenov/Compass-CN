@@ -1,0 +1,148 @@
+diff --git a/chrome/app/resources/generated_resources_zh-CN.xtb b/chrome/app/resources/generated_resources_zh-CN.xtb
+index 647a76f..f6f372f 100644
+--- a/chrome/app/resources/generated_resources_zh-CN.xtb
++++ b/chrome/app/resources/generated_resources_zh-CN.xtb
+@@ -905,7 +905,7 @@
+ <translation id="1679810534535368772">确定要退出吗？</translation>
+ <translation id="167997285881077031">文字转语音的语音设置</translation>
+ <translation id="1682195225331129001">立即试用</translation>
+-<translation id="1682548588986054654">打开新的无痕式窗口</translation>
++<translation id="1682548588986054654">新建无痕窗口</translation>
+ <translation id="1682696837763999627">大号鼠标光标</translation>
+ <translation id="1682867089915960590">要开启光标浏览模式吗？</translation>
+ <translation id="1686550358074589746">启用滑行输入</translation>
+@@ -1409,7 +1409,7 @@
+ <translation id="2076228988744845354">可对“<ph name="EXTENSION_NAME" />”扩展程序执行的更多操作</translation>
+ <translation id="2076269580855484719">隐藏此插件</translation>
+ <translation id="2076672359661571384">中（推荐）</translation>
+-<translation id="2078019350989722914">退出前先发提醒信息 (<ph name="KEY_EQUIVALENT" />)</translation>
++<translation id="2078019350989722914">退出前确认（<ph name="KEY_EQUIVALENT" />）</translation>
+ <translation id="2079053412993822885">如果您删除了自己的某个证书，则不能再用该证书标识自己的身份。</translation>
+ <translation id="2079495302726689071">在新的<ph name="APP" />标签页中打开链接</translation>
+ <translation id="2079545284768500474">撤销</translation>
+@@ -2806,7 +2806,7 @@
+ <translation id="3115580024857770654">全部收起</translation>
+ <translation id="3115743155098198207">管理 Google 账号语言</translation>
+ <translation id="3117791853215125017">{COUNT,plural, =1{未能将 <ph name="ATTACHMENTS" />发送到“<ph name="DEVICE_NAME" />”}other{未能将 <ph name="ATTACHMENTS" />发送到“<ph name="DEVICE_NAME" />”}}</translation>
+-<translation id="3118319026408854581"><ph name="PRODUCT_NAME" />帮助</translation>
++<translation id="3118319026408854581"><ph name="PRODUCT_NAME" /> 帮助</translation>
+ <translation id="3118748462829336648">打开侧边栏</translation>
+ <translation id="3119743309973425629">文本光标闪烁速率</translation>
+ <translation id="3119948370277171654">您当时投放的是什么内容/网址？</translation>
+@@ -3064,7 +3064,7 @@
+ <translation id="3312300514034250578">增强型安全浏览</translation>
+ <translation id="3313622045786997898">证书签名值</translation>
+ <translation id="3314239811356311272">打开书签管理器(&amp;O)</translation>
+-<translation id="3315158641124845231">隐藏<ph name="PRODUCT_NAME" /></translation>
++<translation id="3315158641124845231">隐藏 <ph name="PRODUCT_NAME" /></translation>
+ <translation id="3317459757438853210">双面</translation>
+ <translation id="3317678681329786349">已禁止使用摄像头和麦克风</translation>
+ <translation id="3319863571062685443">您的地址已保存</translation>
+@@ -3087,7 +3087,7 @@
+ <translation id="3333961966071413176">所有联系人</translation>
+ <translation id="3334632933872291866"><ph name="WINDOW_TITLE" /> - 视频正在“画中画”模式中播放</translation>
+ <translation id="3335380372402547327">预览闪烁通知</translation>
+-<translation id="3335947283844343239">重新打开关闭的标签页</translation>
++<translation id="3335947283844343239">重新打开已关闭的标签页</translation>
+ <translation id="3336661809256024098">在“<ph name="GROUP_NAME" />”中新增标签页</translation>
+ <translation id="3336855445806447827">不确定</translation>
+ <translation id="3337568642696914359">不允许网站处理协议</translation>
+@@ -3182,7 +3182,7 @@
+ <translation id="3408555740610481810">正在使用摄像头和麦克风</translation>
+ <translation id="3409157109901479672">左侧</translation>
+ <translation id="3409513286451883969">将所选内容翻译为<ph name="LANGUAGE" />(&amp;T)</translation>
+-<translation id="3412265149091626468">跳到所选部分</translation>
++<translation id="3412265149091626468">跳到所选内容</translation>
+ <translation id="3413122095806433232">CA 证书颁发者：<ph name="LOCATION" /></translation>
+ <translation id="3414952576877147120">大小：</translation>
+ <translation id="3414966631182382431">您的<ph name="BEGIN_LINK" />浏览器由 <ph name="MANAGER" /> 管理<ph name="END_LINK" /></translation>
+@@ -3343,7 +3343,7 @@
+ <translation id="3525606571546393707">请尝试从其他文件夹中打开该文件，或选择“在基本编辑器中打开”以使用有限的查看和编辑选项。</translation>
+ <translation id="3526034519184079374">无法读取或更改网站的数据</translation>
+ <translation id="3527085408025491307">文件夹</translation>
+-<translation id="3527473647192919613">打开新的隔离窗口</translation>
++<translation id="3527473647192919613">新建隔离窗口</translation>
+ <translation id="3528498924003805721">快捷方式目标</translation>
+ <translation id="35296112145429559">固定滚动按钮</translation>
+ <translation id="3531070080754387701">Microsoft 365 无法从此文件夹中打开 <ph name="FILE_NAMES" /></translation>
+@@ -4904,7 +4904,7 @@
+ <translation id="4705082603944362042">{MIN_PIN_LENGTH,plural, =1{请输入新 PIN 码。PIN 码必须包含至少 1 个字符，且可以包含字母、数字和其他字符。}other{请输入新 PIN 码。PIN 码必须包含至少 # 个字符，且可以包含字母、数字和其他字符。}}</translation>
+ <translation id="470644585772471629">颜色反转</translation>
+ <translation id="4707337002099455863">在所有网站上始终允许</translation>
+-<translation id="4708849949179781599">退出<ph name="PRODUCT_NAME" /></translation>
++<translation id="4708849949179781599">退出 <ph name="PRODUCT_NAME" /></translation>
+ <translation id="4708892882822652439">还允许分享标签页中的音频</translation>
+ <translation id="4710347732286177840">选择屏幕区域以提出跟进问题</translation>
+ <translation id="4711638718396952945">恢复设置</translation>
+@@ -5002,7 +5002,7 @@
+ <translation id="4779083564647765204">缩放</translation>
+ <translation id="4779136857077979611">饭团</translation>
+ <translation id="4779766576531456629">重命名 eSIM 卡移动网络</translation>
+-<translation id="4780321648949301421">页面存储为...</translation>
++<translation id="4780321648949301421">将网页另存为...</translation>
+ <translation id="4784349455504343791"><ph name="WEBSITE_ORIGIN" /> 想使用您数字钱包中的个人信息。</translation>
+ <translation id="4784506603920819520"><ph name="TASK_TITLE" />：Gemini 需要您的帮助，才能继续处理此任务</translation>
+ <translation id="4785719467058219317">您使用的安全密钥尚未在此网站注册</translation>
+@@ -7142,7 +7142,7 @@
+ <translation id="645705751491738698">继续拦截 JavaScript</translation>
+ <translation id="6457572529564180082">无法启动“<ph name="APP_NAME" />”</translation>
+ <translation id="6458701200018867744">上传失败（<ph name="WEBRTC_LOG_UPLOAD_TIME" />）。</translation>
+-<translation id="6459488832681039634">使用所选内容查找</translation>
++<translation id="6459488832681039634">查找所选内容</translation>
+ <translation id="6459799433792303855">活动窗口已移至另一显示屏。</translation>
+ <translation id="6460601847208524483">查找下一个</translation>
+ <translation id="6461170143930046705">正在搜索网络…</translation>
+@@ -7446,7 +7446,7 @@
+ <translation id="6686817083349815241">保存您的密码</translation>
+ <translation id="6686878118106035853">自定义增强型保护会为所有网站关闭 JavaScript 优化功能</translation>
+ <translation id="6687008241368170505">更改 Google 密码管理工具 PIN 码</translation>
+-<translation id="6687079240787935001">隐藏<ph name="MODULE_TITLE" /></translation>
++<translation id="6687079240787935001">隐藏 <ph name="MODULE_TITLE" /></translation>
+ <translation id="6689092196793298127">整理工具</translation>
+ <translation id="6689948774466767379">鼠标键</translation>
+ <translation id="6690659332373509948">无法解析文件：<ph name="FILE_NAME" /></translation>
+@@ -8298,7 +8298,7 @@
+ <translation id="733918220174231019">结束任务以继续</translation>
+ <translation id="7339763383339757376">PKCS #7，单一证书</translation>
+ <translation id="7339785458027436441">键入内容时检查拼写</translation>
+-<translation id="7339898014177206373">打开新的窗口</translation>
++<translation id="7339898014177206373">新建窗口</translation>
+ <translation id="7340179705876485790">若要返回到多个页面，请点击并按住“返回”。</translation>
+ <translation id="7340650977506865820">该网站正在共享您的屏幕</translation>
+ <translation id="734088800888587319">网络指标</translation>
+@@ -8469,7 +8469,7 @@
+ <translation id="7454744349230173024">您的组织已关闭密码保存功能</translation>
+ <translation id="7456142309650173560">开发者版本</translation>
+ <translation id="7456774706094330779">扩展型预加载</translation>
+-<translation id="7456847797759667638">打开位置...</translation>
++<translation id="7456847797759667638">打开网址...</translation>
+ <translation id="7457831169406914076">{COUNT,plural, =1{1 个链接}other{# 个链接}}</translation>
+ <translation id="7458168200501453431">使用 Google 搜索所用的拼写检查工具。您在浏览器中输入的文字会被发送给 Google。</translation>
+ <translation id="7458933488302148148">检查您已保存的密码，让您在上网时更安全、更安心</translation>
+@@ -8885,7 +8885,7 @@
+ <translation id="7771452384635174008">布局</translation>
+ <translation id="7771955436058544691">盐滩</translation>
+ <translation id="7772032839648071052">确认密码</translation>
+-<translation id="7772127298218883077">关于<ph name="PRODUCT_NAME" /></translation>
++<translation id="7772127298218883077">关于 <ph name="PRODUCT_NAME" /></translation>
+ <translation id="7773726648746946405">会话存储</translation>
+ <translation id="7774365994322694683">鸟</translation>
+ <translation id="7774581652827321413">获取此网页的摘要、进行相关搜索以及查询关于此网页的其他实用信息</translation>
+@@ -10034,7 +10034,7 @@
+ <translation id="8648408795949963811">夜间光效色温</translation>
+ <translation id="8648544143274677280"><ph name="SITE_NAME" /> 想获得以下权限：<ph name="FIRST_PERMISSION" />、<ph name="SECOND_PERMISSION" />，等等</translation>
+ <translation id="8648889679430451455">清除个性化数据</translation>
+-<translation id="8651585100578802546">强制重新加载此页</translation>
++<translation id="8651585100578802546">忽略缓存并重新加载网页</translation>
+ <translation id="8651806635673244884">您可以右键点击任意标签页，然后选择“水平显示标签页”，将标签页移回顶部</translation>
+ <translation id="8652400352452647993">打包扩展程序错误</translation>
+ <translation id="8654151524613148204">很抱歉，文件过大，计算机无法处理。</translation>
+@@ -10237,7 +10237,7 @@
+ <translation id="8793390639824829328">网站使用此功能来滚动和缩放分享的标签页</translation>
+ <translation id="8793895150509408038">查看“<ph name="SECTION_HEADER" />”列表中 <ph name="SITE" /> 的网站详情</translation>
+ <translation id="879413103056696865">开启热点后，您的 <ph name="PHONE_NAME" /> 将会：</translation>
+-<translation id="8795916974678578410">打开新的窗口</translation>
++<translation id="8795916974678578410">新建窗口</translation>
+ <translation id="8797459392481275117">一律不翻译此网站</translation>
+ <translation id="8798099450830957504">默认</translation>
+ <translation id="8800034312320686233">网站无法正常运行？</translation>
