@@ -10,7 +10,7 @@ declare_args() {
   compass_version = ""
 
   # The Sparkle feed (macOS), e.g.
-  # "https://updates.compassbrowser.org/mac/appcast.xml". Empty: no updater.
+  # "https://browser-update.orevx.com/compass/mac/appcast.xml". Empty: no updater.
   compass_update_feed_url = ""
 
   # Sparkle's EdDSA public key (base64), which the feed's archives are
@@ -38,10 +38,6 @@ declare_args() {
   compass_win_sign_metadata = ""
 }
 
-declare_args() {
-  compass_mac_sparkle_public_key = compass_sparkle_public_key
-}
-
 # `compass` fetches Sparkle (tools/compass_tool/sparkle.py): the whole
 # framework for its headers, and a copy without what Compass doesn't ship.
 compass_sparkle_sdk_dir = "//compass/third_party/sparkle/sdk"
@@ -67,7 +63,7 @@ template("compass_app_plist") {
       rebase_path(_output, root_build_dir),
       "--version=$compass_version",
       "--feed-url=$compass_update_feed_url",
-      "--public-key=$compass_mac_sparkle_public_key",
+      "--public-key=$compass_sparkle_public_key",
     ]
   }
 }

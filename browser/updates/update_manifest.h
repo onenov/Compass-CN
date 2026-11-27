@@ -19,12 +19,7 @@
 // updater uses them; macOS has Sparkle (docs/design/updates.md).
 namespace compass::updates {
 
-// The update server's root: the feeds, and installers released before GitHub.
-inline constexpr char kUpdateServer[] = "https://updates.compassbrowser.org";
-// Where newer installers are: assets of Compass's GitHub releases. GitHub
-// redirects the download to its storage host.
-inline constexpr char kGitHubReleaseDownloads[] =
-    "https://github.com/Compass-Browser/Compass/releases/download/";
+inline constexpr char kUpdateServer[] = "https://browser-update.orevx.com";
 
 // The manifest |channel| ("stable", "beta" or "canary") reads.
 GURL ChannelManifestUrl(std::string_view channel);

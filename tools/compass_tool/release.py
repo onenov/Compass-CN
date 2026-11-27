@@ -1,27 +1,9 @@
 # Copyright 2026 The Compass Authors
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
-"""Releases and update feeds (`compass release`, docs/design/updates.md).
-
-The release folder (~/Library/Application Support/Compass Release) keeps:
-
-- sparkle_ed25519.key: Sparkle's private key (never in the repository);
-- upload.json: where `upload()` rsyncs to, e.g.
-  {"host": "user@server", "port": 22, "key": "~/.ssh/compass_updates_deploy"}
-  ("port" and "key" are optional; never in the repository);
-- site/: a mirror of https://updates.compassbrowser.org, the update server:
-  - releases.json: every release, the source of truth for the rest;
-  - stable.json, beta.json, canary.json: the newest release on each channel;
-  - mac/appcast.xml: Sparkle's feed, every channel;
-  - mac/Compass-<version>.dmg and mac/Compass-<from>-<to>.delta.
-
-Archives (.dmg, deltas, Windows installers) are assets of a GitHub release
-of Compass, tagged v<version>; the feeds stay on the update server. Releases
-made before the move have their archives on the update server: an archive
-entry with a "url" is on GitHub, one without is at BASE_URL/<file>.
-
-Publishing uploads archives first and feeds last, so a feed never names a
-file that isn't there yet.
+"""Build release archives and feeds for the Compass-CN update site.
+The local public/ mirror shares the server's compass/ and downloads/ layout.
+Archives are uploaded before the feeds that refer to them.
 """
 
 from __future__ import annotations
@@ -40,7 +22,8 @@ from pathlib import Path, PurePosixPath
 from typing import Dict, List, Optional
 from xml.sax.saxutils import escape, quoteattr
 
-BASE_URL = 'https://updates.compassbrowser.org'
+PUBLIC_URL = 'https://browser-update.orevx.com'
+BASE_URL = PUBLIC_URL + '/compass'
 # Where release archives are published (`gh release`).
 GITHUB_REPO = 'Compass-Browser/Compass'
 # From the most to the least tested. Each channel also gets the releases of
@@ -52,13 +35,12 @@ DELTA_COUNT = 3
 
 RELEASE_DIR = Path.home() / 'Library' / 'Application Support' / \
     'Compass Release'
-MAC_BASE_URL = 'https://browser-update.orevx.com'
-MAC_FEED = MAC_BASE_URL + '/compass/mac/appcast.xml'
-MAC_RELEASE_DIR = RELEASE_DIR.with_name('Compass-CN Release')
-MAC_PUBLIC = MAC_RELEASE_DIR / 'public'
-MAC_KEY_FILE = Path(os.environ.get('COMPASS_SPARKLE_KEY_FILE',
+MAC_FEED = PUBLIC_URL + '/compass/mac/appcast.xml'
+FORK_RELEASE_DIR = RELEASE_DIR.with_name('Compass-CN Release')
+PUBLIC_DIR = FORK_RELEASE_DIR / 'public'
+SIGNING_KEY = Path(os.environ.get('COMPASS_SPARKLE_KEY_FILE',
     Path(__file__).resolve().parents[3] / 'Cert/compass/sparkle_ed25519.key'))
-KEY_FILE = RELEASE_DIR / 'sparkle_ed25519.key'
+KEY_FILE = SIGNING_KEY
 SITE_DIR = RELEASE_DIR / 'site'
 
 # The update server's rsync target (docs/design/updates.md).
@@ -234,21 +216,17 @@ def appcast(manifest: Dict, base_url: str = BASE_URL) -> str:
           '</rss>\n' % (base_url, '\n'.join(items)))
 
 
-def write_mac_feeds(manifest: Dict, public: Path) -> List[Path]:
+def write_site_feeds(manifest: Dict, public: Path) -> List[Path]:
   site = public / 'compass'
-  save(manifest, site)
-  feed = site / 'mac' / 'appcast.xml'
-  feed.parent.mkdir(parents=True, exist_ok=True)
-  feed.write_text(appcast(manifest, MAC_BASE_URL + '/compass'))
-  return [site / 'releases.json', feed]
+  return write_feeds(manifest, site)
 
 
-def check_mac_server(manifest: Dict) -> None:
+def check_server(manifest: Dict) -> None:
   import urllib.error
   import urllib.request
   from xml.etree import ElementTree
   try:
-    remote = fetch_manifest(MAC_BASE_URL + '/compass')
+    remote = fetch_manifest(PUBLIC_URL + '/compass')
   except urllib.error.HTTPError as error:
     if error.code != 404:
       raise
@@ -261,16 +239,40 @@ def check_mac_server(manifest: Dict) -> None:
   check_against_server(manifest, remote)
 
 
-def upload_mac(paths: List[Path], public: Path) -> None:
-  host, ssh = upload_target(MAC_RELEASE_DIR / 'upload.json')
+def upload_site(paths: List[Path], public: Path) -> None:
+  host, ssh = upload_target(FORK_RELEASE_DIR / 'upload.json')
   for path in paths:
     subprocess.run(['rsync', '-Rt', '-e', ssh, str(path.relative_to(public)),
                     host + ':/opt/browser-update/public/'], cwd=public,
                    check=True)
 
 
-def stage_mac(manifest: Dict, upload: bool) -> None:
-  feeds = write_mac_feeds(manifest, MAC_PUBLIC)
+def stage_asset(source: Path, version: str, name: Optional[str] = None) -> Path:
+  if not re.fullmatch(r'[0-9]+(?:\.[0-9]+)*', version):
+    raise ReleaseError('invalid release version %r' % version)
+  target = PUBLIC_DIR / 'downloads' / 'compass' / version / (name or source.name)
+  target.parent.mkdir(parents=True, exist_ok=True)
+  if source.resolve() != target.resolve():
+    shutil.copyfile(source, target)
+  return target
+
+
+def download_info(asset: Path, version: str, platform: str, channel: str,
+                  chromium: str) -> Path:
+  if channel not in CHANNELS:
+    raise ReleaseError('unknown channel %r' % channel)
+  path = PUBLIC_DIR / 'compass' / platform / (channel + '.json')
+  path.parent.mkdir(parents=True, exist_ok=True)
+  path.write_text(json.dumps({
+      'version': version, 'chromium': chromium, 'size': asset.stat().st_size,
+      'sha256': sha256(asset),
+      'url': PUBLIC_URL + '/' + asset.relative_to(PUBLIC_DIR).as_posix(),
+  }, indent=2) + '\n')
+  return path
+
+
+def stage_desktop(manifest: Dict, upload: bool) -> None:
+  feeds = write_site_feeds(manifest, PUBLIC_DIR)
   if upload:
     # Also supports retrying a staged release with "release feeds". Transfer
     # every referenced file before switching the public feed; rsync skips
@@ -279,9 +281,14 @@ def stage_mac(manifest: Dict, upload: bool) -> None:
     for entry in manifest['releases']:
       mac = entry.get('mac')
       if mac:
-        archives.extend(MAC_PUBLIC / asset['file']
+        archives.extend(PUBLIC_DIR / asset['file']
                         for asset in [mac] + mac.get('deltas', []))
-    upload_mac(archives + feeds, MAC_PUBLIC)
+      win = entry.get('win')
+      if win:
+        archives.append(PUBLIC_DIR / win['file'])
+        if win.get('installer'):
+          archives.append(PUBLIC_DIR / win['installer']['file'])
+    upload_site(archives + feeds, PUBLIC_DIR)
 
 
 def _timestamp(iso: str) -> float:
@@ -396,10 +403,10 @@ def add_mac_release(manifest: Dict, dmg: Path, channel: str, commit: str,
   sign_update = tools / 'sign_update'
   mac = {
       'file': archive.relative_to(site).as_posix(),
-      'url': MAC_BASE_URL + '/' + archive.relative_to(site).as_posix(),
+      'url': PUBLIC_URL + '/' + archive.relative_to(site).as_posix(),
       'size': archive.stat().st_size,
       'sha256': sha256(archive),
-      'ed_signature': ed_sign(sign_update, archive, MAC_KEY_FILE),
+      'ed_signature': ed_sign(sign_update, archive, SIGNING_KEY),
       'minimum_system_version': info.get('LSMinimumSystemVersion', ''),
       'deltas': make_deltas(manifest, archive, version, tools, site),
   }
@@ -494,27 +501,6 @@ def add_win_release(manifest: Dict, installer: Path, version: str,
         'Windows build %d isn\'t newer than the last one (%d): Chromium\'s '
         'installer wouldn\'t update to it. Build again with '
         '`compass release build-win`.' % (win_build, max(win_builds(manifest))))
-  win_dir = site / 'win'
-  win_dir.mkdir(parents=True, exist_ok=True)
-  archive = win_dir / ('CompassSetup-%s.exe' % version)
-  shutil.copyfile(installer, archive)
-  win = {
-      'file': 'win/' + archive.name,
-      'url': github_url(version, archive.name),
-      'size': archive.stat().st_size,
-      'sha256': sha256(archive),
-      'ed_signature': ed_sign(tools / 'sign_update', archive),
-      'build': win_build,
-  }
-  if windowed:
-    copy = win_dir / win_installer_name(version)
-    shutil.copyfile(windowed, copy)
-    win['installer'] = {
-        'file': 'win/' + copy.name,
-        'url': github_url(version, copy.name),
-        'size': copy.stat().st_size,
-        'sha256': sha256(copy),
-    }
   existing = [r for r in manifest['releases'] if r['version'] == version]
   if existing:
     release = existing[0]
@@ -535,6 +521,28 @@ def add_win_release(manifest: Dict, installer: Path, version: str,
         'date': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
         'notes': '',
     }
+  win_dir = site / 'downloads' / 'compass' / version
+  win_dir.mkdir(parents=True, exist_ok=True)
+  archive = win_dir / ('CompassSetup-%s.exe' % version)
+  shutil.copyfile(installer, archive)
+  win = {
+      'file': archive.relative_to(site).as_posix(),
+      'url': PUBLIC_URL + '/' + archive.relative_to(site).as_posix(),
+      'size': archive.stat().st_size,
+      'sha256': sha256(archive),
+      'ed_signature': ed_sign(tools / 'sign_update', archive),
+      'build': win_build,
+  }
+  if windowed:
+    copy = win_dir / win_installer_name(version)
+    shutil.copyfile(windowed, copy)
+    win['installer'] = {
+        'file': copy.relative_to(site).as_posix(),
+        'url': PUBLIC_URL + '/' + copy.relative_to(site).as_posix(),
+        'size': copy.stat().st_size,
+        'sha256': sha256(copy),
+    }
+  if not existing:
     manifest['releases'].append(release)
   release['win'] = win
   return release
@@ -559,9 +567,9 @@ def make_deltas(manifest: Dict, archive: Path, version: str, tools: Path,
       deltas.append({
           'from': release['version'],
           'file': delta.relative_to(site).as_posix(),
-          'url': MAC_BASE_URL + '/' + delta.relative_to(site).as_posix(),
+          'url': PUBLIC_URL + '/' + delta.relative_to(site).as_posix(),
           'size': delta.stat().st_size,
-          'ed_signature': ed_sign(tools / 'sign_update', delta, MAC_KEY_FILE),
+          'ed_signature': ed_sign(tools / 'sign_update', delta, SIGNING_KEY),
       })
   return deltas
 

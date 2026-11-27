@@ -12,7 +12,7 @@
 namespace compass::updates {
 namespace {
 
-// The release key's public half (config/args/release.gn) and a file that
+// A fixed test key and a file that
 // Sparkle 2.10's sign_update signed with the private half: the Windows
 // updater checks the same signatures as Sparkle.
 constexpr char kPublicKey[] = "FS3QT5Iu8sEmUjdndH5xmg4neztioz9CxvRmARgzbb0=";
@@ -31,7 +31,7 @@ constexpr char kManifest[] = R"({
     "chromium": "156.0.8078.48",
     "commit": "abc1234",
     "date": "2026-11-03T01:15:00Z",
-    "url": "https://updates.compassbrowser.org/win/CompassSetup-20261103.0215.exe",
+    "url": "https://browser-update.orevx.com/downloads/compass/20261103.0215/CompassSetup-20261103.0215.exe",
     "size": 20,
     "sha256": "3744BB5784DC8CE83045A2A7C6144270BB6616E15C12423C24E5B88E7216DD72",
     "ed_signature": "sig"
@@ -52,7 +52,7 @@ base::span<const uint8_t> Bytes(std::string_view text) {
 }
 
 TEST(UpdateManifestTest, ChannelUrls) {
-  EXPECT_EQ("https://updates.compassbrowser.org/beta.json",
+  EXPECT_EQ("https://browser-update.orevx.com/compass/beta.json",
             ChannelManifestUrl("beta").spec());
 }
 
@@ -70,8 +70,8 @@ TEST(UpdateManifestTest, ParsesThePlatformsEntry) {
 TEST(UpdateManifestTest, InstallersComeOnlyFromTheUpdateServer) {
   std::string json(kManifest);
   std::string other = json;
-  other.replace(other.find("https://updates.compassbrowser.org"),
-                strlen("https://updates.compassbrowser.org"),
+  other.replace(other.find("https://browser-update.orevx.com"),
+                strlen("https://browser-update.orevx.com"),
                 "https://example.com");
   EXPECT_FALSE(ParseChannelManifest(other, "win"));
   std::string http = json;
@@ -79,22 +79,17 @@ TEST(UpdateManifestTest, InstallersComeOnlyFromTheUpdateServer) {
   EXPECT_FALSE(ParseChannelManifest(http, "win"));
 }
 
-TEST(UpdateManifestTest, InstallersFromCompassGitHubReleases) {
-  const std::string server = "https://updates.compassbrowser.org/win/";
+TEST(UpdateManifestTest, RejectsOutsideDownloadDirectory) {
+  const std::string server = "https://browser-update.orevx.com/downloads/compass/20261103.0215/";
   auto with_url_prefix = [&](const std::string& prefix) {
     std::string json(kManifest);
     json.replace(json.find(server), server.size(), prefix);
     return ParseChannelManifest(json, "win");
   };
-  std::optional<ManifestEntry> entry = with_url_prefix(
-      "https://github.com/Compass-Browser/Compass/releases/download/"
-      "v20261103.0215/");
-  ASSERT_TRUE(entry);
-  EXPECT_EQ(
-      "https://github.com/Compass-Browser/Compass/releases/download/"
-      "v20261103.0215/CompassSetup-20261103.0215.exe",
-      entry->url.spec());
-  // Another repository's releases, or anything else on github.com, isn't.
+  EXPECT_FALSE(with_url_prefix(
+      "https://github.com/Compass-Browser/Compass/releases/download/v1/"));
+  EXPECT_FALSE(with_url_prefix(
+      "https://browser-update.orevx.com/downloads/search/"));
   EXPECT_FALSE(with_url_prefix(
       "https://github.com/someone/Compass/releases/download/v1/"));
   EXPECT_FALSE(with_url_prefix(

@@ -2,6 +2,7 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
+from unittest import mock
 import io
 import json
 import sys
@@ -11,7 +12,7 @@ from contextlib import redirect_stdout
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from compass_tool import flatpak_remote  # noqa: E402
+from compass_tool import release, flatpak_remote  # noqa: E402
 from compass_tool.cli import main, parser  # noqa: E402
 from compass_tool.flatpak_remote import (Image, RemoteError,  # noqa: E402
                                          digest_of)
@@ -69,8 +70,8 @@ class ImageTest(unittest.TestCase):
     self.assertEqual(manifest['mediaType'], flatpak_remote.MANIFEST_TYPE)
     name = 'Compass-20261114.0100-linux-x64.oci-layer.tar.gz'
     self.assertEqual(manifest['layers'][0]['urls'], [
-        'https://github.com/Compass-Browser/Compass/releases/download/'
-        'v20261114.0100/' + name])
+        'https://browser-update.orevx.com/downloads/compass/'
+        '20261114.0100/' + name])
     self.assertEqual(image.layers[0][0], name)
     self.assertEqual(image.layers[0][1].read_bytes(), b'layer bytes')
     # Served by digest: the digest is the new manifest's.
@@ -139,10 +140,10 @@ class IndexTest(unittest.TestCase):
     self.assertEqual(digests, {REF: new_canary.digest,
                                stable_ref: stable.digest})
 
-  def test_a_broken_index_is_replaced(self):
+  def test_a_broken_index_stops_publication(self):
     image = Image(make_image(self.root), '2')
-    index = json.loads(flatpak_remote.merge_index(b'not json', image, []))
-    self.assertEqual(len(index['Results'][0]['Images']), 1)
+    with self.assertRaises(RemoteError):
+      flatpak_remote.merge_index(b'not json', image, [])
 
   def test_site_files(self):
     image = Image(make_image(self.root), '2')
@@ -166,52 +167,6 @@ class IndexTest(unittest.TestCase):
                      flatpak_remote.SITE_URL)
 
 
-class FakeGitHub:
-
-  def __init__(self, head=None):
-    self.head = head
-    self.calls = []
-
-  def api(self, method, path, payload=None, missing_ok=False):
-    self.calls.append((method, path, payload))
-    if path.startswith('git/ref/heads/'):
-      return {'object': {'sha': self.head}} if self.head else None
-    if path.startswith('git/commits/'):
-      return {'tree': {'sha': 'tree0'}}
-    if path == 'git/blobs':
-      return {'sha': 'blob%d' % len(self.calls)}
-    if path == 'git/trees':
-      return {'sha': 'tree1'}
-    if path == 'git/commits':
-      return {'sha': 'commit1'}
-    return {}
-
-
-class UpdateSiteTest(unittest.TestCase):
-
-  def test_adds_a_commit_on_the_branch(self):
-    github = FakeGitHub(head='commit0')
-    commit = flatpak_remote.update_site(github, {'index/static': b'{}'}, 'm')
-    self.assertEqual(commit, 'commit1')
-    methods = {(m, p): body for m, p, body in github.calls}
-    self.assertEqual(methods[('POST', 'git/trees')]['base_tree'], 'tree0')
-    self.assertEqual(methods[('POST', 'git/trees')]['tree'][0]['path'],
-                     'index/static')
-    self.assertEqual(methods[('POST', 'git/commits')]['parents'],
-                     ['commit0'])
-    self.assertEqual(methods[('PATCH', 'git/refs/heads/flatpak')],
-                     {'sha': 'commit1', 'force': False})
-
-  def test_creates_the_branch(self):
-    github = FakeGitHub()
-    flatpak_remote.update_site(github, {'index/static': b'{}'}, 'm')
-    methods = {(m, p): body for m, p, body in github.calls}
-    self.assertNotIn('base_tree', methods[('POST', 'git/trees')])
-    self.assertEqual(methods[('POST', 'git/commits')]['parents'], [])
-    self.assertEqual(methods[('POST', 'git/refs')],
-                     {'ref': 'refs/heads/flatpak', 'sha': 'commit1'})
-
-
 class PublishLinuxTest(unittest.TestCase):
 
   def test_parses(self):
@@ -232,16 +187,18 @@ class PublishLinuxTest(unittest.TestCase):
           'commit': 'abc', 'bundle': 'Compass-1-linux-x64.flatpak',
           'oci': oci.name}))
       out = io.StringIO()
-      with redirect_stdout(out):
+      public = root / 'public'
+      with mock.patch.object(release, 'PUBLIC_DIR', public), redirect_stdout(out):
         main(['release', 'publish-linux', '--tarball', str(tarball),
               '--no-upload'])
-      text = out.getvalue()
-      for name in ('Compass-1-linux-x64.tar.xz',
-                   'Compass-1-linux-x64.flatpak',
-                   'Compass-1-linux-x64.oci-layer.tar.gz',
-                   'compass-canary.flatpakref'):
-        self.assertIn('would upload %s' % name, text)
-      self.assertIn('would write index/static on the flatpak branch', text)
+      remote = public / 'compass/flatpak'
+      index = json.loads((remote / 'index/static').read_bytes())
+      self.assertEqual(flatpak_remote.SITE_URL, index['Registry'])
+      self.assertTrue((remote / 'compass-canary.flatpakref').exists())
+      self.assertTrue((public / 'downloads/compass/1' / tarball.name).exists())
+      feed = json.loads((public / 'compass/linux/canary.json').read_bytes())
+      self.assertEqual(release.PUBLIC_URL + '/downloads/compass/1/' + tarball.name,
+                       feed['url'])
 
 
 if __name__ == '__main__':

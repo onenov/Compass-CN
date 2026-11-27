@@ -334,7 +334,7 @@ Limits:
 
 Play takes an Android App Bundle. The release config builds two things
 from the same code: `compass_bundle` (`apks/Compass.aab`, for Play) and
-`compass_apk` (`apks/Compass.apk`, for the GitHub release).
+`compass_apk` (`apks/Compass.apk`, for the self-hosted download).
 `compass_bundle` is upstream's `chrome_public_bundle` with Compass's
 package, manifest and Java (`android/BUILD.gn`): Chrome's Java and the
 shell in the `chrome` isolated split, the resources in the base module,
@@ -347,14 +347,14 @@ tools/compass play prepare --version $version    # the versionCode, in args.gn
 tools/compass build -c release --cpu android-arm64 compass_bundle compass_apk
 # update android/play/whatsnew-en-US.txt and whatsnew-it-IT.txt, then:
 
-# A canary build: Play's internal testing, and a GitHub prerelease.
+# A canary build: Play's internal testing, and a self-hosted APK.
 tools/compass play upload --version $version
 tools/compass release publish-android $version
 
 # Up a channel later, without uploading again: beta is closed testing.
 tools/compass play promote --version $version --channel beta
 
-# A stable release: Play's production track, and GitHub's latest release.
+# A stable release: Play's production track, and the stable APK.
 tools/compass play upload --version $version --channel stable
 tools/compass release publish-android $version --channel stable
 
@@ -367,27 +367,8 @@ tools/compass play status    # every track and its releases
   anyone in its Google Group, which the website's Android card links to),
   **stable** production. `play upload --channel` picks the track (canary by
   default); `play promote --version V --channel C` puts a build Play has
-  already on another track, in one edit with no upload; and `release
-  promote` does that for the version's Android build too, on a machine with
-  the Play key (elsewhere it prints the `play promote` to run).
-- **Test or stable.** `play upload` goes to internal testing unless
-  `--channel` or `--track` names another track (`alpha` is the closed test, `beta` open
-  testing, `production` the store); a staged production rollout is
-  `--status inProgress --user-fraction 0.1`. `release publish-android`
-  makes a GitHub prerelease unless `--channel stable`, which also makes it
-  the latest release. The two are independent: a test build can go to Play
-  only, or to GitHub only. Production needs the closed test first
-  (Play's rule for new personal accounts: 12 testers for 14 days).
-
-- **The GitHub APK** (`compass release publish-android <version>`): the
-  release build's `apks/Compass.apk` (or `--apk`), signed with the release
-  key into `apks/Compass-<version>-android-arm64.apk`, as an asset of the
-  `v<version>` prerelease (made if it's not there yet, tagging HEAD, as
-  `publish-linux` does). It refuses an APK whose versionCode isn't the
-  version's (`play prepare` wasn't run for it) or whose certificate isn't
-  the release key's (`keytool` on the keystore against `apksigner`).
-  `--no-upload` signs and checks only. It sideloads over a Play install and
-  the other way round, since both are signed with the release key.
+  already on another track. Play uploads and promotions are separate from the fork's hosted APK.
+- **Signed APK.** `release publish-android <version> --channel <channel>` checks the versionCode and signing certificate, stages the APK under `downloads/compass/<version>/` and writes `compass/android/<channel>.json`. Use `--no-upload` to stage locally. Installing a newer APK over an existing copy requires a compatible package ID and signing identity.
 
 - **Versions.** A release's version is the date and time, `YYYYMMDD.HHMM`,
   as on the other platforms. Its **versionCode** is `1YYDDDHHMM`: a 1, the
@@ -404,8 +385,8 @@ tools/compass play status    # every track and its releases
   Web Store see. The Compass version is the name of the release on Play.
 - **Signing.** Play App Signing signs what devices install with the
   release key, `compass-release.jks` (alias `compass`, its password in
-  `password`) in `~/Library/Application Support/Compass Release/android/`,
-  which also signs the GitHub APK (`apksigner`), so either can update the
+  `password`) in `~/Library/Application Support/Compass-CN Release/android/`,
+  which signs the self-hosted APK (`apksigner`), so either can update the
   other. Play got it through Google's PEPK tool (Play Console, App signing,
   "Export and upload a key from Java keystore"; the encrypted export and
   the tool are in `play-app-signing/` there). Bundles go to Play signed
@@ -441,7 +422,7 @@ tools/compass play status    # every track and its releases
     English one.
   - `--dry-run` prints the requests and sends nothing; `--validate-only`
     uploads and validates, then throws the edit away.
-  - The key is read from `~/Library/Application Support/Compass Release/android/play-service-account.json`
+  - The key is read from `~/Library/Application Support/Compass-CN Release/android/play-service-account.json`
     (`--credentials` for another path). Without it the upload stops and
     names the path.
 
@@ -472,7 +453,7 @@ Setting up Play once:
    Cloud roles; in Play Console, for Compass Browser only: production and
    testing releases and tester lists. `compass play status` checks it.
 6. Put the key on the release Mac at
-   `~/Library/Application Support/Compass Release/android/play-service-account.json`
+   `~/Library/Application Support/Compass-CN Release/android/play-service-account.json`
    (`chmod 600`), never in a repository.
 
 The graphics are rendered from `android/play/icon.svg` and
@@ -619,29 +600,9 @@ next to it, and the bundle names the remote below as where it updates from.
 tools/compass release publish-linux --tarball Compass-<version>-linux-x64.tar.xz
 ```
 
-Everything is on GitHub; the macOS and Windows update feeds aren't touched.
+The release tool stages the tarball, bundle and OCI layers under `downloads/compass/<version>/` and the OCI repository under `compass/flatpak/`. It uploads the layers and manifests before the index. Use `--no-upload` to stage locally. On the release machine, configure the SSH target in `Compass-CN Release/upload.json`.
 
-- **The GitHub prerelease** `v<version>` gets the tarball, the bundle, the
-  Flatpak's layer (`…oci-layer.tar.gz`, the browser itself) and
-  `compass-canary.flatpakref`.
-- **The Flatpak remote** is `oci+https://raw.githubusercontent.com/Compass-Browser/Compass/flatpak/`,
-  the repository's `flatpak` branch (`tools/compass_tool/flatpak_remote.py`).
-  An OSTree repository is a tree of small files, which release assets can't
-  hold, so it's an OCI remote: Flatpak reads `index/static` (the current
-  image of each branch, with its ref and metadata), then the image's manifest
-  and config under `v2/compass/`, all a few KB on that branch, then the layer
-  from the URL its manifest lists, the release asset. Each release adds one
-  commit to the branch, through the GitHub API. Flatpak checks everything
-  against its digest; OCI remotes have no GPG signatures, so the index's
-  integrity is GitHub's HTTPS.
-- **Installing:**
-  `flatpak install https://raw.githubusercontent.com/Compass-Browser/Compass/flatpak/compass-canary.flatpakref`
-  (the Freedesktop runtime and Chromium's BaseApp come from Flathub). Or
-  install the bundle: it adds the same remote.
-- **Updates** come with `flatpak update` and the software centers' automatic
-  updates. A running Compass keeps its version until it's restarted.
-- `--no-upload` lists what it would publish. Publishing needs `gh` signed in
-  with write access to the repository.
+Install a Flatpak branch with `flatpak install https://browser-update.orevx.com/compass/flatpak/compass-canary.flatpakref`. The bundle embeds the same remote. Software centers and `flatpak update` use it for updates. The Freedesktop runtime and Chromium BaseApp come from Flathub.
 
 ## Troubleshooting
 

@@ -73,7 +73,7 @@ class CaskTest(unittest.TestCase):
     self.assertTrue(text.startswith('cask "compass" do\n'))
     self.assertIn('  version "20261115.1657"\n', text)
     self.assertIn('  sha256 "%s"\n' % SHA, text)
-    self.assertIn('releases/download/v#{version}/Compass-#{version}.dmg"',
+    self.assertIn('downloads/compass/#{version}/Compass-#{version}.dmg"',
                   text)
     self.assertIn('  auto_updates true\n', text)
     self.assertIn('  depends_on macos: :ventura\n', text)

@@ -651,8 +651,7 @@ def git_commit(root: Path, short: bool = True,
 
 
 def cmd_release(layout: Layout, args) -> None:
-  """Releases: archives on GitHub, feeds on https://updates.compassbrowser.org
-  (docs/design/updates.md)."""
+  """Stage and publish Compass-CN release archives and update feeds."""
   try:
     _release(layout, args)
   except release.ReleaseError as e:
@@ -670,11 +669,7 @@ def linux_package_info(tarball: Path) -> dict:
 
 
 def publish_linux(args) -> None:
-  """A Linux release: the tarball, the Flatpak bundle and the Flatpak's
-  layer as assets of its GitHub prerelease, then the Flatpak remote's index
-  on the repository's flatpak branch, which installed Flatpaks update from
-  (docs/building.md, "Linux releases"). The macOS/Windows feeds aren't
-  touched."""
+  """Stage and optionally upload a tarball and Flatpak OCI remote."""
   if not args.tarball:
     raise CommandError('publish-linux: give --tarball (the '
                        'Compass-<version>-linux-x64.tar.xz from `compass '
@@ -687,50 +682,36 @@ def publish_linux(args) -> None:
                        % tarball.name)
   channel = info.get('channel') or args.channel
   chromium = args.chromium or info.get('chromium', '')
-  paths = [tarball]
-  image = None
+  archive = release.stage_asset(tarball, version)
+  paths = [archive]
   if info.get('oci'):
+    import urllib.request
     image = flatpak_remote.Image(tarball.parent / info['oci'], version)
-    paths.append(tarball.parent / info['bundle'])
-  stage = Path(tempfile.mkdtemp(prefix='compass-linux-'))
-  try:
-    if image:
-      for name, blob in image.layers:
-        target = stage / name
-        try:
-          os.link(blob, target)
-        except OSError:
-          shutil.copyfile(blob, target)
-        paths.append(target)
-      ref = stage / flatpak_remote.flatpakref_name(channel)
-      ref.write_text(flatpak_remote.flatpakref(channel))
-      paths.append(ref)
+    if image.ref.split('/')[-1] != channel:
+      raise CommandError('Flatpak branch differs from the release channel')
+    paths.append(release.stage_asset(tarball.parent / info['bundle'], version))
+    for name, blob in image.layers:
+      paths.append(release.stage_asset(blob, version, name))
+    remote = release.PUBLIC_DIR / 'compass' / 'flatpak'
+    index = remote / 'index/static'
     if args.no_upload:
-      for path in paths:
-        print('would upload %s' % path.name)
-      if image:
-        for path in flatpak_remote.site_files(image, None, channel):
-          print('would write %s on the %s branch' %
-                (path, flatpak_remote.SITE_BRANCH))
-      return
-    release.publish_assets({'version': version, 'chromium': chromium,
-                            'channel': channel}, paths,
-                           info.get('commit', '').replace('-dirty', ''))
-    if image:
-      github = flatpak_remote.GitHub()
-      old = flatpak_remote.read_site_file(github, 'index/static')
-      commit = flatpak_remote.update_site(
-          github, flatpak_remote.site_files(image, old, channel),
-          'Compass %s (%s)' % (version, channel))
-      print('the Flatpak remote serves %s (%s branch at %s)' %
-            (version, flatpak_remote.SITE_BRANCH, commit[:10]))
-      print('install: flatpak install %s%s' %
-            (flatpak_remote.SITE_URL, flatpak_remote.flatpakref_name(channel)))
-  except flatpak_remote.RemoteError as e:
-    raise CommandError(str(e))
-  finally:
-    shutil.rmtree(stage, ignore_errors=True)
-  print('published %s for Linux (%s)' % (version, channel))
+      old = index.read_bytes() if index.exists() else None
+    else:
+      with urllib.request.urlopen(flatpak_remote.SITE_URL + 'index/static',
+                                  timeout=30) as response:
+        old = response.read()
+    files = flatpak_remote.site_files(image, old, channel)
+    for name, data in files.items():
+      target = remote / name
+      target.parent.mkdir(parents=True, exist_ok=True)
+      target.write_bytes(data)
+      if target != index:
+        paths.append(target)
+    paths.append(index)
+  paths.append(release.download_info(archive, version, 'linux', channel, chromium))
+  if not args.no_upload:
+    release.upload_site(paths, release.PUBLIC_DIR)
+  print('Linux %s (%s): %s' % (version, channel, archive))
 
 
 def release_packages(args) -> None:
@@ -758,11 +739,11 @@ def release_packages(args) -> None:
     raise CommandError('%s has no macOS or Windows build' % args.version)
 
 
-# The GitHub release's APK (docs/building.md, "Android releases"): signed
+# The self-hosted APK (docs/building.md, "Android releases"): signed
 # with the release key, which Play App Signing signs with too, so the APK and
 # Play's builds update each other.
 ANDROID_RELEASE_DIR = (Path.home() / 'Library' / 'Application Support' /
-                       'Compass Release' / 'android')
+                       'Compass-CN Release' / 'android')
 ANDROID_RELEASE_KEYSTORE = ANDROID_RELEASE_DIR / 'compass-release.jks'
 ANDROID_RELEASE_ALIAS = 'compass'
 ANDROID_RELEASE_PASSWORD = ANDROID_RELEASE_DIR / 'password'
@@ -773,9 +754,9 @@ def android_apk_name(version: str) -> str:
 
 
 def publish_android(layout: Layout, args) -> None:
-  """An Android release on GitHub: the release build's APK (`compass_apk`,
+  """A self-hosted Android release: the release build's APK (`compass_apk`,
   built after `compass play prepare --version <version>`), signed with the
-  release key, as an asset of the version's prerelease. Its versionCode must
+  release key, for the versioned download directory. Its versionCode must
   be the version's, and its certificate the release key's."""
   if not args.version:
     raise CommandError('publish-android: which version? (the one `compass '
@@ -810,15 +791,12 @@ def publish_android(layout: Layout, args) -> None:
   except android.ApkError as e:
     raise CommandError('publish-android: %s' % e)
   print('%s: versionCode %d, signed with the release key' % (signed, code))
-  if args.no_upload:
-    print('would upload %s to %s' % (signed.name, release.github_tag(version)))
-    return
-  release.publish_assets(
-      {'version': version, 'chromium': layout.chromium_version(),
-       'channel': args.channel, 'notes': args.notes or ''},
-      [signed], git_commit(layout.root, short=False))
-  print('published %s on GitHub (%s)' % (signed.name,
-                                         release.github_tag(version)))
+  asset = release.stage_asset(signed, version)
+  feed = release.download_info(asset, version, 'android', args.channel,
+                               layout.chromium_version())
+  if not args.no_upload:
+    release.upload_site([asset, feed], release.PUBLIC_DIR)
+  print('Android %s (%s): %s' % (version, args.channel, asset))
 
 
 def promote_android(version: str, channel: str, dry_run: bool) -> None:
@@ -859,14 +837,9 @@ def _release(layout: Layout, args) -> None:
     print(symbols.symbolicate(args.version, args.offsets,
                               args.cpu or 'arm64', args.binary), end='')
     return
-  mac = args.action == 'publish' or (sys.platform == 'darwin' and
-        args.action in ('list', 'promote', 'feeds'))
-  manifest = release.load(release.MAC_PUBLIC / 'compass') if mac else release.load()
+  manifest = release.load(release.PUBLIC_DIR / 'compass')
   if args.action in ('publish', 'publish-win', 'promote', 'feeds') and not args.no_upload:
-    if mac:
-      release.check_mac_server(manifest)
-    else:
-      release.check_against_server(manifest, release.fetch_manifest())
+    release.check_server(manifest)
   if args.action == 'list':
     for r in manifest['releases']:
       print('%-15s %-7s %s  chromium %s  %s' % (
@@ -884,24 +857,11 @@ def _release(layout: Layout, args) -> None:
       raise CommandError('%s is on %s: it can only go to a more tested '
                          'channel' % (args.version, found['channel']))
     found['channel'] = to
-    if mac:
-      release.stage_mac(manifest, not args.no_upload)
-      print('%s is on %s' % (args.version, to))
-      return
-    feeds = release.write_feeds(manifest)
-    if not args.no_upload:
-      release.promote_on_github(found)
-      release.upload(feeds)
+    release.stage_desktop(manifest, not args.no_upload)
     print('%s is on %s' % (args.version, to))
-    promote_android(args.version, to, args.no_upload)
     return
   if args.action == 'feeds':
-    if mac:
-      release.stage_mac(manifest, not args.no_upload)
-      return
-    feeds = release.write_feeds(manifest)
-    if not args.no_upload:
-      release.upload(feeds)
+    release.stage_desktop(manifest, not args.no_upload)
     return
   if args.action == 'build-win':
     build_win(layout, args)
@@ -927,20 +887,11 @@ def _release(layout: Layout, args) -> None:
                                     args.channel,
                                     info.get('commit') or
                                     git_commit(layout.root),
-                                    tools, win_build=build_number,
+                                    tools, site=release.PUBLIC_DIR, win_build=build_number,
                                     windowed=windowed
                                     if windowed.is_file() else None)
-    feeds = release.write_feeds(manifest)
-    if not args.no_upload:
-      release.publish_assets(added, release.win_release_files(added),
-                             git_commit(layout.root, short=False))
-      release.upload(feeds)
-    print('released %s for Windows: %s' % (
-        added['version'], release.archive_url(added['win'])))
-    if not args.no_upload:
-      # winget-pkgs: a pull request for the new version. Never fails the
-      # release (it's out by now).
-      package_managers.after_win_release(added, args.no_package_managers)
+    release.stage_desktop(manifest, not args.no_upload)
+    print('Windows %s: %s' % (added['version'], release.archive_url(added['win'])))
     return
   # publish (macOS): a new version, built, signed, notarized, fed.
   tools = sparkle.ensure(layout.root) / 'bin'
@@ -958,14 +909,14 @@ def _release(layout: Layout, args) -> None:
   # The build takes hours, and another release (Windows, say) may have come
   # out since the start: begin again from the latest releases, or the feeds
   # would drop it.
-  public = release.MAC_PUBLIC
+  public = release.PUBLIC_DIR
   manifest = release.load(public / 'compass')
   if not args.no_upload:
-    release.check_mac_server(manifest)
+    release.check_server(manifest)
   added = release.add_mac_release(manifest, dmgs[0], args.channel,
                                   git_commit(layout.root), tools, site=public,
                                   notes=args.notes or '')
-  release.stage_mac(manifest, not args.no_upload)
+  release.stage_desktop(manifest, not args.no_upload)
   print('Compass %s (%s): %s' % (added['version'], args.channel,
                                   release.archive_url(added['mac'])))
   # The dSYMs of each CPU's build (a universal app's are in the per-CPU out
@@ -1113,7 +1064,7 @@ PLAY_CPU = 'android-arm64'
 # Where the release machine keeps the service account's key, next to the
 # upload keystore.
 PLAY_CREDENTIALS = (Path.home() / 'Library' / 'Application Support' /
-                    'Compass Release' / 'android' / 'play-service-account.json')
+                    'Compass-CN Release' / 'android' / 'play-service-account.json')
 # Play's upload key, which signs what goes to Play (Play signs what devices get
 # with the release key).
 PLAY_UPLOAD_KEYSTORE = ANDROID_RELEASE_DIR / 'compass-upload.jks'

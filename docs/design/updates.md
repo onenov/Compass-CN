@@ -3,7 +3,7 @@
 macOS updates through Sparkle, on every channel, published with
 `compass release`. Windows updates through Compass's own updater over
 Chromium's installer, with installers built on Windows or cross-built on a
-Mac. Linux: not planned (distro packages or Flatpak).
+Mac. Linux Flatpaks update through the hosted OCI repository.
 
 ## Channels
 
@@ -39,61 +39,24 @@ is and is still shown.
 
 ## Where releases live
 
-The **feeds** are on `https://updates.compassbrowser.org`, the URL installed
-copies poll. The **archives** (disk images, deltas, Windows installers) are
-assets of Compass's GitHub releases, one per version, tagged `v<version>`:
+The fork serves update metadata from `https://browser-update.orevx.com/compass/` and versioned packages from `https://browser-update.orevx.com/downloads/compass/<version>/`.
 
-```
-https://github.com/Compass-Browser/Compass/releases/download/v<version>/<file>
-```
-
-Beta and canary releases are GitHub prereleases; promoting one to stable
-makes it the latest release. Each archive entry in `releases.json` carries
-its `url`. Releases made before the archives moved to GitHub have no `url`; theirs stay
-on the update server, at `https://updates.compassbrowser.org/<file>`.
-
-## Update server
-
-`https://updates.compassbrowser.org` is a static file server behind
-Cloudflare. Feeds are served with `Cache-Control: no-cache`; archives and
-deltas never change once published, so they're cached for a year. The
-homepage, `https://compassbrowser.org` (`website/`), reads `stable.json` and
-`beta.json` for its download links, not `canary.json` (the feeds send
-`Access-Control-Allow-Origin: *`).
-
-| Path | What |
+| Path under `/compass/` | Contents |
 |---|---|
-| `releases.json` | Every release: version, channel, commit, Chromium version, date, and per platform the file, URL, size, SHA-256 and Ed25519 signature (plus macOS deltas). The source of truth. |
-| `stable.json`, `beta.json`, `canary.json` | The newest release each channel gets, per platform (`mac`, `win`): version, URL, size, SHA-256, signature, and for Windows the windowed installer's URL, size and SHA-256 (`win.installer`). The Windows updater reads these. |
-| `mac/appcast.xml` | Sparkle's feed, every channel (beta and canary items carry `<sparkle:channel>beta</sparkle:channel>` or `canary`). |
-| `mac/Compass-<version>.dmg` | Notarized, stapled disk images (older releases; newer ones are on GitHub). |
-| `mac/Compass-<from>-<to>.delta` | Sparkle binary deltas from the three previous releases (likewise). |
-| `win/CompassSetup-<version>.exe` | Chromium's mini_installer, which the Windows updater runs (likewise). |
-| `win/CompassInstaller-<version>.exe` | The installer with a window that the website offers (below; likewise). |
+| `releases.json` | Desktop releases and their platform-specific archives and signatures. |
+| `stable.json`, `beta.json`, `canary.json` | Desktop channel metadata, consumed by the Windows updater. |
+| `mac/appcast.xml` | Sparkle feed for all macOS channels. |
+| `flatpak/index/static` | Linux Flatpak OCI repository index. |
+| `linux/<channel>.json`, `android/<channel>.json` | Manual tarball and APK downloads. |
 
-Uploads go over rsync and SSH. The target isn't in the repository: the
-uploader reads it from `~/Library/Application Support/Compass Release/upload.json`,
-
-```json
-{"host": "user@host", "port": 22, "key": "/path/to/ssh_key"}
-```
-
-The key should be a dedicated one, restricted on the server to the site's
-directory (e.g. with `rrsync`), and need no agent, so unattended releases
-work.
-
-GitHub uploads go through the GitHub CLI: the release machine needs `gh`,
-signed in (`gh auth login`) as an account that can write releases to
-`Compass-Browser/Compass`.
+Archives are uploaded via rsync before their feeds. The release machine reads the SSH host, port and key from `~/Library/Application Support/Compass-CN Release/upload.json`. The target web root is `/opt/browser-update/public/`.
 
 ## Signing key
 
 Sparkle's Ed25519 key signs every archive and delta. The Windows updater
 checks the same signatures.
 
-- Private key: `~/Library/Application Support/Compass Release/sparkle_ed25519.key`
-  on the release machine (also in its login keychain). **It must be backed
-  up**: without it, installed copies can't verify any later update.
+- Private key: `COMPASS_SPARKLE_KEY_FILE`, defaulting to `../Cert/compass/sparkle_ed25519.key` relative to the checkout.
 - Public key: `compass_sparkle_public_key` in `config/args/release.gn`,
   which ends up in Info.plist (`SUPublicEDKey`) and the `COMPASS_UPDATE_PUBLIC_KEY`
   buildflag.

@@ -429,10 +429,10 @@ details p { margin: 6px 0; }
         <p class="meta" data-meta="linux">Version 20261124.1123</p>
         <p class="meta"><a href="/changelog/linux">What's new</a></p>
         <div class="actions">
-          <details><summary>Install from a terminal</summary><p><code>flatpak install --user https://raw.githubusercontent.com/Compass-Browser/Compass/flatpak/compass-stable.flatpakref</code></p></details>
+          <details><summary>Install from a terminal</summary><p><code>flatpak install --user https://browser-update.orevx.com/compass/flatpak/compass-stable.flatpakref</code></p></details>
           <details data-sums><summary>SHA-256</summary></details>
-          <a class="button secondary" data-link="tarball" href="https://github.com/Compass-Browser/Compass/releases/download/v20261124.1123/Compass-20261124.1123-linux-x64.tar.xz">Download tarball</a>
-          <a class="button" data-link="flatpakref" href="https://raw.githubusercontent.com/Compass-Browser/Compass/flatpak/compass-stable.flatpakref">Install with Flatpak</a>
+          <a class="button secondary" data-link="tarball" aria-disabled="true" href="#">Download tarball</a>
+          <a class="button" data-link="flatpakref" href="https://browser-update.orevx.com/compass/flatpak/compass-stable.flatpakref">Install with Flatpak</a>
         </div>
       </article>
 
@@ -496,7 +496,7 @@ details p { margin: 6px 0; }
 </script>
 <script>
 (() => {
-  const FEEDS = 'https://updates.compassbrowser.org/';
+  const FEEDS = 'https://browser-update.orevx.com/compass/';
   const NAMES = { mac: 'Mac', win: 'Windows', linux: 'Linux' };
 
   const fmtSize = (bytes) => (bytes / 1e6).toFixed(0) + ' MB';
@@ -554,37 +554,10 @@ details p { margin: 6px 0; }
     return null;
   };
 
-  // Linux isn't in the update feeds: its builds update through the Flatpak
-  // remote, one branch per channel (docs/building.md, "Linux releases"). The
-  // card offers the stable branch, and shows the newest GitHub release with
-  // a Linux tarball that isn't a prerelease, so it matches what that branch
-  // installs. The card's links are the last one known, for when GitHub
-  // can't answer.
-  const githubReleases =
-    fetch('https://api.github.com/repos/Compass-Browser/Compass/releases?per_page=30')
-      .then((r) => r.ok ? r.json() : [])
-      .catch(() => []);
-  // The newest GitHub release with an asset ending in |suffix| (only stable
-  // ones, not prereleases, with |stableOnly|).
-  const newestAsset = (suffix, stableOnly) => githubReleases.then((releases) => {
-    for (const r of releases) {
-      if (r.draft || (stableOnly && r.prerelease)) continue;
-      const a = (r.assets || []).find((x) => x.name.endsWith(suffix));
-      if (!a) continue;
-      return {
-        url: a.browser_download_url, size: a.size, date: r.published_at,
-        version: r.tag_name.replace(/^v/, ''),
-        sha256: (a.digest || '').replace(/^sha256:/, ''),
-      };
-    }
-    return null;
-  });
-  const linux = () => newestAsset('-linux-x64.tar.xz', true)
-    .then((tar) => tar && { tar, date: tar.date });
-
-  // Android: Play's testing program is the way in; the APK (signed with the
-  // same key, so either updates the other) is for those without Play.
-  newestAsset('-android-arm64.apk').then((apk) => {
+  const linux = () => load('linux/stable').then((tar) => tar?.url && { tar, date: tar.date });
+  Promise.all(['stable', 'beta', 'canary'].map((channel) => load('android/' + channel)))
+    .then((entries) => entries.filter((e) => e?.url).reduce(newer, null))
+    .then((apk) => {
     if (!apk) return;
     const card = document.querySelector('[data-platform="android"]');
     enable(card.querySelector('[data-link="apk"]'), apk);

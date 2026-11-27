@@ -16,8 +16,6 @@ chrome_pgo_phase = 0
 # half of the key that signs its archives. `compass release` adds
 # compass_version to out/Release/args.gn.
 compass_update_feed_url = "https://browser-update.orevx.com/compass/mac/appcast.xml"
-compass_mac_sparkle_public_key = "CLUyWePNGaAzoGffMEPGYVduicAXBozeXcoDq4DBivw="
-# The Windows release channel has its own signing key.
-compass_sparkle_public_key = "FS3QT5Iu8sEmUjdndH5xmg4neztioz9CxvRmARgzbb0="
+compass_sparkle_public_key = "CLUyWePNGaAzoGffMEPGYVduicAXBozeXcoDq4DBivw="
 # Windows: the updater (browser/updates/win_updater.cc).
 compass_enable_win_updater = true

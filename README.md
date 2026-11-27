@@ -56,22 +56,17 @@ Compass 源于上游作者的个人需要。作者将它开源，供有相同需
 
 <a id="download"></a>
 
-## 下载上游发行版
+## 下载与更新
 
-| 平台 | 版本 | 获取方式 |
-|---|---|---|
-| macOS 13 或更高版本 | 稳定版、测试版 | [官网下载](https://compassbrowser.org/#download) |
-| Windows 10 / 11（64 位） | 测试版 | [官网下载](https://compassbrowser.org/#download) |
-| iPhone | 测试版 | [TestFlight](https://testflight.apple.com/join/SE4bmbk1) |
+正式包发布后可从 [Compass-CN 下载页](https://browser-update.orevx.com/downloads/compass/) 获取。各平台的更新方式如下。
 
-也可以通过包管理器安装：
-
-```sh
-brew install --cask compass-browser/tap/compass   # macOS，使用 Homebrew
-winget install Compass.Browser                    # Windows，待 winget-pkgs 收录后可用
-```
-
-上游桌面版支持自动更新。macOS 使用 Sparkle，Windows 使用 Compass 自己的更新程序。[更新机制](docs/design/updates.md)
+| 平台 | 更新方式 |
+|---|---|
+| macOS | Sparkle 从自建源获取签名清单和更新包。 |
+| Windows x64 | 内置更新器从自建源读取 stable、beta 或 canary 清单，验证大小、SHA-256 和 Ed25519 签名后运行安装程序。 |
+| Linux x64 | Flatpak 从自建 OCI 仓库更新，支持 stable、beta 和 canary 分支。tar.xz 需要手动下载新版。 |
+| Android ARM64 | 侧载版从自建源下载签名 APK，手动安装更新。Google Play 安装的版本由 Play 分发更新。 |
+| iOS | 项目的测试版通过 TestFlight 分发。 |
 
 <a id="building"></a>
 
@@ -127,3 +122,5 @@ Compass 是独立项目，与 Arc 的开发商 The Browser Company 及 Google �
 正式版的 Sparkle 清单位于 `https://browser-update.orevx.com/compass/mac/appcast.xml`。稳定版、测试版和每日构建共用该清单，完整安装包和差分包位于 `/downloads/compass/<版本>/`。
 
 `compass release publish --no-upload` 在本地准备签名后的安装包和清单，站点目录为 `~/Library/Application Support/Compass-CN Release/public/`。通过 `COMPASS_SPARKLE_KEY_FILE` 指定私钥。正式发布时可在同级的 `Compass-CN Release/upload.json` 配置 rsync 的 `host`、可选的 `port` 和 `key`，去掉 `--no-upload` 即可先传安装包，再更新服务器 `/opt/browser-update/public/` 中的清单。
+
+Windows 用 `tools/compass release publish-win` 生成三个渠道清单，与 macOS 共用签名密钥。Linux 用 `publish-linux` 暂存 tar.xz、Flatpak 包及 OCI 仓库。Android 用 `publish-android` 暂存签名 APK。三者都支持 `--no-upload`，适合在 macOS 或 Linux/WSL 的本地文件系统准备站点文件。首次安装自建 Flatpak 源后可用 `flatpak update` 获取后续版本。
