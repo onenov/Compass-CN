@@ -122,6 +122,7 @@
 <translation id="1555130319947370107">蓝色</translation>
 <translation id="1556359609085810287">添加图片…</translation>
 <translation id="1559504330307834889">使用其他引擎都没有的、不包含空格的快捷键。</translation>
+<translation id="156485444968529017">重新启动 Compass 以完成更新</translation>
 <translation id="156679947651677625">macOS 将询问是否允许 Compass 使用“Arc Safe Storage”（Arc 用于加密 Cookie 和密码的密钥）。选择<ph name="BEGIN_BOLD"/>始终允许<ph name="END_BOLD"/>或“允许”，Compass 才能导入这些数据。</translation>
 <translation id="1573271591339697829">退出 Arc，然后再次选择“导入画板”。</translation>
 <translation id="1576267000826801835">该设备已从另一台设备上解除同步，但其数据仍保存在此处。请保持同步状态以重新进行配置。</translation>
@@ -542,6 +543,7 @@
 <translation id="3673140321746889341">你拥有这个权限：那就把它删除掉，让所有人都能受益吧。</translation>
 <translation id="3675481471213573741">石板</translation>
 <translation id="3679035082291999691">该页面加载耗时过长。</translation>
+<translation id="3685185363911132916">更新准备就绪后，在侧栏底部显示重新启动按钮。</translation>
 <translation id="3686225439406983871">可选。</translation>
 <translation id="3691089693793767375">{COUNT, plural, =1 {1 个标签页，放入“今天”} other {# 个标签页，放入“今天”}}</translation>
 <translation id="3693482992786874836">该卡号无效。</translation>
@@ -1027,6 +1029,7 @@
 <translation id="6233818009514043932">广告拦截器尚未运行</translation>
 <translation id="6235740675267446435">借助该页面的脚本功能</translation>
 <translation id="6247152910634872706">组织结构</translation>
+<translation id="624789221780392884">更新已就绪</translation>
 <translation id="6248988683584659830">搜索设置</translation>
 <translation id="6257369973741098042">填充</translation>
 <translation id="6262356275065446953">最后一次同步时，使用了<ph name="TIME"/>。</translation>
@@ -1248,6 +1251,7 @@
 <translation id="729054986716892672">动态文件夹</translation>
 <translation id="7294581508092033596">表情符号与情感表达</translation>
 <translation id="7298374817219964957">取消固定</translation>
+<translation id="7304412402135115155">在侧栏显示更新提醒</translation>
 <translation id="7304745401856427269">删除<ph name="SITE"/></translation>
 <translation id="7306974669133233046">ChatGPT 拒绝了登录请求（HTTP <ph name="CODE"/>）。</translation>
 <translation id="7307767869992803255">API 密钥</translation>
