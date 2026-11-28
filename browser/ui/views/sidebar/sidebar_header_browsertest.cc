@@ -75,6 +75,7 @@
 #include "ui/views/controls/button/button.h"
 #include "ui/views/controls/button/image_button.h"
 #include "ui/views/controls/button/label_button.h"
+#include "ui/gfx/geometry/insets.h"
 #include "ui/views/view_class_properties.h"
 #include "ui/views/test/button_test_api.h"
 #include "ui/views/view.h"
@@ -287,7 +288,7 @@ IN_PROC_BROWSER_TEST_F(SidebarHeaderBrowserTest, PillFollowsTheActiveTab) {
   EXPECT_EQ(pill_text(), u"a.test");
 
   ASSERT_TRUE(ui_test_utils::NavigateToURLWithDisposition(
-      browser(), GURL("about:blank"), WindowOpenDisposition::NEW_FOREGROUND_TAB,
+      browser(), GURL("about:blank"), WindowOpenDisposition::kNewForegroundTab,
       ui_test_utils::BROWSER_TEST_WAIT_FOR_LOAD_STOP));
   EXPECT_EQ(pill_text(), u"Search or enter URL");
 
@@ -413,6 +414,20 @@ IN_PROC_BROWSER_TEST_F(SidebarHeaderBrowserTest, HoldsTheToolbarControls) {
   EXPECT_GE(menu_bounds.x(), pill->GetBoundsInScreen().right());
   EXPECT_EQ(menu_bounds.CenterPoint().y(),
             pill->GetBoundsInScreen().CenterPoint().y());
+  // The extensions and pinned actions in a row under the pill, however wide
+  // the sidebar is.
+  for (views::View* view : {toolbar_controls()[0], toolbar_controls()[1]}) {
+    if (view->IsDrawn()) {
+      EXPECT_GE(view->GetBoundsInScreen().y(),
+                pill->GetBoundsInScreen().bottom());
+    }
+  }
+  // No divider after the pinned actions: it takes no room.
+  views::View* divider = FindByElementId(
+      browser_view(), kPinnedToolbarActionsContainerDividerElementId);
+  ASSERT_TRUE(divider);
+  EXPECT_TRUE(divider->GetPreferredSize().IsEmpty());
+  EXPECT_EQ(*divider->GetProperty(views::kMarginsKey), gfx::Insets());
   // Bubbles that ask for the app menu anchor in the sidebar.
   EXPECT_EQ(browser_view_impl()
                 ->toolbar_button_provider()
@@ -436,10 +451,12 @@ IN_PROC_BROWSER_TEST_F(SidebarHeaderBrowserTest, SiteInfoOpensPageInfo) {
 
   Click(site_info);
   ASSERT_TRUE(RunUntilLaidOut(browser_view(), [&] {
-    return PageInfoBubbleViewBase::GetPageInfoBubbleForTesting();
+    return PageInfoBubbleViewBase::GetPageInfoBubbleForTesting(
+          browser()->tab_strip_model()->GetActiveWebContents());
   }));
   views::BubbleDialogDelegateView* bubble =
-      PageInfoBubbleViewBase::GetPageInfoBubbleForTesting();
+      PageInfoBubbleViewBase::GetPageInfoBubbleForTesting(
+          browser()->tab_strip_model()->GetActiveWebContents());
   EXPECT_EQ(bubble->GetAnchorView(), site_info);
 
   // The downloads bubble's look (compass::InstallPageInfoLook()): the
@@ -475,10 +492,12 @@ IN_PROC_BROWSER_TEST_F(SidebarHeaderBrowserTest, PageInfoSiteSettings) {
   ASSERT_TRUE(RunUntilLaidOut(browser_view(), [&] { return site_info->IsDrawn(); }));
   Click(site_info);
   ASSERT_TRUE(RunUntilLaidOut(browser_view(), [&] {
-    return PageInfoBubbleViewBase::GetPageInfoBubbleForTesting();
+    return PageInfoBubbleViewBase::GetPageInfoBubbleForTesting(
+          browser()->tab_strip_model()->GetActiveWebContents());
   }));
   views::View* row =
-      PageInfoBubbleViewBase::GetPageInfoBubbleForTesting()->GetViewByID(
+      PageInfoBubbleViewBase::GetPageInfoBubbleForTesting(
+          browser()->tab_strip_model()->GetActiveWebContents())->GetViewByID(
           PageInfoViewFactory::VIEW_ID_PAGE_INFO_LINK_OR_BUTTON_SITE_SETTINGS);
   ASSERT_TRUE(row);
   auto count_windows = [] {
@@ -527,10 +546,12 @@ IN_PROC_BROWSER_TEST_F(SidebarHeaderBrowserTest, PageInfoTakesTheSpaceTint) {
   ASSERT_TRUE(RunUntilLaidOut(browser_view(), [&] { return site_info->IsDrawn(); }));
   Click(site_info);
   ASSERT_TRUE(RunUntilLaidOut(browser_view(), [&] {
-    return PageInfoBubbleViewBase::GetPageInfoBubbleForTesting();
+    return PageInfoBubbleViewBase::GetPageInfoBubbleForTesting(
+          browser()->tab_strip_model()->GetActiveWebContents());
   }));
   views::BubbleDialogDelegateView* bubble =
-      PageInfoBubbleViewBase::GetPageInfoBubbleForTesting();
+      PageInfoBubbleViewBase::GetPageInfoBubbleForTesting(
+          browser()->tab_strip_model()->GetActiveWebContents());
   ASSERT_TRUE(GetBubbleTint(browser()));
   const BubbleLook tinted =
       ComputeBubbleLook(bubble->GetColorProvider(), GetBubbleTint(browser()));

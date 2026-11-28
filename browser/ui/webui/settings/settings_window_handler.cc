@@ -113,6 +113,7 @@ constexpr AllowedPref kAllowedPrefs[] = {
      false},
     {::prefs::kCaretBrowsingEnabled, base::Value::Type::BOOLEAN, false},
     {updates::kUpdateChannelPref, base::Value::Type::STRING, true},
+    {updates::kUpdateSidebarNoticePref, base::Value::Type::BOOLEAN, true},
     // Privacy › Clear browsing data: the choices, kept for next time.
     {::browsing_data::prefs::kDeleteTimePeriod, base::Value::Type::INTEGER,
      false},
@@ -278,7 +279,7 @@ void SettingsWindowHandler::OpenUrl(const GURL& url) {
     return;
   }
   NavigateParams params(profile_.get(), url, ui::PAGE_TRANSITION_LINK);
-  params.disposition = WindowOpenDisposition::NEW_FOREGROUND_TAB;
+  params.disposition = WindowOpenDisposition::kNewForegroundTab;
   params.window_action = NavigateParams::WindowAction::kShowWindow;
   Navigate(&params);
 }

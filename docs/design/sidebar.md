@@ -463,8 +463,10 @@ pinned entry. That covers the last window of the profile and quitting; other
 windows hand their tabs off first. Restorable URLs only, as above.
 
 **Tabs Chrome restores take over their entries.** Chrome's own session
-restore ("Continue where you left off", crash recovery) and reopening a
-closed tab bring back tabs with their history. Without help, each would
+restore ("Continue where you left off", also after a crash) and reopening a
+closed tab bring back tabs with their history. After a crash with any other
+startup setting Compass shows no "Restore pages?" bubble: the sidebar has
+the tabs already, unloaded (`chromium_src/chrome/browser/ui/views/session_crashed_bubble_view.cc`). Without help, each would
 become a new Today entry next to its saved, unloaded one. A tab whose last
 committed entry `IsRestored()` takes over the first unloaded entry with its
 URL, pinned first, depth first (`RestoredTabMatcher`). The file loads in the
@@ -589,19 +591,29 @@ yet; that wants SQLite (D12).
 **Restoring** puts the entry back at the end of Today, unloaded, and opens it
 in the foreground (a split opens its first pane).
 
-**UI.** Today gets a header with an archive button. It opens a panel over the
-sections with the archived entries, their age, a × to drop one and Clear.
+**UI.** Today gets a header with an archive button. It opens the archive in a
+bubble beside the sidebar, pointing at the button, in the space editor's look
+(chrome://compass-archive; `browser/ui/views/archive_bubble/`,
+`browser/ui/webui/archive/`, `resources/sidebar/archive/`): the archived
+entries with their age, × on the row under the pointer to drop one, and Clear.
+Clicking one brings it back and closes the bubble; the button again, or Esc,
+closes it. Empty, it says when entries are archived. The bubble follows the
+window to another space.
 The space editor (spaces.md, "UI") has "Archive Today tabs after": 12 hours, 24 hours, 7 days,
 30 days or never. The file stores it as `"archive_after_hours"` (0 for never).
 
 Mojo: `Space.archive_after_hours`; `PageHandler.SetArchiveAfter(space_id,
-hours)`, `RestoreArchived(id)`, `RemoveArchived(id)`, `ClearArchive()`;
-`Page.SetArchive(entries)`, sent after the tree and on every change.
+hours)` and `ToggleArchive(rect)`. The bubble's `archive.mojom`:
+`GetArchive()` (entries and the delay), `RestoreArchived(id)`,
+`RemoveArchived(id)`, `ClearArchive()`, and `Page.ArchiveChanged()` on every
+change or space switch.
 
 **Tests:** model (idle entries, splits, never, the cap, restoring),
 serializer (last active, delay and archive round trip; older files get the
-default), a bridge test (unseen tabs close and archive, the shown one stays)
-and a page handler test.
+default), a bridge test (unseen tabs close and archive, the shown one stays),
+a page handler test for the delay, `ArchiveBubbleBrowserTest` (empty hint,
+toggling) and `CompassSidebarBrowserTest.ArchivePanel` (restoring from the
+bubble).
 
 ## Undo closing
 
@@ -1016,6 +1028,31 @@ every widget when there are several, to tell them apart.
 - × pauses the media and hides its widget until it plays again.
 - The page side is `compass-now-playing` (`now_playing.ts`).
 - Tests: `NowPlayingBrowserTest.*`.
+
+## Update ready
+
+Once an update is downloaded and waits for a relaunch, a card above the
+now playing widgets says so, drawn like them: an accent badge, "Update
+ready", and a Relaunch button (docs/design/updates.md).
+
+- `UpdateNotice` (`browser/ui/webui/sidebar/`), one per sidebar page,
+  observes upstream's `BuildState`, which both updaters feed the moment an
+  update is staged (Sparkle's ready-to-install on macOS, the installed
+  version monitor seeing `pv` on Windows). So the card comes at once, not
+  at the upgrade detector's first notification stage like the app menu's
+  item. Only `kNormalUpdate`: an enterprise rollback isn't offered.
+- It shows while the Local State pref `compass.update_sidebar_notice` (on
+  by default) is on: the About pane's "Show updates in the sidebar" switch.
+- × hides it in every window until a newer version is staged (the
+  dismissed version is process-wide; a relaunch forgets it).
+- Relaunch is `chrome::AttemptRestart()`, as the About pane's: on macOS
+  Sparkle installs first, on Windows the relaunch swaps in
+  `new_compass.exe`.
+- `Page.SetUpdateReady()` after the tree and on changes;
+  `PageHandler.ActOnUpdateNotice()` for the buttons, ignored unless the
+  card shows. The page side is `compass-update-notice`
+  (`update_notice.ts`).
+- Tests: `UpdateNoticeBrowserTest.*`.
 
 ## Folder collapse state
 
