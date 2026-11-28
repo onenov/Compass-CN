@@ -41,7 +41,7 @@ to freeze the desktop. Limit the parallel jobs to about RAM ÷ 2.5 GB:
   Chromium at VS 2022 with the environment variable
   `GYP_MSVS_OVERRIDE_PATH=C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools`.
 - The exact Windows SDK version Chromium pins (`SDK_VERSION` in
-  `build/toolchain/win/setup_toolchain.py`; 10.0.28000 for Chromium 157),
+  `build/toolchain/win/setup_toolchain.py`; 10.0.28000 for Chromium 159),
   including *Debugging Tools for Windows*:
   `winget install --id Microsoft.WindowsSDK.10.0.28000 -e --override "/features OptionId.DesktopCPPx64 OptionId.DesktopCPPx86 OptionId.WindowsDesktopDebuggers /quiet /norestart"`
 - `DEPOT_TOOLS_WIN_TOOLCHAIN=0` as a system environment variable, and
@@ -220,7 +220,7 @@ win-x64` builds it in `out/<Config>-win-x64`. Setting it up, once per Mac:
    --no-history` there, for the Windows-only dependencies.
 2. Package the Windows toolchain on a Windows machine, with the Visual
    Studio and SDK that `build/vs_toolchain.py` names (`MSVS_VERSIONS`,
-   `SDK_VERSION`: for Chromium 157, Visual Studio 2026 with its C++ workload,
+   `SDK_VERSION`: for Chromium 159, Visual Studio 2026 with its C++ workload,
    MSVC v145 and ATL, and SDK 10.0.28000.0; the script refuses older Visual
    Studios, so a machine that builds with VS 2022 Build Tools can't make it):
 
@@ -377,9 +377,9 @@ tools/compass play status    # every track and its releases
   with every release until 2099, stays under Play's limit of 2100000000,
   and above Chromium's own codes (about 810000000 for 157), which the first
   GitHub APKs had. `compass play prepare` writes it to args.gn as
-  `android_override_version_code`, which sets every module of the bundle
+  `compass_android_version_code` (android/BUILD.gn), which sets every module of the bundle
   and the APK; it changes no native code, so the build after it only
-  repackages. The **versionName** stays Chromium's (`157.0.8103.51`):
+  repackages. The **versionName** stays Chromium's (`159.0.8154.34`):
   Android's `version_info` reads the browser's version from the manifest,
   so it's what the user agent, extensions' `minimum_chrome_version` and the
   Web Store see. The Compass version is the name of the release on Play.
@@ -603,6 +603,37 @@ tools/compass release publish-linux --tarball Compass-<version>-linux-x64.tar.xz
 The release tool stages the tarball, bundle and OCI layers under `downloads/compass/<version>/` and the OCI repository under `compass/flatpak/`. It uploads the layers and manifests before the index. Use `--no-upload` to stage locally. On the release machine, configure the SSH target in `Compass-CN Release/upload.json`.
 
 Install a Flatpak branch with `flatpak install https://browser-update.orevx.com/compass/flatpak/compass-canary.flatpakref`. The bundle embeds the same remote. Software centers and `flatpak update` use it for updates. The Freedesktop runtime and Chromium BaseApp come from Flathub.
+
+### Watching a release
+
+`tools/compass monitor [<version>]` shows a desktop release while it runs,
+in the layout of CongressManager's build runner: the jobs on the left with
+their steps, state and time, and the selected job's details and log on the
+right. Without a version, it takes the newest
+`out/release-mac-<version>.log`. It only reads; nothing it does changes the
+release.
+
+- **Mac (this Mac):** the steps of `release publish`, taken from its log and
+  its child processes: each CPU's build, with siso's done/total steps
+  (`siso ps`), rate and ETA, then the universal app, signing and notarizing
+  (with the notary checks so far), the deltas (made of expected, with the
+  one being written growing), the GitHub upload, the feeds, the cask and the
+  symbols.
+- **Windows and Linux builds (win1):** the first `win-release-build` and
+  `linux` farm jobs queued since the version's time. One SSH round trip every
+  8 s reads each job's state, the end of its log (ninja's `[done/total]`, for
+  the rate and ETA) and its artifacts.
+- **Windows and Linux publish:** the files fetched or copied back
+  (`~/Builds/compass/<job>/`, `~/Builds/compass/linux-<version>/`) against
+  win1's sizes, the `publish-win`/`publish-linux` run and its log
+  (`out/{win,linux}-publish-<version>.log`), and which assets the GitHub
+  release has.
+- **Uploads:** the files `gh release upload` was given and their total; the
+  bytes sent so far come from `nettop` (per process, no sudo), with the rate
+  and ETA, and how far gh has read each file from `lsof -o`.
+
+↑↓ pick a job, PgUp/PgDn scroll its log, End follows it again, r refreshes,
+q quits. `--once` prints one snapshot as text instead.
 
 ## Troubleshooting
 

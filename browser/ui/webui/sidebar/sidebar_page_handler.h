@@ -55,6 +55,7 @@ namespace compass {
 
 class ClosedEntries;
 class NowPlayingTracker;
+class UpdateNotice;
 class SidebarContextMenu;
 class SidebarHoverCard;
 class TabStripBridge;
@@ -223,9 +224,10 @@ class SidebarPageHandler : public sidebar::mojom::PageHandler,
 
   // rooms::RoomService::Observer:
   void OnRoomsChanged() override;
-  void RestoreArchived(const std::string& id) override;
-  void RemoveArchived(const std::string& id) override;
-  void ClearArchive() override;
+  void ToggleArchive(int32_t x,
+                     int32_t y,
+                     int32_t width,
+                     int32_t height) override;
   void ShowHoverCard(const std::string& id,
                      int32_t row_top,
                      int32_t row_height) override;
@@ -235,20 +237,14 @@ class SidebarPageHandler : public sidebar::mojom::PageHandler,
   void ShowContextMenu(const std::string& id, int32_t x, int32_t y) override;
   void ActOnNowPlaying(const std::string& id,
                        sidebar::mojom::NowPlayingAction action) override;
-  void GetLivePlugins(GetLivePluginsCallback callback) override;
-  void GetLiveFolderSource(const std::string& id,
-                           GetLiveFolderSourceCallback callback) override;
-  void SaveLiveFolder(sidebar::mojom::LiveFolderEditPtr edit,
-                      SaveLiveFolderCallback callback) override;
+  void ActOnUpdateNotice(sidebar::mojom::UpdateNoticeAction action) override;
+  void EditLiveFolder(const std::optional<std::string>& parent_id,
+                      const std::optional<std::string>& folder_id,
+                      int32_t x,
+                      int32_t y,
+                      int32_t width,
+                      int32_t height) override;
   void RefreshLiveFolder(const std::string& id) override;
-  void PreviewLivePlugin(const std::string& url,
-                         PreviewLivePluginCallback callback) override;
-  void InstallLivePlugin(const std::string& url,
-                         const std::string& sha256,
-                         InstallLivePluginCallback callback) override;
-  void RemoveLivePlugin(const std::string& id,
-                        RemoveLivePluginCallback callback) override;
-  void OpenLivePluginsFolder() override;
 
   // LiveFolderService::Observer:
   void OnLiveFolderStateChanged(const base::Uuid& folder_id) override;
@@ -291,7 +287,6 @@ class SidebarPageHandler : public sidebar::mojom::PageHandler,
   void OnNodeShortTitleChanged(const SidebarNode& node) override;
   void OnNodeWillBeRemoved(const SidebarNode& node) override;
   void OnNodeWillMoveToSpace(const SidebarNode& node) override;
-  void OnArchiveChanged(const SpaceModel& space) override;
 
   // SpaceList::Observer:
   void OnSpaceAdded(SpaceModel& space) override;
@@ -362,13 +357,13 @@ class SidebarPageHandler : public sidebar::mojom::PageHandler,
   // Node.badge_count for |node|'s live tab in |registry|.
   int32_t BadgeCount(const SidebarNode& node, const LiveTabRegistry& registry);
   void SendSpaces();
-  void SendArchive();
   // The devices |url| can be sent to, most recently active first, or none
   // if sync doesn't offer sending it.
   std::vector<syncer::RemoteDeviceInfo> GetSendTargets(
       const GURL& url);
   send_tab_to_self::SendTabToSelfModel* send_tab_model();
   void SendNowPlaying();
+  void SendUpdateReady();
   // Whether Today's header offers Tidy, and whether one is on its way
   // (Page.TidyChanged()); sent when it changed, or with |force|.
   void SendTidyState(bool force = false);
@@ -435,6 +430,8 @@ class SidebarPageHandler : public sidebar::mojom::PageHandler,
   // The window's now playing widgets. Only with a page: unit tests have no
   // media session service.
   std::unique_ptr<NowPlayingTracker> now_playing_;
+  // The "update ready" card. Only with a page, as the now playing widgets.
+  std::unique_ptr<UpdateNotice> update_notice_;
   mojo::Receiver<sidebar::mojom::PageHandler> receiver_;
   mojo::Remote<sidebar::mojom::Page> page_;
 

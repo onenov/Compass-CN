@@ -24,6 +24,8 @@
 #include "chrome/common/webui_url_constants.h"
 #include "compass/browser/adblock/adblock_prefs.h"
 #include "compass/browser/prefs/compass_prefs.h"
+#include "compass/browser/translate/translation_pack_installer.h"
+#include "components/on_device_translation/public/language_pack.h"
 #include "compass/browser/sidebar/space_model.h"
 #include "compass/browser/ui/views/settings_window/settings_window.h"
 #include "compass/browser/updates/update_hooks.h"
@@ -113,6 +115,7 @@ constexpr AllowedPref kAllowedPrefs[] = {
      false},
     {::prefs::kCaretBrowsingEnabled, base::Value::Type::BOOLEAN, false},
     {updates::kUpdateChannelPref, base::Value::Type::STRING, true},
+    {updates::kUpdateSidebarNoticePref, base::Value::Type::BOOLEAN, true},
     // Privacy › Clear browsing data: the choices, kept for next time.
     {::browsing_data::prefs::kDeleteTimePeriod, base::Value::Type::INTEGER,
      false},
@@ -202,6 +205,19 @@ SettingsWindowHandler::SettingsWindowHandler(
                                   },
                                   base::Unretained(this)));
   }
+  // Page translation's consent and packs, for General › Languages: a pack's
+  // path pref changes when it's installed or removed.
+  translation_prefs_.Init(g_browser_process->local_state());
+  auto translation_changed = base::BindRepeating(
+      [](SettingsWindowHandler* handler) { handler->page_->LanguagesChanged(); },
+      base::Unretained(this));
+  translation_prefs_.Add(compass::translate::kModelDownloadsAllowed,
+                         translation_changed);
+  for (const auto& [key, config] :
+       on_device_translation::kLanguagePackComponentConfigMap) {
+    translation_prefs_.Add(on_device_translation::GetComponentPathPrefName(*config),
+                           translation_changed);
+  }
   if (HostContentSettingsMap* map =
           HostContentSettingsMapFactory::GetForProfile(profile_)) {
     content_settings_observation_.Observe(map);
@@ -278,7 +294,7 @@ void SettingsWindowHandler::OpenUrl(const GURL& url) {
     return;
   }
   NavigateParams params(profile_.get(), url, ui::PAGE_TRANSITION_LINK);
-  params.disposition = WindowOpenDisposition::NEW_FOREGROUND_TAB;
+  params.disposition = WindowOpenDisposition::kNewForegroundTab;
   params.window_action = NavigateParams::WindowAction::kShowWindow;
   Navigate(&params);
 }

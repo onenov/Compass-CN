@@ -25,6 +25,7 @@
 #include "mojo/public/cpp/bindings/pending_remote.h"
 #include "mojo/public/cpp/bindings/receiver.h"
 #include "mojo/public/cpp/bindings/remote.h"
+#include "ui/base/window_open_disposition.h"
 #include "compass/browser/sidebar/space_model.h"
 #include "compass/browser/ui/webui/command_bar/command_bar.mojom.h"
 #include "compass/browser/ui/webui/command_bar/other_device_tabs.h"
@@ -86,6 +87,10 @@ enum class CommandBarCommand {
   // (docs/design/reader-mode.md).
   kReaderMode,
   kLeaveReaderMode,
+  // Upstream's translate bubble, translating the page into the user's
+  // language, and back (docs/design/translation.md, "What the user sees").
+  kTranslatePage,
+  kShowOriginal,
   // Turns development mode on for the active tab's site, or off
   // (docs/design/dev-mode.md): a web page.
   kDevMode,

@@ -10,3 +10,5 @@ __pycache__/
 # Written by `compass build` for Windows releases (tools/compass_tool/cli.py).
 /build/mojom_message_id_salt
 /out/zh-CN/
+# BergamotKit.xcframework, built by tools/translation/build_ios.py.
+/ios/Frameworks/

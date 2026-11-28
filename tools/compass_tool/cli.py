@@ -929,6 +929,19 @@ def _release(layout: Layout, args) -> None:
                                            product_name(layout)), manifest)
 
 
+def cmd_monitor(layout: Layout, args) -> None:
+  """`monitor [<version>]`: a live view of a desktop release
+  (compass_tool/monitor.py). It only reads."""
+  from . import monitor  # curses, only for this command
+  try:
+    text = monitor.main(args.version, layout.src / 'out', layout.depot_tools,
+                        once=args.once)
+  except ValueError as e:
+    raise CommandError(str(e))
+  if text:
+    print(text)
+
+
 def keep_symbols(archive, manifest: Optional[dict] = None) -> None:
   """Keeps a release's symbols (compass_tool/symbols.py). A failure only
   warns: the release is out by then."""
@@ -1059,7 +1072,7 @@ def cmd_sync_server(layout: Layout, args) -> None:
 
 
 # Google Play (docs/building.md, "Android releases (Google Play)").
-PLAY_VERSION_CODE_ARG = 'android_override_version_code'
+PLAY_VERSION_CODE_ARG = 'compass_android_version_code'
 PLAY_CPU = 'android-arm64'
 # Where the release machine keeps the service account's key, next to the
 # upload keystore.
@@ -1142,7 +1155,7 @@ def cmd_play(layout: Layout, args) -> None:
     return
   if args.action == 'prepare':
     # The release build's versionCode, for the APK and every module of the
-    # bundle (android_override_version_code). versionName stays Chromium's
+    # bundle (compass_android_version_code). versionName stays Chromium's
     # version: on Android, version_info reads it from the manifest, so it's
     # the browser's version for the user agent, extensions and the Web
     # Store. The Compass version names the Play release instead.
@@ -1221,6 +1234,12 @@ def cmd_ios(layout: Layout, args) -> None:
     ios_external(args, args.build)
     return
   run([ios / 'scripts' / 'fetch_boringssl.sh'], ios)
+  # Page translation's engine, built from the Chromium checkout's Mac
+  # build (tools/translation/build_ios.py); not checked in.
+  if (args.action != 'test' and
+      not (ios / 'Frameworks' / 'BergamotKit.xcframework').exists()):
+    run([sys.executable, layout.root / 'tools' / 'translation' / 'build_ios.py'],
+        layout.root)
   if args.action == 'archive':
     if args.external and not args.upload:
       raise CommandError('--external needs --upload')
@@ -1612,6 +1631,15 @@ def parser() -> argparse.ArgumentParser:
   add_skip_patches(s)
   add_jobs_argument(s)
   s.set_defaults(func=cmd_release)
+
+  s = sub.add_parser('monitor', help='watch a desktop release as it runs: '
+                     'the Mac build and publish, win1\'s Windows and Linux '
+                     'jobs, the copies, deltas and uploads (q quits)')
+  s.add_argument('version', nargs='?',
+                 help='default: the newest out/release-mac-<version>.log')
+  s.add_argument('--once', action='store_true',
+                 help='print one snapshot as text and exit')
+  s.set_defaults(func=cmd_monitor)
 
   s = sub.add_parser('sync-server', help='run the sync server (server/) '
                      'locally for development')

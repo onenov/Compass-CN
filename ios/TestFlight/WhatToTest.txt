@@ -1,6 +1,6 @@
-Compass in Italian, and an AI that answers in your language.
+Page translation, on your iPhone.
 
-- With Italian as your iPhone's language (or Compass's, in Settings › Apps › Compass › Language), everything in Compass is in Italian: the sidebar, the command bar, the page menu, Settings, sync, the widgets and the Share extension.
-- The AI chat answers in the language you write in, or your iPhone's when that isn't clear.
-- The command bar and the chat say "Ask Claude", "Ask GPT", "Ask Gemini" or "Ask AI" for the provider you chose, and Settings call it "the AI".
-- Please report: text still in English, Italian that reads wrong or is cut off, and buttons that no longer fit.
+- On a page in a language you don't read, a translate button shows at the start of the address bar. Tap it to translate; tap again for the original. Long-press it for Translate To, Always Translate and Never Translate.
+- Compass translates with its own models (Firefox's, 58 languages), downloaded once per language after asking, with a progress ring in the button; Apple's Translation takes the languages Compass doesn't have. Settings › Translation can put Apple first, and lists the downloaded languages.
+- Also: Translate in the page menu, Translate Page in the address bar's menu, ⌘⇧Y with a keyboard.
+- Please try a few sites in other languages and tell us about pages that translate badly, lose their layout or links, or never finish.

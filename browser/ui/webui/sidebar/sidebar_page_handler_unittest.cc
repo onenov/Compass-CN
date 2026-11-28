@@ -117,11 +117,13 @@ class FakePage : public sidebar::mojom::Page {
                    const std::string& title,
                    const std::string& custom_title,
                    const GURL& url,
-                   bool collapsed) override {
+                   bool collapsed,
+                   bool tab_tree) override {
     hosts_[id] = std::string(url.host());
     // Folders have no host: their title, and whether they're collapsed.
     events_.push_back("changed " +
-                      (url.is_empty() ? title + (collapsed ? " collapsed" : "")
+                      (url.is_empty() ? title + (collapsed ? " collapsed" : "") +
+                                            (tab_tree ? " tree" : "")
                                       : hosts_[id]));
   }
   void NodeRemoved(const std::string& id) override {
@@ -172,10 +174,6 @@ class FakePage : public sidebar::mojom::Page {
   void ActiveNodeChanged(const std::optional<std::string>& id) override {
     events_.push_back("active " + (id ? hosts_[*id] : "none"));
   }
-  void SetArchive(
-      std::vector<sidebar::mojom::ArchivedEntryPtr> entries) override {
-    archive_ = std::move(entries);
-  }
   void StartRename(const std::string& id) override {
     events_.push_back("rename " + id);
   }
@@ -194,6 +192,8 @@ class FakePage : public sidebar::mojom::Page {
   // No tracker without a page: see now_playing_browsertest.cc.
   void SetNowPlaying(
       std::vector<sidebar::mojom::NowPlayingPtr> items) override {}
+  // Nor an update notice: see update_notice_browsertest.cc.
+  void SetUpdateReady(bool ready) override {}
   void Swipe(sidebar::mojom::SwipePhase phase, float delta_x) override {}
 
   sidebar::mojom::TreePtr TakeTree() { return std::move(tree_); }
@@ -201,9 +201,6 @@ class FakePage : public sidebar::mojom::Page {
   // Space names, comma separated, the window's in brackets, other profiles'
   // starred.
   const std::string& spaces() const { return spaces_; }
-  const std::vector<sidebar::mojom::ArchivedEntryPtr>& archive() const {
-    return archive_;
-  }
   uint32_t archive_after_hours() const { return archive_after_hours_; }
   bool synced() const { return synced_; }
   bool tidy_available() const { return tidy_available_; }
@@ -237,7 +234,6 @@ class FakePage : public sidebar::mojom::Page {
   std::vector<std::string> toasts_;
   int32_t last_undo_tidy_id_ = 0;
   std::vector<sidebar::mojom::ProfileOptionPtr> profiles_;
-  std::vector<sidebar::mojom::ArchivedEntryPtr> archive_;
 };
 
 std::vector<std::string> Hosts(const sidebar::mojom::Node& parent) {
@@ -679,6 +675,22 @@ TEST_F(SidebarPageHandlerTest, ReopenClosedTabCommandUndoes) {
   EXPECT_FALSE(IsBrowserCommandEnabled(browser(), IDC_RESTORE_TAB));
 }
 
+// A folder that becomes a tab tree, or stops being one, tells the page, as
+// Cmd+Z restoring a closed tree does (it comes back a folder first).
+TEST_F(SidebarPageHandlerTest, TabTreeChangesReachThePage) {
+  SidebarNode* head = space_model().today_root()->children()[0].get();
+  SidebarNode* tree = space_model().AddTabTree(head, u"Tree");
+  Settle();
+  page_.TakeEvents();
+
+  space_model().SetTabTree(tree, false);
+  space_model().SetTabTree(tree, true);
+  Settle();
+
+  EXPECT_THAT(page_.TakeEvents(),
+              ElementsAre("changed Tree", "changed Tree tree"));
+}
+
 TEST_F(SidebarPageHandlerTest, FoldersInToday) {
   handler_remote_->AddFolder(TodayRootId(), 0, "Trip");
   Settle();
@@ -1113,7 +1125,7 @@ TEST_F(SidebarPageHandlerTest, SetSpaceSynced) {
   EXPECT_TRUE(space_model().synced());
 }
 
-TEST_F(SidebarPageHandlerTest, ArchivesAndRestores) {
+TEST_F(SidebarPageHandlerTest, SetsTheArchiveDelay) {
   const std::string id = space_model().id().AsLowercaseString();
   EXPECT_EQ(page_.archive_after_hours(), 12u);
   handler_remote_->SetArchiveAfter(id, 24);
@@ -1122,30 +1134,6 @@ TEST_F(SidebarPageHandlerTest, ArchivesAndRestores) {
   Settle();
   EXPECT_EQ(page_.archive_after_hours(), 24u);
   EXPECT_EQ(space_model().archive_after(), base::Hours(24));
-
-  // b.test isn't shown.
-  space_model().Archive(space_model().today_root()->children()[1].get(),
-                        base::Time::Now());
-  Settle();
-  ASSERT_EQ(page_.archive().size(), 1u);
-  EXPECT_EQ(page_.archive()[0]->tabs[0]->url, GURL("https://b.test/"));
-  EXPECT_EQ(tab_strip_model()->count(), 1);
-
-  handler_remote_->RestoreArchived(page_.archive()[0]->id);
-  Settle();
-  EXPECT_THAT(page_.archive(), IsEmpty());
-  ASSERT_EQ(space_model().today_root()->children().size(), 2u);
-  EXPECT_EQ(tab_strip_model()->count(), 2);
-  EXPECT_EQ(tab_strip_model()->GetActiveWebContents()->GetVisibleURL(),
-            GURL("https://b.test/"));
-
-  space_model().Archive(space_model().today_root()->children()[1].get(),
-                        base::Time::Now());
-  Settle();
-  ASSERT_EQ(page_.archive().size(), 1u);
-  handler_remote_->ClearArchive();
-  Settle();
-  EXPECT_THAT(page_.archive(), IsEmpty());
 }
 
 TEST_F(SidebarPageHandlerTest, SendsTheFavoritesInTheTree) {
@@ -1401,7 +1389,8 @@ TEST_F(SidebarPageHandlerTest, SendsEntriesToDevicesFromTheMenu) {
                                 : syncer::DeviceInfo::FormFactor::kDesktop,
                          i == 0 ? syncer::DeviceInfo::OsType::kIOS
                                 : syncer::DeviceInfo::OsType::kMac,
-                         base::Time::Now());
+                         base::Time::Now(),
+                         /*has_high_precision_timestamp=*/false);
   }
   model.SetTargetDeviceInfoSortedList(devices);
   std::vector<std::pair<GURL, std::string>> sent;

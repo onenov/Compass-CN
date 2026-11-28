@@ -8,8 +8,10 @@
 #include "chrome/browser/ui/ui_features.h"
 #include "chrome/common/chrome_features.h"
 #include "components/autofill/core/common/autofill_debug_features.h"
+#include "components/lens/lens_features.h"
 #include "components/network_time/network_time_tracker.h"
 #include "components/omnibox/browser/aim_eligibility_service_features.h"
+#include "components/on_device_translation/buildflags/buildflags.h"
 #include "components/signin/public/base/signin_switches.h"
 #include "components/variations/feature_overrides.h"
 #include "media/base/media_switches.h"
@@ -17,6 +19,12 @@
 
 #if BUILDFLAG(IS_ANDROID)
 #include "chrome/browser/flags/android/chrome_feature_list.h"
+#endif
+
+#if BUILDFLAG(ENABLE_ON_DEVICE_TRANSLATION)
+#include "base/command_line.h"
+#include "compass/browser/translate/page_translation.h"
+#include "compass/browser/translate/translatekit_library.h"
 #endif
 
 namespace compass {
@@ -51,6 +59,13 @@ void RegisterFeatureOverrides(variations::FeatureOverrides& overrides) {
       autofill::features::debug::kAutofillServerCommunication);
   // Gemini in the browser.
   overrides.DisableFeature(features::kGlic);
+#if !BUILDFLAG(IS_ANDROID)
+  // Google Lens: the app menu's "Search this tab with Image Search", the page
+  // menu's "Search with Google Lens" and "Search image with Google Lens"
+  // (an image keeps "Search image with <engine>").
+  overrides.DisableFeature(lens::features::kLensOverlay);
+  overrides.DisableFeature(lens::features::kLensStandalone);
+#endif
   // Asks accounts.google.com which Google accounts the cookies hold only when
   // a Google cookie changes, not at launch: there's no browser sign-in.
   overrides.EnableFeature(switches::kAvoidAutoTriggerListAccountsOnStale);
@@ -67,6 +82,22 @@ void RegisterFeatureOverrides(variations::FeatureOverrides& overrides) {
   // Compass brings its sidebar back itself, and the bar's setting is about
   // upstream's session restore.
   overrides.DisableFeature(features::kSessionRestoreInfobar);
+#endif
+
+#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
+  // No "Make Compass your default PDF viewer?" infobar, at startup or on a
+  // PDF: Compass doesn't nag about defaults (the default browser prompt is
+  // off too, chromium_src/.../default_browser_prompt.cc).
+  overrides.DisableFeature(features::kPdfInfoBar);
+#endif
+
+#if BUILDFLAG(ENABLE_ON_DEVICE_TRANSLATION)
+  // On-device translation runs Compass's own library, not Google's
+  // TranslateKit component (docs/design/translation.md). Not a feature, but
+  // this runs early in the browser process, before anything translates.
+  UseBundledTranslateKit(*base::CommandLine::ForCurrentProcess());
+  // And page translation runs on it, without Google's keys.
+  translate::EnablePageTranslation();
 #endif
 }
 

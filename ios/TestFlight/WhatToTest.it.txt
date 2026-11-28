@@ -1,6 +1,6 @@
-Compass in italiano, e un'AI che risponde nella tua lingua.
+Traduzione delle pagine, sul tuo iPhone.
 
-- Con l'italiano come lingua dell'iPhone (o di Compass, in Impostazioni › App › Compass › Lingua), tutto Compass è in italiano: la barra laterale, la barra dei comandi, il menu della pagina, le Impostazioni, la sincronizzazione, i widget e l'estensione di condivisione.
-- La chat con l'AI risponde nella lingua in cui scrivi, o in quella dell'iPhone quando non è chiara.
-- La barra dei comandi e la chat dicono "Chiedi a Claude", "Chiedi a GPT", "Chiedi a Gemini" o "Chiedi all'AI" a seconda del provider scelto, e le Impostazioni la chiamano "l'AI".
-- Segnalaci: testi ancora in inglese, italiano che suona male o viene tagliato, e pulsanti che non ci stanno più.
+- Su una pagina in una lingua che non leggi, all'inizio della barra degli indirizzi compare un pulsante di traduzione. Toccalo per tradurre; toccalo di nuovo per l'originale. Tienilo premuto per Traduci in, Traduci sempre e Non tradurre mai.
+- Compass traduce con i suoi modelli (quelli di Firefox, 58 lingue), scaricati una volta per lingua dopo averlo chiesto, con un anello di avanzamento nel pulsante; Traduzione di Apple si occupa delle lingue che Compass non ha. Impostazioni › Traduzione può mettere Apple al primo posto ed elenca le lingue scaricate.
+- Inoltre: Traduci nel menu della pagina, Traduci pagina nel menu della barra degli indirizzi, ⌘⇧Y con una tastiera.
+- Prova qualche sito in altre lingue e segnalaci le pagine tradotte male, che perdono impaginazione o link, o che non finiscono mai.

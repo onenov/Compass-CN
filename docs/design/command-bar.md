@@ -41,6 +41,15 @@ view side: it shows the bubble centered over the top of the content area,
 with no arrow, and pushes the mode and the starting text to the page when
 it opens.
 
+Closing it doesn't rely on activation alone. Upstream's bubble closes when
+it loses activation, but one that never got it (the empty page asked for
+the bar while the window was still coming forward, so the window, not the
+bubble, became key) stayed until it was clicked into and then away. While
+the bubble shows, `CommandBar` watches the window: a mouse press anywhere
+in it outside the bubble closes the bar (a window `EventMonitor`), and the
+window becoming active with the bubble still inactive activates the bubble,
+so Esc and typing reach it. Test: `CommandBarBrowserTest.PressOutsideCloses`.
+
 `WebUIContentsWrapperT` checks the controller's name against the
 `WebUIName` histogram variants, so a one-line patch adds
 `.CompassCommandBar` there.
@@ -107,7 +116,15 @@ per change:
   field, as in the omnibox. Tab takes the completion as typed text, caret
   at its end, and queries again, so more words can follow; with no
   completion in the field, Tab fills it with the selected search
-  suggestion. Tab never moves focus out of the field.
+  suggestion. Tab never moves focus out of the field. Up and Down work as
+  in the omnibox: the field shows the selected row's `Result.fill_text`
+  (the match's `fill_into_edit`: a search's query, a page's URL; an
+  entry's or another device's tab's URL; the typed text for spaces,
+  commands and Claude's rows), caret at its end, without querying it.
+  Back on the first row, the typed text and its completion return.
+  Typing goes on from what the field shows; Tab takes it and queries it.
+  A later pass keeps the row the arrows chose while it's still listed.
+  The pointer selects rows without filling the field.
 - **Entries**: favorites and tab nodes of the profile's spaces whose title
   or URL contains every word of the query, at most five: favorites first,
   then the window's space, then the others. Shown as "Switch to". Choosing
@@ -162,6 +179,18 @@ its words are the first words of the command's name, whole ("settings",
 "new space", "chat" for Chat with Claude; not "sett"): Enter then runs it,
 and the default match's completion isn't put in the field. With an empty query in new-entry mode the list is the
 window's Today entries, most recent first, then the commands.
+
+Look: a search row shows the field's magnifier (an SVG, the same size and
+direction), not a glyph. Search and command rows have no label at their
+end (Enter's meaning is plain from the row); entries say "Open" or "Switch
+to tab", the Ask row "Ask" or "Answer". On macOS the bubble is translucent
+like a translucent sidebar: the frame and the page are clear
+(`WebContentsSetBackgroundColor`), and the page's background, at 45%, tints
+an `NSVisualEffectView` in the sidebar's material behind the window
+(`AddBubbleBackdrop()`, `window_frame_mac.mm`), masked to the bubble's
+rounded rectangle inside its shadow. The page learns it from
+`loadTimeData`'s `translucent`. Windows and Linux keep the opaque bubble:
+DWM's backdrop covers a whole window, not a bubble's rounded part.
 
 ### Accepting
 
@@ -299,8 +328,8 @@ appear in the sidebar with no further change:
 
 | View | Found by | Goes to |
 |---|---|---|
-| Extensions container (pinned extensions and the extensions button) | `kToolbarExtensionsContainerElementId` | the pill's row, or a row under it |
-| Pinned toolbar actions (downloads while there are any, actions the user pinned) | `kPinnedToolbarActionsContainerElementId` | next to the extensions |
+| Extensions container (pinned extensions and the extensions button) | `kToolbarExtensionsContainerElementId` | a row under the pill |
+| Pinned toolbar actions (downloads while there are any, actions the user pinned) | `kPinnedToolbarActionsContainerElementId` | next to the extensions, without upstream's divider after them |
 | App menu button | `VIEW_ID_APP_MENU` | the end of the pill's row |
 
 The profile menu is a submenu of the app menu, so the avatar button stays in
@@ -397,9 +426,12 @@ Collapsed, the header isn't drawn, so neither works (window-frame.md).
 
 ### Layout
 
-Expanded: the pill row is `[pill][extensions][pinned actions][app menu]`.
-If that leaves the pill narrower than 120 DIPs, the extensions and pinned
-actions move to a row of their own under the pill, aligned right.
+Expanded: the pill row is `[pill][app menu]`, and the extensions and pinned
+actions (downloads among them) always have a row of their own under it,
+aligned right; without any, there's no row. The pinned actions' divider,
+which upstream puts before the app menu, is squeezed to no size while the
+header holds them (their layout shows and hides it) and given back its size
+and margins with the toolbar.
 Collapsed, the region hides the header (window-frame.md); while it narrows
 toward that, below `kCollapseSnapWidth`, the header lays out collapsed:
 only the app menu, centered in a row under upstream's layout, and under it

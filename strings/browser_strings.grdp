@@ -741,23 +741,23 @@
   <message name="IDS_COMPASS_COMMAND_BAR_LEAVE_READER_MODE" desc="Command bar command: leave reader mode.">
     Leave Reader Mode
   </message>
+  <message name="IDS_COMPASS_COMMAND_BAR_TRANSLATE_PAGE" desc="Command bar command: translate the page into the user's language, on the device.">
+    Translate Page
+  </message>
+  <message name="IDS_COMPASS_COMMAND_BAR_SHOW_ORIGINAL" desc="Command bar command: show a translated page in its original language again.">
+    Show Original
+  </message>
   <message name="IDS_COMPASS_COMMAND_BAR_DEV_MODE" desc="Command bar command: turn on Compass&#x27;s development mode for the current site.">
     Development Mode for This Site
   </message>
   <message name="IDS_COMPASS_COMMAND_BAR_LEAVE_DEV_MODE" desc="Command bar command: turn off development mode.">
     Leave Development Mode
   </message>
-  <message name="IDS_COMPASS_COMMAND_BAR_ACTION_RUN" desc="Label at the end of a command bar row: pressing Enter runs the command.">
-    Run
-  </message>
   <message name="IDS_COMPASS_COMMAND_BAR_ACTION_ASK" desc="Label at the end of a command bar row: pressing Enter asks Claude the typed question.">
     Ask
   </message>
   <message name="IDS_COMPASS_COMMAND_BAR_ACTION_ANSWER" desc="Label at the end of a command bar row: pressing Enter has Claude answer the question in the command bar.">
     Answer
-  </message>
-  <message name="IDS_COMPASS_COMMAND_BAR_ACTION_SEARCH" desc="Label at the end of a command bar row: pressing Enter searches the web.">
-    Search
   </message>
   <message name="IDS_COMPASS_COMMAND_BAR_ACTION_SWITCH_TO_TAB" desc="Label at the end of a command bar row: pressing Enter switches to the open tab.">
     Switch to tab

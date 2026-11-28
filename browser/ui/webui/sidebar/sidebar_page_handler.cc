@@ -13,8 +13,6 @@
 #include "base/containers/fixed_flat_map.h"
 #include "base/functional/bind.h"
 #include "base/functional/callback_helpers.h"
-#include "base/json/json_reader.h"
-#include "base/json/json_writer.h"
 #include "base/notreached.h"
 #include "base/strings/strcat.h"
 #include "base/strings/string_number_conversions.h"
@@ -50,16 +48,18 @@
 #include "compass/browser/sync/compass_sync_service_factory.h"
 #include "compass/browser/ui/easels/easel_capture.h"
 #include "compass/browser/ui/live_folders/live_plugin_registry.h"
+#include "compass/browser/ui/views/archive_bubble/archive_bubble.h"
 #include "compass/browser/ui/views/claude/claude_panel.h"
 #include "compass/browser/ui/views/command_bar/command_bar.h"
 #include "compass/browser/ui/views/little_window/little_window.h"
+#include "compass/browser/ui/views/live_folder_editor_bubble/live_folder_editor_bubble.h"
 #include "compass/browser/ui/views/share_bubble/share_bubble.h"
 #include "compass/browser/ui/views/sidebar/sidebar_context_menu.h"
 #include "compass/browser/ui/views/sidebar/sidebar_hover_card.h"
 #include "compass/browser/ui/views/space_editor_bubble/space_editor_bubble.h"
-#include "compass/browser/ui/webui/sidebar/live_plugin_mojo.h"
 #include "compass/browser/ui/webui/sidebar/now_playing_tracker.h"
 #include "compass/browser/ui/webui/sidebar/space_mojo.h"
+#include "compass/browser/ui/webui/sidebar/update_notice.h"
 #include "compass/browser/window_sync/space_directory.h"
 #include "compass/browser/window_sync/space_service.h"
 #include "compass/browser/window_sync/undo_close.h"
@@ -129,27 +129,6 @@ void CollectLiveFolderIds(const SidebarNode& node,
   for (const auto& child : node.children()) {
     CollectLiveFolderIds(*child, ids);
   }
-}
-
-sidebar::mojom::LivePluginPtr ToMojoPlugin(const LivePlugin& plugin,
-                                           const LiveFolderStore* store) {
-  const LivePluginManifest& manifest = plugin.manifest;
-  auto result = sidebar::mojom::LivePlugin::New();
-  result->id = manifest.id;
-  result->name = manifest.name;
-  result->description = manifest.description;
-  result->icon_url = plugin.IconUrl();
-  result->config = ToMojoConfigFields(manifest.config);
-  for (const auto& secret : manifest.secrets) {
-    result->secrets.push_back(sidebar::mojom::LiveSecretField::New(
-        secret.key, secret.label, secret.help, secret.optional,
-        store && store->HasSecret(manifest.id, secret.key)));
-  }
-  // The manifest's patterns; placeholders show as the field they name.
-  result->cookie_hosts = manifest.cookies;
-  result->builtin = plugin.builtin;
-  result->local = plugin.local;
-  return result;
 }
 
 sidebar::mojom::AudioState ToMojoAudio(LiveTabRegistry::AudioState audio) {
@@ -325,6 +304,8 @@ SidebarPageHandler::SidebarPageHandler(
     now_playing_ = std::make_unique<NowPlayingTracker>(
         browser_, base::BindRepeating(&SidebarPageHandler::SendNowPlaying,
                                       base::Unretained(this)));
+    update_notice_ = std::make_unique<UpdateNotice>(base::BindRepeating(
+        &SidebarPageHandler::SendUpdateReady, base::Unretained(this)));
   }
 }
 
@@ -358,6 +339,7 @@ void SidebarPageHandler::StopObserving() {
   observed_space_ = nullptr;
   tab_strip_model()->RemoveObserver(this);
   now_playing_.reset();
+  update_notice_.reset();
 }
 
 void SidebarPageHandler::RequestTree() {
@@ -378,8 +360,8 @@ void SidebarPageHandler::RequestTree() {
         id.AsLowercaseString(),
         ToMojoLiveState(service ? service->GetState(id) : nullptr));
   }
-  SendArchive();
   SendNowPlaying();
+  SendUpdateReady();
   SendTidyState(/*force=*/true);
 }
 
@@ -855,35 +837,14 @@ void SidebarPageHandler::SetSpaceSynced(const std::string& space_id,
   }
 }
 
-void SidebarPageHandler::RestoreArchived(const std::string& id) {
-  const base::Uuid uuid = base::Uuid::ParseLowercase(id);
-  if (!uuid.is_valid()) {
-    return;
+void SidebarPageHandler::ToggleArchive(int32_t x,
+                                       int32_t y,
+                                       int32_t width,
+                                       int32_t height) {
+  if (SidebarContextMenu* menu = context_menu()) {
+    ToggleArchiveBubble(browser_,
+                        menu->ToScreen(gfx::Rect(x, y, width, height)));
   }
-  SpaceModel& space = space_model();
-  SidebarNode* entry =
-      space.Unarchive(uuid, space.today_root()->children().size());
-  if (!entry) {
-    return;
-  }
-  // A split opens its first pane.
-  SidebarNode* tab = entry->type() == SidebarNode::Type::kSplit
-                         ? entry->children()[0].get()
-                         : entry;
-  if (tabs::TabInterface* live = bridge().OpenNode(tab)) {
-    tab_strip_model()->ActivateTabAt(tab_strip_model()->GetIndexOfTab(live));
-  }
-}
-
-void SidebarPageHandler::RemoveArchived(const std::string& id) {
-  const base::Uuid uuid = base::Uuid::ParseLowercase(id);
-  if (uuid.is_valid()) {
-    space_model().RemoveArchived(uuid);
-  }
-}
-
-void SidebarPageHandler::ClearArchive() {
-  space_model().ClearArchive();
 }
 
 void SidebarPageHandler::ShowHoverCard(const std::string& id,
@@ -930,7 +891,7 @@ void SidebarPageHandler::OnHoverPreviewClicked(const std::string& id,
       ui::DispositionFromEventFlags(event_flags);
   // Cmd (Ctrl) or a middle click on a row with a link: a new tab, as a link
   // on the page would open.
-  if (!url.is_empty() && disposition != WindowOpenDisposition::CURRENT_TAB) {
+  if (!url.is_empty() && disposition != WindowOpenDisposition::kCurrentTab) {
     NavigateParams params(browser_, url, ui::PAGE_TRANSITION_LINK);
     params.disposition = disposition;
     Navigate(&params);
@@ -1018,6 +979,22 @@ void SidebarPageHandler::ActOnNowPlaying(
       {Mojo::kShowTab, Action::kShowTab},
   });
   now_playing_->Act(id, kActions.at(action));
+}
+
+void SidebarPageHandler::ActOnUpdateNotice(
+    sidebar::mojom::UpdateNoticeAction action) {
+  // Only while it shows: the page can be behind.
+  if (!update_notice_ || !update_notice_->ShouldShow()) {
+    return;
+  }
+  switch (action) {
+    case sidebar::mojom::UpdateNoticeAction::kRelaunch:
+      UpdateNotice::Relaunch();
+      return;
+    case sidebar::mojom::UpdateNoticeAction::kDismiss:
+      update_notice_->Dismiss();
+      return;
+  }
 }
 
 std::unique_ptr<ui::SimpleMenuModel> SidebarPageHandler::CreateContextMenu(
@@ -1494,29 +1471,8 @@ void SidebarPageHandler::SendNodeToDevice(
   model->SendEntry(
       node->url(), base::UTF16ToUTF8(title), device.cache_guid,
       send_tab_to_self::PageContext(), send_tab_to_self::NavigationHistory(),
-      base::BindOnce(
-          [](base::WeakPtr<content::WebContents> contents,
-             std::string device_name,
-             syncer::DeviceInfo::FormFactor form_factor,
-             send_tab_to_self::SendTabToSelfResult result) {
-            if (!contents) {
-              return;
-            }
-            switch (result) {
-              case send_tab_to_self::SendTabToSelfResult::kSuccess:
-                send_tab_to_self::ShowTabSentSuccessToast(
-                    contents.get(), device_name, form_factor);
-                break;
-              case send_tab_to_self::SendTabToSelfResult::kSuccessThrottled:
-                send_tab_to_self::ShowTabSentThrottledToast(
-                    contents.get(), device_name, form_factor);
-                break;
-              default:
-                send_tab_to_self::ShowTabSentFailure(contents.get(), result);
-                break;
-            }
-          },
-          shown, device.device_name, device.form_factor),
+      base::BindOnce(&send_tab_to_self::OnSendTabToDeviceComplete, shown,
+                     device.device_name, device.form_factor),
       send_tab_to_self::ShareEntryPoint::kTabMenu);
 }
 
@@ -1542,7 +1498,7 @@ void SidebarPageHandler::OnNodeChanged(const SidebarNode& node) {
   page_->NodeChanged(node.id().AsLowercaseString(),
                      base::UTF16ToUTF8(node.title()),
                      base::UTF16ToUTF8(node.custom_title()), node.url(),
-                     node.collapsed());
+                     node.collapsed(), node.tab_tree());
   if (node.type() == SidebarNode::Type::kTab) {
     page_->NodeLiveItemChanged(node.id().AsLowercaseString(),
                                node.is_live_item(), node.unseen());
@@ -1632,10 +1588,6 @@ void SidebarPageHandler::OnNodeWillBeRemoved(const SidebarNode& node) {
 
 void SidebarPageHandler::OnNodeWillMoveToSpace(const SidebarNode& node) {
   page_->NodeRemoved(node.id().AsLowercaseString());
-}
-
-void SidebarPageHandler::OnArchiveChanged(const SpaceModel& space) {
-  SendArchive();
 }
 
 void SidebarPageHandler::OnSpaceAdded(SpaceModel& space) {
@@ -1827,21 +1779,6 @@ void SidebarPageHandler::SendSpaces() {
                    std::move(profiles));
 }
 
-void SidebarPageHandler::SendArchive() {
-  std::vector<sidebar::mojom::ArchivedEntryPtr> entries;
-  for (const ArchivedEntry& entry : space_model().archive()) {
-    auto mojo_entry = sidebar::mojom::ArchivedEntry::New();
-    mojo_entry->id = entry.id.AsLowercaseString();
-    mojo_entry->archived_at = entry.archived_at.InMillisecondsFSinceUnixEpoch();
-    for (const ArchivedEntry::Tab& tab : entry.tabs) {
-      mojo_entry->tabs.push_back(sidebar::mojom::ArchivedTab::New(
-          base::UTF16ToUTF8(tab.title), tab.url));
-    }
-    entries.push_back(std::move(mojo_entry));
-  }
-  page_->SetArchive(std::move(entries));
-}
-
 void SidebarPageHandler::SendNowPlaying() {
   std::vector<sidebar::mojom::NowPlayingPtr> items;
   if (now_playing_) {
@@ -1862,96 +1799,37 @@ void SidebarPageHandler::SendNowPlaying() {
   page_->SetNowPlaying(std::move(items));
 }
 
-void SidebarPageHandler::GetLivePlugins(GetLivePluginsCallback callback) {
-  LiveFolderService* service = LiveFolderService::Get(browser_->GetProfile());
-  if (!service) {
-    std::move(callback).Run({});
-    return;
-  }
-  // Local plugins change on disk: read them again each time.
-  service->RescanPlugins(base::BindOnce(
-      [](base::WeakPtr<SidebarPageHandler> handler,
-         GetLivePluginsCallback callback) {
-        std::vector<sidebar::mojom::LivePluginPtr> plugins;
-        LiveFolderService* service =
-            handler ? LiveFolderService::Get(handler->browser_->GetProfile())
-                    : nullptr;
-        if (service) {
-          for (const LivePlugin& plugin : service->registry().plugins()) {
-            // Preview-only plugins (compass.gmail) can't fill a folder;
-            // Settings › Plugins lists them.
-            if (!plugin.manifest.folder) {
-              continue;
-            }
-            plugins.push_back(ToMojoPlugin(plugin, &service->store()));
-          }
-        }
-        std::move(callback).Run(std::move(plugins));
-      },
-      weak_factory_.GetWeakPtr(), std::move(callback)));
+void SidebarPageHandler::SendUpdateReady() {
+  page_->SetUpdateReady(update_notice_ && update_notice_->ShouldShow());
 }
 
-void SidebarPageHandler::OpenLivePluginsFolder() {
-  if (LiveFolderService* service =
-          LiveFolderService::Get(browser_->GetProfile())) {
-    service->OpenPluginsFolder();
-  }
-}
-
-void SidebarPageHandler::GetLiveFolderSource(
-    const std::string& id,
-    GetLiveFolderSourceCallback callback) {
-  SidebarNode* node = FindNode(id);
-  LiveFolderService* service = LiveFolderService::Get(browser_->GetProfile());
-  if (!node || !node->is_live_folder() || !service) {
-    std::move(callback).Run(nullptr);
+void SidebarPageHandler::EditLiveFolder(
+    const std::optional<std::string>& parent_id,
+    const std::optional<std::string>& folder_id,
+    int32_t x,
+    int32_t y,
+    int32_t width,
+    int32_t height) {
+  SidebarContextMenu* menu = context_menu();
+  if (!menu) {
     return;
   }
-  const LiveSource& source = *node->live_source();
-  std::move(callback).Run(sidebar::mojom::LiveFolderSource::New(
-      source.plugin_id, base::UTF16ToUTF8(node->title()),
-      base::WriteJson(source.config).value_or("{}"),
-      service->store().CookiesGranted(node->id()),
-      source.plugin_url.is_valid() ? source.plugin_url.spec() : std::string(),
-      source.plugin_sha256));
-}
-
-void SidebarPageHandler::SaveLiveFolder(sidebar::mojom::LiveFolderEditPtr edit,
-                                        SaveLiveFolderCallback callback) {
-  LiveFolderService* service = LiveFolderService::Get(browser_->GetProfile());
-  if (!service) {
-    std::move(callback).Run(
-        l10n_util::GetStringUTF8(IDS_COMPASS_LIVE_FOLDERS_UNAVAILABLE));
+  // Checked again when it saves.
+  if (folder_id) {
+    SidebarNode* folder = FindNode(*folder_id);
+    if (!folder || !folder->is_live_folder()) {
+      return;
+    }
+  } else if (parent_id) {
+    SidebarNode* parent = FindNode(*parent_id);
+    if (!parent || !space_model().CanAddLiveFolder(parent)) {
+      return;
+    }
+  } else {
     return;
   }
-  std::optional<base::Value> config =
-      base::JSONReader::Read(edit->config_json, base::JSON_PARSE_RFC);
-  if (!config || !config->is_dict()) {
-    std::move(callback).Run(
-        l10n_util::GetStringUTF8(IDS_COMPASS_LIVE_FOLDERS_SETTINGS_UNREADABLE));
-    return;
-  }
-  std::map<std::string, std::string> secrets(edit->secrets.begin(),
-                                             edit->secrets.end());
-  if (edit->folder_id) {
-    SidebarNode* folder = FindNode(*edit->folder_id);
-    auto result = service->EditLiveFolder(folder, std::move(config->GetDict()),
-                                          secrets, edit->grant_cookies);
-    std::move(callback).Run(result.has_value() ? std::string()
-                                               : result.error());
-    return;
-  }
-  SpaceModel& space = space_model();
-  SidebarNode* parent =
-      edit->parent_id ? FindNode(*edit->parent_id) : space.pinned_root();
-  if (!parent || !space.Contains(parent)) {
-    parent = space.pinned_root();
-  }
-  auto result = service->CreateLiveFolder(
-      space, parent, parent->children().size(), base::UTF8ToUTF16(edit->title),
-      edit->plugin_id, std::move(config->GetDict()), secrets,
-      edit->grant_cookies);
-  std::move(callback).Run(result.has_value() ? std::string() : result.error());
+  ShowLiveFolderEditorBubble(browser_, parent_id, folder_id,
+                             menu->ToScreen(gfx::Rect(x, y, width, height)));
 }
 
 void SidebarPageHandler::RefreshLiveFolder(const std::string& id) {
@@ -1960,53 +1838,6 @@ void SidebarPageHandler::RefreshLiveFolder(const std::string& id) {
   if (node && node->is_live_folder() && service) {
     service->Refresh(node->id());
   }
-}
-
-void SidebarPageHandler::PreviewLivePlugin(
-    const std::string& url,
-    PreviewLivePluginCallback callback) {
-  LiveFolderService* service = LiveFolderService::Get(browser_->GetProfile());
-  if (!service) {
-    std::move(callback).Run(nullptr, l10n_util::GetStringUTF8(
-                                         IDS_COMPASS_LIVE_FOLDERS_UNAVAILABLE));
-    return;
-  }
-  service->PreviewPlugin(
-      GURL(url),
-      base::BindOnce(
-          [](PreviewLivePluginCallback callback,
-             base::expected<LivePluginPackage, std::string> package) {
-            if (!package.has_value()) {
-              std::move(callback).Run(nullptr, package.error());
-              return;
-            }
-            std::move(callback).Run(ToMojoPluginPreview(*package),
-                                    std::string());
-          },
-          std::move(callback)));
-}
-
-void SidebarPageHandler::InstallLivePlugin(
-    const std::string& url,
-    const std::string& sha256,
-    InstallLivePluginCallback callback) {
-  LiveFolderService* service = LiveFolderService::Get(browser_->GetProfile());
-  if (!service) {
-    std::move(callback).Run(
-        l10n_util::GetStringUTF8(IDS_COMPASS_LIVE_FOLDERS_UNAVAILABLE));
-    return;
-  }
-  service->InstallPlugin(GURL(url), sha256, std::move(callback));
-}
-
-void SidebarPageHandler::RemoveLivePlugin(const std::string& id,
-                                          RemoveLivePluginCallback callback) {
-  LiveFolderService* service = LiveFolderService::Get(browser_->GetProfile());
-  if (!service) {
-    std::move(callback).Run();
-    return;
-  }
-  service->RemovePlugin(id, std::move(callback));
 }
 
 void SidebarPageHandler::OnLiveFolderStateChanged(const base::Uuid& folder_id) {
@@ -2042,6 +1873,7 @@ sidebar::mojom::NodePtr SidebarPageHandler::ToMojo(
   result->badge_count =
       node.type() == SidebarNode::Type::kTab ? BadgeCount(node, registry) : 0;
   result->collapsed = node.collapsed();
+  result->tab_tree = node.tab_tree();
   result->live_folder = ToMojoLiveFolder(node);
   result->live_item = node.is_live_item();
   result->unseen = node.unseen();

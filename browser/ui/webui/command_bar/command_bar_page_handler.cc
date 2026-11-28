@@ -43,6 +43,8 @@
 #include "compass/browser/ui/views/claude/claude_panel.h"
 #include "compass/browser/ui/views/dev_mode/dev_mode_controller.h"
 #include "compass/browser/ui/views/reader/reader_mode.h"
+#include "chrome/browser/translate/chrome_translate_client.h"
+#include "components/translate/core/browser/translate_manager.h"
 #include "compass/browser/ui/webui/settings/settings_sections.h"
 #include "compass/browser/ui/zap/zap_session.h"
 #include "compass/browser/window_sync/space_directory.h"
@@ -129,6 +131,10 @@ constexpr CommandInfo kCommands[] = {
      "reader"},
     {CommandBarCommand::kLeaveReaderMode,
      IDS_COMPASS_COMMAND_BAR_LEAVE_READER_MODE, "reader"},
+    {CommandBarCommand::kTranslatePage, IDS_COMPASS_COMMAND_BAR_TRANSLATE_PAGE,
+     "translate"},
+    {CommandBarCommand::kShowOriginal, IDS_COMPASS_COMMAND_BAR_SHOW_ORIGINAL,
+     "translate"},
     {CommandBarCommand::kDevMode, IDS_COMPASS_COMMAND_BAR_DEV_MODE, "code"},
     {CommandBarCommand::kLeaveDevMode, IDS_COMPASS_COMMAND_BAR_LEAVE_DEV_MODE,
      "code"},
@@ -536,6 +542,14 @@ void CommandBarPageHandler::Rebuild() {
     result->action = item.action;
     result->icon_url = item.icon_url;
     result->command_symbol = item.command_symbol;
+    if (item.match) {
+      result->fill_text =
+          base::UTF16ToUTF8(ToCompassText(item.match->fill_into_edit));
+    } else if (item.kind == ResultKind::kEntry) {
+      result->fill_text = ToCompassURL(item.icon_url).spec();
+    } else if (item.kind == ResultKind::kOtherDeviceTab) {
+      result->fill_text = ToCompassURL(item.url).spec();
+    }
     if (item.kind == ResultKind::kAskClaude) {
       std::string title;
       std::string host;
@@ -567,9 +581,9 @@ CommandBarPageHandler::Item CommandBarPageHandler::MatchItem(
   item.kind = search ? ResultKind::kSearch : ResultKind::kNavigate;
   item.title = ToCompassText(match.contents);
   item.subtitle = match.description;
-  item.action = l10n_util::GetStringUTF8(
-      search ? IDS_COMPASS_COMMAND_BAR_ACTION_SEARCH : IDS_COMPASS_OPEN);
+  // A search row has no label at its end: the glyph says what it does.
   if (!search) {
+    item.action = l10n_util::GetStringUTF8(IDS_COMPASS_OPEN);
     item.icon_url = match.destination_url;
   }
   item.match = match;
@@ -710,7 +724,6 @@ void CommandBarPageHandler::AddCommandItems(std::vector<Item>& items,
     Item item;
     item.kind = ResultKind::kCommand;
     item.title = name;
-    item.action = l10n_util::GetStringUTF8(IDS_COMPASS_COMMAND_BAR_ACTION_RUN);
     item.command = info.command;
     item.command_symbol = info.symbol;
     AssignId(item, "c:" + base::NumberToString(static_cast<int>(info.command)));
@@ -795,8 +808,8 @@ void CommandBarPageHandler::AcceptMatch(const AutocompleteMatch& match,
   const WindowOpenDisposition disposition =
       new_entry || mode_ == Mode::kNewEntry ||
               !browser_->GetActiveTabInterface()
-          ? WindowOpenDisposition::NEW_FOREGROUND_TAB
-          : WindowOpenDisposition::CURRENT_TAB;
+          ? WindowOpenDisposition::kNewForegroundTab
+          : WindowOpenDisposition::kCurrentTab;
   if (line) {
     LogMatch(match, *line, disposition);
   }
@@ -837,7 +850,7 @@ void CommandBarPageHandler::LogMatch(const AutocompleteMatch& match,
       match.destination_url, profile->IsOffTheRecord(), input.IsZeroSuggest(),
       match.session);
   // Only a load in place knows its tab yet.
-  if (disposition == WindowOpenDisposition::CURRENT_TAB) {
+  if (disposition == WindowOpenDisposition::kCurrentTab) {
     if (tabs::TabInterface* tab = browser_->GetActiveTabInterface()) {
       log.tab_id = sessions::SessionTabHelper::IdForTab(tab->GetContents());
     }
@@ -896,7 +909,7 @@ void CommandBarPageHandler::AcceptOtherDeviceTab(const GURL& url) {
   // A new foreground tab is a new Today entry of the window's space
   // (TabStripBridge), whatever the bar's mode.
   NavigateParams params(browser_, url, ui::PAGE_TRANSITION_AUTO_BOOKMARK);
-  params.disposition = WindowOpenDisposition::NEW_FOREGROUND_TAB;
+  params.disposition = WindowOpenDisposition::kNewForegroundTab;
   params.window_action = NavigateParams::WindowAction::kShowWindow;
   Navigate(&params);
 }
@@ -1011,6 +1024,21 @@ void CommandBarPageHandler::RunCommand(CommandBarCommand command) {
         reader_mode->Toggle();
       }
       break;
+    case CommandBarCommand::kTranslatePage:
+    case CommandBarCommand::kShowOriginal:
+      if (tabs::TabInterface* tab = browser_->GetActiveTabInterface()) {
+        if (ChromeTranslateClient* client =
+                ChromeTranslateClient::FromWebContents(tab->GetContents())) {
+          if (command == CommandBarCommand::kShowOriginal) {
+            client->GetTranslateManager()->RevertTranslation();
+          } else {
+            // As the page's "Translate to …": the bubble, translating.
+            client->GetTranslateManager()->ShowTranslateUI(
+                /*auto_translate=*/true, /*triggered_from_menu=*/true);
+          }
+        }
+      }
+      break;
     case CommandBarCommand::kDevMode:
     case CommandBarCommand::kLeaveDevMode:
       if (DevModeController* dev_mode = DevModeController::From(browser_)) {
@@ -1103,6 +1131,22 @@ bool CommandBarPageHandler::IsCommandAvailable(
     case CommandBarCommand::kLeaveReaderMode: {
       ReaderMode* reader_mode = ReaderMode::From(browser_);
       return reader_mode && reader_mode->IsShowing();
+    }
+    case CommandBarCommand::kTranslatePage:
+    case CommandBarCommand::kShowOriginal: {
+      tabs::TabInterface* tab = browser_->GetActiveTabInterface();
+      ChromeTranslateClient* client =
+          tab ? ChromeTranslateClient::FromWebContents(tab->GetContents())
+              : nullptr;
+      if (!client) {
+        return false;
+      }
+      const bool translated = client->GetLanguageState().IsPageTranslated();
+      if (command == CommandBarCommand::kShowOriginal) {
+        return translated;
+      }
+      return !translated &&
+             client->GetTranslateManager()->CanManuallyTranslate();
     }
     case CommandBarCommand::kDevMode: {
       DevModeController* dev_mode = DevModeController::From(browser_);
