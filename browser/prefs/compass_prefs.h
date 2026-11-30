@@ -34,6 +34,17 @@ inline constexpr char kBrowserImportProfile[] =
 // does when its tab is left (docs/design/picture-in-picture.md). Default on.
 inline constexpr char kPipOnLeavingWindow[] = "compass.pip.on_leaving_window";
 
+// Whether protected video on the sites that need FairPlay plays with
+// WebKit, presenting as Safari (docs/design/webkit-player.md). macOS, with
+// the CompassWebKitPlayer feature. Default on; the way out if a site breaks.
+inline constexpr char kWebKitPlayerEnabled[] = "compass.webkit_player.enabled";
+
+// Per-site choices of "Play protected video with WebKit" (the site
+// information popup's switch), by registrable domain ("netflix.com"): true
+// for a site that isn't built in, false for one that is. Sites not here
+// follow the built-in list (webkit_player_pref.h).
+inline constexpr char kWebKitPlayerSites[] = "compass.webkit_player.sites";
+
 // Whether copying the page's link (Copy URL, the sidebar's Copy Link, and
 // Android's Copy URL) leaves out tracking parameters
 // (compass::RemoveTrackingParams(); docs/design/shortcuts.md "Clean
@@ -55,6 +66,21 @@ inline constexpr char kDevModeDefaultHost[] = "localhost";
 // with a row of cards while Ctrl is held, as Arc does (docs/design/sidebar.md,
 // "Recent tabs"); off, it's Next tab in sidebar order. Default on.
 inline constexpr char kCtrlTabRecent[] = "compass.tabs.ctrl_tab_recent";
+
+// Whether the sidebar header keeps the extensions and downloads out of its
+// own row and shows them in the site information popup instead, as Zen
+// does (docs/design/command-bar.md, "Toolbar actions in site info"). On for
+// new profiles; profiles from before it existed keep the row
+// (MigrateCompassProfilePrefs()).
+inline constexpr char kToolbarActionsInSiteInfo[] =
+    "compass.sidebar.toolbar_actions_in_site_info";
+
+// Windows: whether the caption buttons (minimize, maximize, close) hide until
+// the pointer is at the window's top edge, so the page goes up to the frame's
+// top (compass::TitleBarAutoHide; docs/design/window-frame.md, "Auto-hiding
+// the title bar"). Default off.
+inline constexpr char kAutoHideTitleBar[] =
+    "compass.window.auto_hide_title_bar";
 
 // Whether sidebar hover cards show plugins' tab previews
 // (docs/design/live-folders.md, "Tab previews"). Default on.

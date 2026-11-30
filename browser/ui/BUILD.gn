@@ -2,6 +2,7 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
+import("//build/config/ui.gni")
 import("//components/on_device_translation/buildflags/features.gni")
 import("//components/signin/features.gni")
 import("//printing/buildflags/buildflags.gni")
@@ -75,6 +76,7 @@ source_set("ui") {
     "views/dev_mode/dev_mode_controller.cc",
     "views/dev_mode/dev_mode_controller.h",
     "views/dev_mode/dev_mode_page_info.cc",
+    "views/webkit_player/webkit_player_page_info.cc",
     "views/downloads_bubble/downloads_bubble.cc",
     "views/downloads_bubble/downloads_library_view.cc",
     "views/downloads_bubble/downloads_library_view.h",
@@ -111,6 +113,10 @@ source_set("ui") {
     "views/sidebar/sidebar_context_menu.h",
     "views/sidebar/sidebar_header.cc",
     "views/sidebar/sidebar_header.h",
+    "send_tab/send_to_devices.cc",
+    "send_tab/send_to_devices.h",
+    "views/site_actions/site_actions_view.cc",
+    "views/site_actions/site_actions_view.h",
     "views/sidebar/sidebar_hover_card.cc",
     "views/sidebar/sidebar_hover_card.h",
     "views/sidebar/sidebar_swap.cc",
@@ -156,6 +162,9 @@ source_set("ui") {
     "webui/empty/compass_empty_ui.h",
     "webui/find_bar/find_bar_ui.cc",
     "webui/find_bar/find_bar_ui.h",
+    "webui/page_look/page_look.cc",
+    "webui/page_look/page_look.h",
+    "webui/page_look/page_look_binder.h",
     "webui/placeholder/compass_placeholder_ui.cc",
     "webui/placeholder/compass_placeholder_ui.h",
     "webui/reader/reader_untrusted_ui.cc",
@@ -203,6 +212,7 @@ source_set("ui") {
     ":app_menu_hooks",
     ":downloads_bubble_hooks",
     ":page_info_hooks",
+    ":page_look_hooks",
     ":chrome_browser_public_deps",
     "//compass/browser/sync",
     "//compass/browser/ui/webui/claude:mojo_bindings",
@@ -216,6 +226,7 @@ source_set("ui") {
     "//compass/browser/ui/webui/find_bar:mojo_bindings",
     "//compass/browser/ui/webui/live_folder_editor:mojo_bindings",
     "//compass/browser/ui/webui/live_folders:mojo_bindings",
+    "//compass/browser/ui/webui/page_look:mojo_bindings",
     "//compass/browser/ui/webui/settings:sections",
     "//compass/browser/ui/webui/share:mojo_bindings",
     "//compass/browser/ui/webui/sidebar:mojo_bindings",
@@ -239,6 +250,8 @@ source_set("ui") {
     "//compass/browser/arc_import",
     "//compass/browser/reader:assets",
     "//compass/browser/ui/webui:localized_strings",
+    "//compass/media/webkit:common",
+    "//compass/media/webkit:pref",
     "//compass/strings:compass_strings",
 
     # Arc's Easels (arc_easel_import.cc): the store, images, downloads.
@@ -335,11 +348,13 @@ source_set("ui") {
     "//compass/common:url",
     "//compass/resources/sidebar:resources",
     "//components/device_reauth",
+    "//components/download/content/public",
     "//components/download/public/common:public",
     "//components/favicon_base",
     "//components/find_in_page",
     "//components/input",
     "//components/omnibox/browser",
+    "//components/omnibox/browser:vector_icons",
     "//components/os_crypt/async/browser",
     "//components/os_crypt/async/common",
     "//components/prefs",
@@ -413,6 +428,10 @@ source_set("ui") {
     "//components/live_caption:constants",
     "//components/spellcheck/browser",
   ]
+  if (use_aura) {
+    # The sidebar page's window leaves its trailing edge to the resize area.
+    deps += [ "//ui/aura" ]
+  }
   if (is_posix || is_win) {
     # The MCP bridge (docs/design/claude.md, D6): a Unix socket, or a named
     # pipe on Windows.
@@ -493,6 +512,8 @@ source_set("ui") {
       "views/little_window/little_window_mac.h",
       "views/little_window/little_window_mac.mm",
       "views/settings_window/settings_window_mac.mm",
+      "views/site_actions/share_picker_mac.h",
+      "views/site_actions/share_picker_mac.mm",
     ]
     deps += [
       "//chrome/browser/ui/views/frame:browser_native_widget_mac",
@@ -503,6 +524,8 @@ source_set("ui") {
     sources += [
       "arc_import/arc_importer_win.cc",
       "browser_import/app_icon_win.cc",
+      "views/frame/title_bar_auto_hide_win.cc",
+      "views/frame/title_bar_auto_hide_win.h",
       "views/frame/window_frame_win.cc",
     ]
     libs = [ "dwmapi.lib" ]
@@ -553,8 +576,17 @@ source_set("downloads_bubble_hooks") {
   public = [ "views/downloads_bubble/downloads_bubble_hooks.h" ]
 }
 
-# The site information popup's ad blocker and development mode switches,
-# which upstream's PageInfoMainView adds, and its look, which
+# Compass's look for upstream's chrome://downloads and chrome://extensions,
+# which their WebUI controllers add (see
+# patches/chrome-browser-ui-webui-{downloads-downloads,extensions-extensions}_ui.cc.patch);
+# defined in :ui.
+source_set("page_look_hooks") {
+  public = [ "webui/page_look/page_look.h" ]
+}
+
+# The site information popup's ad blocker and development mode switches and
+# its actions (Pin, Share, the extensions...), which upstream's
+# PageInfoMainView adds, and its look, which
 # PageInfoBubbleView installs (see
 # patches/chrome-browser-ui-views-page_info-page_info_{main,bubble}_view.cc.patch);
 # defined in :ui.
@@ -563,6 +595,8 @@ source_set("page_info_hooks") {
     "views/adblock/adblock_page_info.h",
     "views/dev_mode/dev_mode_page_info.h",
     "views/page_info_look/page_info_look.h",
+    "views/site_actions/site_actions_page_info.h",
+    "views/webkit_player/webkit_player_page_info.h",
   ]
 }
 
@@ -644,6 +678,7 @@ source_set("browser_tests") {
     "views/space_editor_bubble/space_editor_bubble_browsertest.cc",
     "webui/claude/claude_settings_handler_browsertest.cc",
     "webui/select_popup_browsertest.cc",
+    "webui/page_look/page_look_browsertest.cc",
     "webui/settings/settings_sections_browsertest.cc",
     "webui/sidebar/now_playing_browsertest.cc",
     "webui/sidebar/update_notice_browsertest.cc",

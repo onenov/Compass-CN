@@ -7,6 +7,7 @@
 #include "base/values.h"
 #include "compass/browser/claude/claude_prefs.h"
 #include "components/prefs/pref_registry_simple.h"
+#include "components/prefs/pref_service.h"
 
 namespace compass {
 
@@ -15,6 +16,8 @@ void RegisterCompassProfilePrefs(PrefRegistrySimple* registry) {
   registry->RegisterListPref(prefs::kArcImportSpaces);
   registry->RegisterStringPref(prefs::kBrowserImportProfile, std::string());
   registry->RegisterBooleanPref(prefs::kPipOnLeavingWindow, true);
+  registry->RegisterBooleanPref(prefs::kWebKitPlayerEnabled, true);
+  registry->RegisterDictionaryPref(prefs::kWebKitPlayerSites);
   registry->RegisterBooleanPref(prefs::kRemoveTrackingFromCopiedLinks, true);
   // On for local development servers until the user takes them off
   // (docs/design/dev-mode.md, "The sites").
@@ -23,6 +26,8 @@ void RegisterCompassProfilePrefs(PrefRegistrySimple* registry) {
       base::ListValue().Append(prefs::kDevModeDefaultHost));
   registry->RegisterBooleanPref(prefs::kTabPreviewsEnabled, true);
   registry->RegisterBooleanPref(prefs::kCtrlTabRecent, true);
+  registry->RegisterBooleanPref(prefs::kAutoHideTitleBar, false);
+  registry->RegisterBooleanPref(prefs::kToolbarActionsInSiteInfo, true);
   registry->RegisterDictionaryPref(prefs::kTabPreviewPlugins);
   claude::prefs::RegisterProfilePrefs(registry);
   // Sharing: "Your name for sharing" (compass::rooms::kDisplayNamePref,
@@ -48,6 +53,16 @@ void RegisterCompassLocalStatePrefs(PrefRegistrySimple* registry) {
 void MigrateCompassProfilePrefs(PrefService* prefs) {
   // Other AI providers' settings (docs/design/ai-providers.md, "Settings").
   claude::prefs::MigrateProviderPrefs(prefs);
+
+  // The extensions and downloads in site info: on for a profile made now,
+  // off for one that had the row before the setting existed. Written either
+  // way, so a new profile isn't taken for an old one at its next start.
+  if (!prefs->HasPrefPath(prefs::kToolbarActionsInSiteInfo)) {
+    prefs->SetBoolean(
+        prefs::kToolbarActionsInSiteInfo,
+        prefs->GetInitializationStatus() ==
+            PrefService::INITIALIZATION_STATUS_CREATED_NEW_PREF_STORE);
+  }
 }
 
 }  // namespace compass

@@ -208,6 +208,7 @@
 <translation id="1900009374156946889"><ph name="APP_NAME"/> è un’app su questo computer che usa gli strumenti per l’AI di Compass. Se la autorizzi, può leggere le tue schede, acquisire screenshot, leggerne le console, eseguire JavaScript e fare clic e digitare al loro interno, con i tuoi accessi. Autorizza solo le app di cui ti fidi.</translation>
 <translation id="1908398290276771083">Apre le impostazioni del computer</translation>
 <translation id="1917307966674867720">Fai di nuovo clic per chiudere</translation>
+<translation id="191886777375280620">Acquisisci screenshot</translation>
 <translation id="1919008675977575793">Server</translation>
 <translation id="1919345977826869612">Annunci</translation>
 <translation id="1927361490026254413">Apple Intelligence non è disponibile qui.</translation>
@@ -349,6 +350,7 @@
 <translation id="257674075312929031">Gruppo</translation>
 <translation id="2579825583381414375">Accedi prima al server di sincronizzazione della tua azienda.</translation>
 <translation id="2583637753308503176">Impossibile controllare gli aggiornamenti</translation>
+<translation id="2585413222210775224">Per i video che non partono o non sono in HD</translation>
 <translation id="2586657967955657006">Appunti</translation>
 <translation id="2601898266703818662">Eliminare “<ph name="EASEL_TITLE"/>”?</translation>
 <translation id="2607346478298289522">I motori di ricerca non sono ancora stati caricati.</translation>
@@ -363,6 +365,7 @@
 <translation id="2623317346614630811">I dispositivi compariranno dopo la prima sincronizzazione di questo dispositivo.</translation>
 <translation id="2629590878290086397">Sincronizzazione: riavvia per completare</translation>
 <translation id="2631006050119455616">Salvato</translation>
+<translation id="263872994253308913">Video protetti</translation>
 <translation id="2638999420593278928">Ancora nessun link</translation>
 <translation id="2644773890821360680">Importazione in corso… Ci vorrà un momento.</translation>
 <translation id="2663729932539936894">Inserisci un ID modello nelle impostazioni AI di Compass.</translation>
@@ -375,6 +378,7 @@
 <translation id="2691385045260836588">Modello</translation>
 <translation id="2694884117126061738"><ph name="PROFILE"/> si sincronizza con</translation>
 <translation id="2695228704236583905">Scade tra 1 giorno</translation>
+<translation id="2695599185786888724">La pagina arriva fino in cima alla finestra. Porta il puntatore sul bordo superiore per mostrare i pulsanti per ridurre a icona, ingrandire e chiudere.</translation>
 <translation id="2702801445560668637">Elenco di lettura</translation>
 <translation id="2702813857439516523">Link copiato.</translation>
 <translation id="270459465429878188">Acquisisci screenshot…</translation>
@@ -775,6 +779,7 @@
 <translation id="4869369308405547361">Sincronizzazione: server pieno</translation>
 <translation id="487011861564465960">Controlla ora</translation>
 <translation id="4878014689550842642">Viene eseguito separato dagli script della pagina, con accesso alla pagina stessa.</translation>
+<translation id="4878133251101204265">Video protetti con WebKit</translation>
 <translation id="4881695831933465202">Apri</translation>
 <translation id="488914047368019279">{COUNT, plural, =1 {Non è stato possibile importare 1 cookie: potresti dover accedere di nuovo ad alcuni siti.} other {Non è stato possibile importare # cookie: potresti dover accedere di nuovo ad alcuni siti.}}</translation>
 <translation id="4896320978860084010">Quale app o finestra apre i link ai siti che scegli.</translation>
@@ -1012,6 +1017,7 @@
 <translation id="6017966261964033655">Pesca</translation>
 <translation id="6029715050343337469">Mostra le anteprime delle schede quando passi il puntatore su di esse</translation>
 <translation id="6031261469081770952">Impossibile rimuovere il dispositivo: il server non ha risposto. Riprova.</translation>
+<translation id="6036724727856350822">Il sito vede Compass come Safari, con FairPlay. Ricarica per applicare</translation>
 <translation id="6040143037577758943">Chiudi</translation>
 <translation id="6042308850641462728">Altro</translation>
 <translation id="6059925163896151826">Dispositivi USB</translation>
@@ -1060,6 +1066,7 @@
 <translation id="6293240046911486958">Nessuna lingua scaricata.</translation>
 <translation id="6295613096702030863">Il tuo nome per la condivisione</translation>
 <translation id="6302661287897119265">Filtra</translation>
+<translation id="6303333347968140940">Estensioni e download</translation>
 <translation id="6303506280465011146">Ricerca di “<ph name="QUERY"/>”</translation>
 <translation id="6307720725257444819">Preferiti</translation>
 <translation id="6309212483627290550">Attività</translation>
@@ -1185,6 +1192,7 @@
 <translation id="6851457456196773884">Non aggiunto.</translation>
 <translation id="6853250344468412131">Authorization: Bearer (gateway)</translation>
 <translation id="6856135844421956020">Fai clic su una scorciatoia, poi premi i tasti che vuoi. Esc annulla, Canc la lascia senza scorciatoia.</translation>
+<translation id="6865059195526588487">Estensioni e download nelle informazioni sul sito</translation>
 <translation id="6865313869410766144">Dati della compilazione automatica</translation>
 <translation id="6868206169573555318">Riavvia per aggiornare</translation>
 <translation id="6871388638506828478">Nome di <ph name="PROFILE_NAME"/></translation>
@@ -1206,6 +1214,7 @@
 <translation id="6945239718170015485">Questo codice non esiste su questo server oppure è scaduto.</translation>
 <translation id="6949455161831062987">“<ph name="SPACE_NAME"/>” rimane su questo dispositivo e viene rimosso dagli altri tuoi dispositivi.</translation>
 <translation id="695140971690006676">Ripristina tutto</translation>
+<translation id="6965262706880710687">Nascondi automaticamente la barra del titolo</translation>
 <translation id="6968153863480015513">Impossibile installare l’aggiornamento.</translation>
 <translation id="6972629891077993081">Dispositivi HID</translation>
 <translation id="6976108581241006975">Console JavaScript</translation>
@@ -1299,6 +1308,7 @@
 <translation id="7429061679214919642">Recupero di <ph name="URL"/></translation>
 <translation id="7434509671034404296">Sviluppatore</translation>
 <translation id="7443758233909311824">Compass non include una chiave: aggiungi la tua chiave API Anthropic nelle impostazioni.</translation>
+<translation id="7444132137170905439">Riproduci i video protetti con WebKit</translation>
 <translation id="7444914713980996044">Fai clic in un punto qualsiasi per cercare o inserire un URL</translation>
 <translation id="7445029764808004633">Modifica testo</translation>
 <translation id="7448246423176001363">Annulla nome</translation>
@@ -1495,6 +1505,7 @@
 <translation id="830247782007612376">Invita altre persone in questo Easel. Tutti vedono le modifiche nel momento in cui vengono fatte. Resta crittografato end-to-end: il tuo server di sincronizzazione non può leggerlo.</translation>
 <translation id="8308024039615003152">Prato</translation>
 <translation id="830868413617744215">Beta</translation>
+<translation id="8316618172731049784">Invia a <ph name="DEVICE_NAME"/></translation>
 <translation id="8317831860107453716">Qualsiasi numero di persone</translation>
 <translation id="8318708350188170959">Salva nuovi file</translation>
 <translation id="8329391358793414637">Importa un altro browser</translation>
@@ -1620,11 +1631,13 @@
 <translation id="8993764040348158697">Nessuna risposta a quell’URL (404). Controlla l’URL dell’endpoint.</translation>
 <translation id="8997665313128081133">Boost eliminato per <ph name="SITES"/></translation>
 <translation id="9000620965499140325">Indirizzo del file manifest.json del plug-in</translation>
+<translation id="901056932090678152">Su siti come Apple TV+ e Netflix, i video protetti vengono riprodotti con il motore di Safari, così possono usare FairPlay. Questi siti vedono Compass come Safari. Attivala o disattivala per un sito nelle sue informazioni.</translation>
 <translation id="9017226189772857979">Nessuna estensione.</translation>
 <translation id="90225200903131772">Menu Preferiti</translation>
 <translation id="9022960397079651925">Salva file…</translation>
 <translation id="9023999686706355812">Elimina elementi da questo sito…</translation>
 <translation id="9024402680736796789">Creato con una versione più recente di Compass</translation>
+<translation id="90248473525993402">Lascia più spazio nella barra laterale. Fai clic sull’icona a sinistra dell’indirizzo per usarli.</translation>
 <translation id="9025712724764615808">Alcuni siti potrebbero caricarsi più lentamente la prossima volta.</translation>
 <translation id="9029929042460528792">Unione completata</translation>
 <translation id="9030118611786831005">Il server di sincronizzazione sta rallentando questo dispositivo (troppi dispositivi nella catena o troppe richieste). Compass riproverà da solo.</translation>
@@ -1672,6 +1685,7 @@
 <translation id="932327136139879170">Casa</translation>
 <translation id="934621439145216398">Sposta nello spazio</translation>
 <translation id="939736085109172342">Nuova cartella</translation>
+<translation id="948276827484905248">Crea codice QR</translation>
 <translation id="953528549361617206">La pagina ha smesso di funzionare durante il caricamento.</translation>
 <translation id="96982639703746113">Legge</translation>
 <translation id="970001844932067105">Digitala nella barra dei comandi per cercare su quel sito.</translation>
