@@ -79,6 +79,15 @@
   <message name="IDS_COMPASS_DEV_MODE_PAGE_INFO_OFF" desc="Under the development mode row in the site information popup, when it&#x27;s off.">
     Tools for building this site
   </message>
+  <message name="IDS_COMPASS_WEBKIT_PLAYER_PAGE_INFO_TITLE" desc="Title of the row in the site information popup (macOS) that makes the site&#x27;s DRM-protected video (films, series) play with WebKit, Safari&#x27;s engine, and its switch&#x27;s accessible name.">
+    Protected video with WebKit
+  </message>
+  <message name="IDS_COMPASS_WEBKIT_PLAYER_PAGE_INFO_ON" desc="Under the protected video row in the site information popup, when it&#x27;s on: the site sees the browser as Safari and its video uses FairPlay (Apple&#x27;s DRM; keep the name). The change applies to the next page loaded.">
+    The site sees Compass as Safari, with FairPlay. Reload to apply
+  </message>
+  <message name="IDS_COMPASS_WEBKIT_PLAYER_PAGE_INFO_OFF" desc="Under the protected video row in the site information popup, when it&#x27;s off: when to turn it on.">
+    For video that won&#x27;t play, or not in HD
+  </message>
 
   <!-- Development mode bar -->
   <message name="IDS_COMPASS_DEV_MODE_BAR_ADDRESS" desc="Accessible name of the editable page address in the development mode bar.">
@@ -245,6 +254,21 @@
   </message>
   <message name="IDS_COMPASS_SCREENSHOT_CLIPPED" desc="Toast after a full-page screenshot of a very long page: what happened to it, then that only its top part was taken.">
     <ph name="RESULT">$1<ex>Copied to the clipboard</ex></ph> (the first <ph name="HEIGHT">$2<ex>16384</ex></ph> pixels)
+  </message>
+  <message name="IDS_COMPASS_SCREENSHOT_PICTURE_IN_PICTURE" desc="Choice in the screenshot overlay, after the user dragged over a region of the page: show that region, live, in a picture-in-picture window.">
+    Picture in Picture
+  </message>
+  <message name="IDS_COMPASS_SCREENSHOT_PIP_FAILED" desc="Toast when a region of the page couldn&#x27;t be shown in a picture-in-picture window.">
+    Picture in picture couldn't start.
+  </message>
+  <message name="IDS_COMPASS_SCREENSHOT_PIP_BUSY" desc="Toast when a region of the page can&#x27;t be shown in picture-in-picture because something else (an extension) is already capturing the tab.">
+    This tab is already being captured.
+  </message>
+  <message name="IDS_COMPASS_SCREENSHOT_PIP_HINT" desc="Hint at the top of the page while the user picks a region to show in picture-in-picture: drag over it, or press Esc to cancel.">
+    Drag over what to show in picture in picture · Esc to cancel
+  </message>
+  <message name="IDS_COMPASS_SCREENSHOT_PIP_UNAVAILABLE" desc="Toast when picture-in-picture of a region can&#x27;t be used on the page (not a secure page, e.g. plain http).">
+    Picture in picture isn't available on this page.
   </message>
 
   <!-- Zap (hiding elements of a site, kept as a Boost) -->

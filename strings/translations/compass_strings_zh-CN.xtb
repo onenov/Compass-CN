@@ -254,6 +254,7 @@
 <translation id="2113150052970693856">你已加入。</translation>
 <translation id="2117709249300211717">Compass Boost</translation>
 <translation id="212236741882030893">使用你的 ChatGPT 账户登录，即可直接使用你的 ChatGPT 订阅服务，而无需使用 API 密钥。这种方式会受到使用限制，且该密钥会与其他应用程序共享；你可以在 Compass 的设置中查看 ChatGPT 对该密钥的使用情况并设置使用上限。在你登录期间，下面的 API 密钥是不会被使用的。</translation>
+<translation id="2133926047537009490">此标签页正在被捕获。</translation>
 <translation id="213826338245044447">手机书签</translation>
 <translation id="2139267634667811445"><ph name="RESULT"/>（前几个<ph name="HEIGHT"/>像素）</translation>
 <translation id="2148503371592476069">它之前是被作为个人资料导入的。</translation>
@@ -350,6 +351,7 @@
 <translation id="257674075312929031">分组</translation>
 <translation id="2579825583381414375">请先登录你公司的同步服务器。</translation>
 <translation id="2583637753308503176">无法检查是否有更新可用</translation>
+<translation id="2585413222210775224">适用于无法播放或无法以高清画质播放的视频</translation>
 <translation id="2586657967955657006">剪贴板</translation>
 <translation id="2601898266703818662">删除“<ph name="EASEL_TITLE"/>”吗？</translation>
 <translation id="2607346478298289522">搜索引擎尚未加载完成。</translation>
@@ -364,6 +366,7 @@
 <translation id="2623317346614630811">一旦完成同步，这些设备就会显示相应信息。</translation>
 <translation id="2629590878290086397">同步：重新启动即可完成</translation>
 <translation id="2631006050119455616">已保存</translation>
+<translation id="263872994253308913">受保护的视频</translation>
 <translation id="2638999420593278928">目前还没有链接</translation>
 <translation id="2644773890821360680">正在导入中…这个过程需要一些时间。</translation>
 <translation id="2663729932539936894">在 Compass 的 AI 设置中输入一个模型 ID。</translation>
@@ -399,6 +402,7 @@
 <translation id="2822885248135586738">让人工智能帮助我们保存回忆吧</translation>
 <translation id="2832138096992940995">请先输入服务器的 URL。</translation>
 <translation id="2834460781496504983">移到这里</translation>
+<translation id="2834646636991642892">区域画中画</translation>
 <translation id="2839967611360501711">并没有这样的快捷方式。</translation>
 <translation id="2841837950101800123">服务提供商</translation>
 <translation id="2849400607285760033">手写体</translation>
@@ -651,6 +655,7 @@
 <translation id="4159784952369912983">紫色</translation>
 <translation id="4165986682804962316">站点设置</translation>
 <translation id="4181841719683918333">语言设置</translation>
+<translation id="4202754788270198349">拖动选择画中画区域，按 Esc 取消</translation>
 <translation id="4207218032414058264">ChatGPT 未能为 Compass 提供持久的登录状态。请重新尝试。</translation>
 <translation id="4209092469652827314">大</translation>
 <translation id="4220082354669868794">{COUNT, plural, =1 {1 个打开的标签页} other {# 个打开的标签页}}</translation>
@@ -777,6 +782,7 @@
 <translation id="4869369308405547361">同步暂停：服务器空间已满</translation>
 <translation id="487011861564465960">立即检查</translation>
 <translation id="4878014689550842642">它独立于页面的脚本运行，同时仍能够访问该页面本身。</translation>
+<translation id="4878133251101204265">使用 WebKit 播放受保护的视频</translation>
 <translation id="4881695831933465202">打开</translation>
 <translation id="488914047368019279">{COUNT, plural, =1 {有 1 个 Cookie 未能导入，某些网站可能需要重新登录。} other {有 # 个 Cookie 未能导入，某些网站可能需要重新登录。}}</translation>
 <translation id="4896320978860084010">指定打开网站链接时使用的应用或窗口。</translation>
@@ -1014,6 +1020,7 @@
 <translation id="6017966261964033655">蜜桃</translation>
 <translation id="6029715050343337469">将鼠标悬停在标签页上时显示其预览内容</translation>
 <translation id="6031261469081770952">无法删除该设备：服务器没有响应。请重试。</translation>
+<translation id="6036724727856350822">网站会将 Compass 识别为支持 FairPlay 的 Safari。重新载入后生效。</translation>
 <translation id="6040143037577758943">关闭</translation>
 <translation id="6042308850641462728">更多</translation>
 <translation id="6059925163896151826">USB 设备</translation>
@@ -1304,6 +1311,7 @@
 <translation id="7429061679214919642">获取<ph name="URL"/></translation>
 <translation id="7434509671034404296">开发者</translation>
 <translation id="7443758233909311824">Compass 不附带 API 密钥。请在设置中添加你自己的 Anthropic API 密钥。</translation>
+<translation id="7444132137170905439">使用 WebKit 播放受保护的视频</translation>
 <translation id="7444914713980996044">点按任意位置以搜索或输入网址</translation>
 <translation id="7445029764808004633">编辑文本</translation>
 <translation id="7448246423176001363">撤销重命名</translation>
@@ -1315,6 +1323,7 @@
 <translation id="7471795923020738053">同步服务器拒绝了该个人资料（可能仅允许被邀请的用户使用）。请请求服务器所有者允许其使用该个人资料。</translation>
 <translation id="7472833984533529659">询问是否翻译网页</translation>
 <translation id="7476624783493207333">为 <ph name="SITE"/> 创建预览…</translation>
+<translation id="7479871205284689761">此页面不支持画中画。</translation>
 <translation id="7480017530288157767">开始分享吧</translation>
 <translation id="7481312909269577407">前进</translation>
 <translation id="7483887492353119400"><ph name="BROWSER"/> 正在运行。请退出后再导入。</translation>
@@ -1626,12 +1635,14 @@
 <translation id="8993764040348158697">访问该网址时没有得到任何响应（404 错误）。请检查端点 URL 是否正确。</translation>
 <translation id="8997665313128081133">已删除用于<ph name="SITES"/>的 Boost 数据</translation>
 <translation id="9000620965499140325">插件中的 manifest.json 文件地址</translation>
+<translation id="901056932090678152">在 Apple TV+、Netflix 等网站上，Compass 使用 Safari 的引擎通过 FairPlay 播放受保护的视频。这些网站会将 Compass 识别为 Safari。你可以在各网站的信息面板中开启或关闭此功能。</translation>
 <translation id="9017226189772857979">没有扩展程序。</translation>
 <translation id="90225200903131772">书签菜单</translation>
 <translation id="9022960397079651925">保存文件…</translation>
 <translation id="9023999686706355812">点击此页面上的元素…</translation>
 <translation id="9024402680736796789">使用较新版本的 Compass 制作而成</translation>
 <translation id="90248473525993402">为侧边栏腾出更多空间。点按地址左侧的图标即可访问扩展和下载内容。</translation>
+<translation id="9025022469265568065">无法启动画中画。</translation>
 <translation id="9025712724764615808">某些网站下次可能会加载得比较慢。</translation>
 <translation id="9029929042460528792">已加入</translation>
 <translation id="9030118611786831005">同步服务器正在阻碍该设备的正常运行（链中连接的设备数量过多，或者请求过于频繁）。Compass 会尝试自行重新进行同步操作。</translation>
@@ -1661,6 +1672,7 @@
 <translation id="9139318394846604261">购物</translation>
 <translation id="9142099284621707158">为指定网站添加自定义 CSS 和 JavaScript。</translation>
 <translation id="9159638582305559665">此处无法使用 Boost。</translation>
+<translation id="916607977885256133">画中画</translation>
 <translation id="9173024898238803623">下一个匹配项</translation>
 <translation id="9177379755782054630">保存的密钥已无法被读取，请重新输入。</translation>
 <translation id="9184391345404614246">你访问过的页面</translation>

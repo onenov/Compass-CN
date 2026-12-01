@@ -1,0 +1,124 @@
+diff --git a/media/filters/demuxer_manager.cc b/media/filters/demuxer_manager.cc
+index bf5624040dd6730c0d975f0336e49a8855880461..c1258e68b52a359a1c34a2b59c88e8d36284f366 100644
+--- a/media/filters/demuxer_manager.cc
++++ b/media/filters/demuxer_manager.cc
+@@ -9,6 +9,7 @@
+ #include "base/feature_list.h"
+ #include "base/functional/callback.h"
+ #include "base/metrics/histogram_functions.h"
++#include "base/no_destructor.h"
+ #include "base/strings/string_util.h"
+ #include "base/task/bind_post_task.h"
+ #include "base/task/sequenced_task_runner.h"
+@@ -25,6 +26,7 @@
+ #include "base/time/time.h"
+ #include "media/filters/hls_manifest_demuxer_engine.h"
+ #include "media/filters/manifest_demuxer.h"
++#include "url/url_constants.h"
+ #endif  // BUILDFLAG(ENABLE_HLS_DEMUXER)
+ 
+ namespace media {
+@@ -63,6 +65,14 @@ bool IsLocalFile(const GURL& url) {
+ }
+ #endif
+ 
++// Compass: see SetNextEmbedderHlsDemuxerFactory(). Players are made on
++// the renderer's main thread.
++DemuxerManager::EmbedderHlsDemuxerFactory& NextEmbedderHlsDemuxerFactory() {
++  static base::NoDestructor<DemuxerManager::EmbedderHlsDemuxerFactory>
++      factory;
++  return *factory;
++}
++
+ }  // namespace
+ 
+ DemuxerManager::DemuxerManager(
+@@ -77,6 +87,14 @@ DemuxerManager::DemuxerManager(
+       security_origin_(std::move(security_origin)),
+       demuxer_override_(std::move(demuxer_override)) {
+   DCHECK(client_);
++  embedder_hls_demuxer_factory_ = std::move(NextEmbedderHlsDemuxerFactory());
++  NextEmbedderHlsDemuxerFactory().Reset();
++}
++
++// static
++void DemuxerManager::SetNextEmbedderHlsDemuxerFactory(
++    EmbedderHlsDemuxerFactory factory) {
++  NextEmbedderHlsDemuxerFactory() = std::move(factory);
+ }
+ 
+ DemuxerManager::~DemuxerManager() {
+@@ -161,6 +179,25 @@ void DemuxerManager::DisallowFallback() {
+ }
+ 
+ void DemuxerManager::SetLoadedUrl(GURL url) {
++  // Compass: an HLS playlist in a data: URL, which WebMediaPlayerImpl
++  // replaces with "data:," once it's in memory, is kept for the embedder's
++  // HLS demuxer (WebKit plays it from the URL; Spotify's playlists).
++  // HLS fallback sets an empty URL (a MemoryDataSource has none), which
++  // keeps it; another load clears it.
++  if (url.is_valid() && !url.SchemeIs(url::kDataScheme)) {
++    embedder_hls_data_url_ = GURL();
++  } else if (embedder_hls_demuxer_factory_ &&
++             loaded_url_.SchemeIs(url::kDataScheme)) {
++    const std::string_view spec = loaded_url_.possibly_invalid_spec();
++    for (std::string_view type :
++         {"data:application/vnd.apple.mpegurl", "data:application/x-mpegurl",
++          "data:audio/mpegurl", "data:audio/x-mpegurl"}) {
++      if (base::StartsWith(spec, type, base::CompareCase::INSENSITIVE_ASCII)) {
++        embedder_hls_data_url_ = loaded_url_;
++        break;
++      }
++    }
++  }
+   // The URL might be a rather large data:// url, so move it to prevent a
+   // copy.
+   loaded_url_ = std::move(url);
+@@ -249,6 +286,27 @@ PipelineStatus DemuxerManager::CreateDemuxer(
+   }
+ 
+ #if BUILDFLAG(ENABLE_HLS_DEMUXER)
++  if ((hls_fallback_ || IsManifestDemuxerURL()) &&
++      embedder_hls_demuxer_factory_) {
++    // Compass: FairPlay HLS that WebKit plays itself.
++    std::unique_ptr<Demuxer> demuxer = embedder_hls_demuxer_factory_.Run(
++        embedder_hls_data_url_.is_valid() ? embedder_hls_data_url_
++                                          : loaded_url_,
++        security_origin_,
++        base::BindPostTaskToCurrentDefault(
++            base::BindRepeating(&DemuxerManager::OnEncryptedMediaInitData,
++                                weak_factory_.GetWeakPtr())),
++        base::BindPostTaskToCurrentDefault(
++            base::BindRepeating(&DemuxerManager::OnEmbedderHlsTracksUpdated,
++                                weak_factory_.GetWeakPtr())));
++    if (demuxer) {
++      data_source_info_ = nullptr;
++      SetDemuxer(std::move(demuxer));
++      return std::move(on_demuxer_created)
++          .Run(demuxer_.get(), Pipeline::StartType::kNormal,
++               /*is_streaming=*/false, /*is_static=*/false);
++    }
++  }
+   if (hls_fallback_ || IsManifestDemuxerURL()) {
+     std::unique_ptr<Demuxer> demuxer;
+     std::tie(data_source_info_, demuxer) = CreateHlsDemuxer();
+@@ -404,6 +462,19 @@ std::unique_ptr<Demuxer> DemuxerManager::CreateChunkDemuxer() {
+       media_log_.get());
+ }
+ 
++void DemuxerManager::OnEmbedderHlsTracksUpdated(
++    std::unique_ptr<MediaTracks> tracks) {
++  if (!client_) {
++    return;
++  }
++  for (const auto& track : tracks->tracks()) {
++    if (track->type() == MediaTrack::Type::kAudio ||
++        track->type() == MediaTrack::Type::kVideo) {
++      client_->AddTrack(*track);
++    }
++  }
++}
++
+ #if BUILDFLAG(ENABLE_FFMPEG)
+ 
+ std::unique_ptr<Demuxer> DemuxerManager::CreateFFmpegDemuxer() {
