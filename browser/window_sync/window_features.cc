@@ -15,6 +15,7 @@
 #include "base/no_destructor.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/task/single_thread_task_runner.h"
+#include "base/trace_event/trace_event.h"
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/lifetime/browser_shutdown.h"
 #include "chrome/browser/profiles/profile.h"
@@ -154,6 +155,9 @@ SwapWindowFactory& GetSwapWindowFactory() {
 }
 
 bool g_creating_swap_window = false;
+// Set while BuildStandbyWindow() builds a window: it's a standby from the
+// start.
+bool g_creating_standby_window = false;
 
 BrowserWindowInterface* CreateSwapWindow(
     Profile* profile,
@@ -245,7 +249,9 @@ void RemoveSpaceFromProfile(Profile* profile, SpaceModel& space) {
     }
     list.AddSpace(list.spaces().size(), DefaultSpaceName());
     // Nothing can show what's left in its parking window: favorites' tabs.
+    // Nor switch back to its standby window.
     service->CloseParkingWindow();
+    service->CloseStandbyWindow();
   }
   list.RemoveSpace(space);
 }
@@ -325,10 +331,17 @@ WindowFeatures::WindowFeatures(BrowserWindowInterface* browser)
       directory->List(browser->GetProfile());
     }
   }
-  bridge_ = std::make_unique<TabStripBridge>(
-      browser_, space_, &service_->space_list().favorites(), &registry(),
-      &service_->restored_tab_matcher(*space_), &service_->closed_entries(),
-      !outside_sidebar_);
+  // Built ahead as its profile's standby window (BuildStandbyWindow()): no
+  // bridge until a switch takes it (ReturnFromStandby(), EnterSpace()).
+  if (g_creating_standby_window) {
+    swapped_away_ = true;
+    standby_ = true;
+  } else {
+    bridge_ = std::make_unique<TabStripBridge>(
+        browser_, space_, &service_->space_list().favorites(), &registry(),
+        &service_->restored_tab_matcher(*space_), &service_->closed_entries(),
+        !outside_sidebar_);
+  }
   active_tab_subscription_ =
       browser_->RegisterActiveTabDidChange(base::BindRepeating(
           &WindowFeatures::OnActiveTabChanged, base::Unretained(this)));
@@ -346,6 +359,7 @@ WindowFeatures::~WindowFeatures() {
     service_->OnParkingWindowDestroyed(browser_);
     return;
   }
+  service_->OnStandbyWindowGone(browser_);
   // Quitting closes every window but may never destroy the profile, so don't
   // leave pending changes to the store's destructor.
   if (SidebarStore* store = service_->store()) {
@@ -382,6 +396,11 @@ WindowFeatures::~WindowFeatures() {
           FROM_HERE, base::BindOnce(&SpaceService::CloseParkingWindow,
                                     service->GetWeakPtr()));
     }
+    if (service->standby_window()) {
+      base::SingleThreadTaskRunner::GetCurrentDefault()->PostTask(
+          FROM_HERE, base::BindOnce(&SpaceService::CloseStandbyWindow,
+                                    service->GetWeakPtr()));
+    }
   }
 }
 
@@ -403,6 +422,7 @@ void WindowFeatures::AddSpaceAndSwitch(bool synced) {
 }
 
 void WindowFeatures::SwitchToSpace(SpaceModel& target) {
+  TRACE_EVENT0("browser", "Compass.SwitchToSpace");
   CHECK(service_->space_list().FindSpace(target.id()) == &target);
   if (is_parking_window_ || &target == space_) {
     return;
@@ -466,6 +486,13 @@ void WindowFeatures::BeginSwap() {
 void WindowFeatures::LeaveForSwap() {
   CHECK(swapped_away_);
   bridge_.reset();
+  // Kept for a switch back, unless the window closes anyway. Before the tabs
+  // leave: the last one going would close it (KeepWindowWithNoTabs()).
+  if (!browser_shutdown::IsTryingToQuit() &&
+      !browser_->capabilities()->IsAttemptingToCloseBrowser() &&
+      browser_->GetType() == BrowserWindowInterface::TYPE_NORMAL) {
+    standby_ = service_->OfferStandbyWindow(browser_);
+  }
   TabStripModel* strip = browser_->GetTabStripModel();
   std::vector<tabs::TabHandle> leaving;
   for (int i = 0; i < strip->count(); ++i) {
@@ -474,7 +501,40 @@ void WindowFeatures::LeaveForSwap() {
   MoveTabsOut(leaving, *space_, /*keep_one=*/false);
 }
 
+void WindowFeatures::ReturnFromStandby(SpaceModel& space) {
+  CHECK(standby_);
+  CHECK(service_->space_list().FindSpace(space.id()) == &space);
+  service_->OnStandbyWindowGone(browser_);
+  standby_ = false;
+  swapped_away_ = false;
+  space_ = &space;
+  // The swipe that swapped it away pulled in the other profile's space.
+  preview_space_id_ = base::Uuid();
+  preview_progress_ = 0;
+}
+
+void WindowFeatures::WakeFromStandby() {
+  if (!standby_) {
+    return;
+  }
+  ReturnFromStandby(service_->space_list().active_space());
+  // Shown with nothing in it: what the space showed last, as a switch would.
+  if (browser_->GetTabStripModel()->empty()) {
+    EnterSpace();
+    return;
+  }
+  // Its tabs join the space, as a new window's would (the constructor).
+  bridge_ = std::make_unique<TabStripBridge>(
+      browser_, space_, &service_->space_list().favorites(), &registry(),
+      &service_->restored_tab_matcher(*space_), &service_->closed_entries(),
+      !outside_sidebar_);
+  for (Observer& observer : observers_) {
+    observer.OnSpaceSwitched();
+  }
+}
+
 void WindowFeatures::EnterCurrentSpace(bool reopen_last_entry) {
+  TRACE_EVENT0("browser", "Compass.EnterCurrentSpace");
   SpaceModel& target = *space_;
   TabStripModel* strip = browser_->GetTabStripModel();
 
@@ -548,6 +608,7 @@ void WindowFeatures::EnterCurrentSpace(bool reopen_last_entry) {
 void WindowFeatures::MoveTabsOut(const std::vector<tabs::TabHandle>& leaving,
                                  SpaceModel& leaving_space,
                                  bool keep_one) {
+  TRACE_EVENT0("browser", "Compass.MoveTabsOut");
   TabStripModel* strip = browser_->GetTabStripModel();
   BrowserWindowInterface* destination = FindOtherWindowShowing(leaving_space);
   std::vector<tabs::TabInterface*> handed_over;
@@ -619,6 +680,7 @@ void WindowFeatures::OnSpaceTabsArrived(
 }
 
 void WindowFeatures::SetSpacePreview(SpaceModel* space, double progress) {
+  TRACE_EVENT0("browser", "Compass.SetSpacePreview");
   if (space == space_) {
     space = nullptr;
   }
@@ -1031,6 +1093,7 @@ BrowserWindowInterface* SwitchWindowToSpace(BrowserWindowInterface* browser,
                                             Profile* profile,
                                             SpaceModel& space,
                                             bool reopen_last_entry) {
+  TRACE_EVENT0("browser", "Compass.SwitchWindowToSpace");
   WindowFeatures* features = WindowFeatures::From(browser);
   if (!features || features->is_parking_window() ||
       features->swapped_away() ||
@@ -1056,9 +1119,16 @@ BrowserWindowInterface* SwitchWindowToSpace(BrowserWindowInterface* browser,
       old_window->IsFullscreen()  ? ui::mojom::WindowShowState::kFullscreen
       : old_window->IsMaximized() ? ui::mojom::WindowShowState::kMaximized
                                   : ui::mojom::WindowShowState::kDefault;
+  // The profile's standby window if it has one (the window that last
+  // swapped away from it), else a new one: building it is most of a switch.
   BrowserWindowInterface* window =
-      CreateSwapWindow(profile, old_window->GetRestoredBounds(), show_state,
-                       browser);
+      SpaceService::Get(profile)->TakeStandbyWindow();
+  if (window) {
+    WindowFeatures::From(window)->ReturnFromStandby(space);
+  } else {
+    window = CreateSwapWindow(profile, old_window->GetRestoredBounds(),
+                              show_state, browser);
+  }
   WindowFeatures* new_features = WindowFeatures::From(window);
   CHECK(&new_features->space_model() == &space);
   CopySidebarState(browser, window);
@@ -1086,6 +1156,41 @@ BrowserWindowInterface* SwitchWindowToSpace(BrowserWindowInterface* browser,
 
 bool IsCreatingSwapWindow() {
   return g_creating_swap_window;
+}
+
+BrowserWindowInterface* BuildStandbyWindow(Profile* profile,
+                                           BrowserWindowInterface* like) {
+  TRACE_EVENT0("browser", "Compass.BuildStandbyWindow");
+  SpaceService* service = SpaceService::Get(profile);
+  if (browser_shutdown::IsTryingToQuit() || !service ||
+      service->standby_window() || !SpaceDirectory::IsListable(profile) ||
+      like->GetProfile() == profile ||
+      like->capabilities()->IsAttemptingToCloseBrowser()) {
+    return nullptr;
+  }
+  // As the window a swap from |like| would build.
+  ui::BaseWindow* window = like->GetWindow();
+  const ui::mojom::WindowShowState show_state =
+      window->IsFullscreen()  ? ui::mojom::WindowShowState::kFullscreen
+      : window->IsMaximized() ? ui::mojom::WindowShowState::kMaximized
+                              : ui::mojom::WindowShowState::kDefault;
+  BrowserWindowInterface* standby = nullptr;
+  {
+    base::AutoReset<bool> creating(&g_creating_standby_window, true);
+    standby = CreateSwapWindow(profile, window->GetRestoredBounds(),
+                               show_state, like);
+  }
+  if (!standby) {
+    return nullptr;
+  }
+  WindowFeatures* features = WindowFeatures::From(standby);
+  if (!features || !features->standby() ||
+      !service->OfferStandbyWindow(standby)) {
+    // Not one after all: nothing keeps it.
+    standby->GetWindow()->Close();
+    return nullptr;
+  }
+  return standby;
 }
 
 void SetSwapPresenter(SwapPresenter presenter) {
@@ -1154,11 +1259,24 @@ bool HandOffTabsBeforeClose(BrowserWindowInterface* browser) {
 
 bool KeepWindowWithNoTabs(BrowserWindowInterface* browser) {
   if (browser_shutdown::IsTryingToQuit() ||
-      browser->GetType() != BrowserWindowInterface::TYPE_NORMAL ||
       !browser->GetTabStripModel()->empty()) {
     return false;
   }
   WindowFeatures* features = WindowFeatures::From(browser);
+  // A switch that takes the last parked tabs out leaves the parking window
+  // for the next one: building a window again took about 15 ms of every
+  // switch (a trace, 2026-12-02). SpaceService::CloseParkingWindow() closes
+  // it.
+  if (features && features->is_parking_window()) {
+    return true;
+  }
+  // Kept for a switch back to its profile (LeaveForSwap()).
+  if (features && features->standby()) {
+    return true;
+  }
+  if (browser->GetType() != BrowserWindowInterface::TYPE_NORMAL) {
+    return false;
+  }
   if (!features || features->is_parking_window() ||
       features->swapped_away() || !features->has_tab_strip_bridge()) {
     return false;

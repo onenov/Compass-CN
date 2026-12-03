@@ -10,6 +10,7 @@
 #include "compass/media/webkit/common/webkit_player_features.h"
 #include "compass/media/webkit/public/mojom/webkit_player.mojom.h"
 #include "compass/media/webkit/renderer/webkit_renderer_hooks.h"
+#include "compass/media/webkit/renderer/widevine_watch.h"
 #include "media/base/cdm_config.h"
 #include "media/mojo/clients/mojo_cdm.h"
 #include "mojo/public/cpp/bindings/remote.h"
@@ -44,6 +45,15 @@ void OnCdmCreated(
            media::CreateCdmStatus::kSuccess);
 }
 
+// Tells the browser, which moves the site to the protected video sites.
+void ReportWidevineFailure(const BindInterfaceCallback& bind_interface,
+                           mojom::WidevineFailure failure) {
+  mojo::Remote<mojom::ProtectedVideoHost> host;
+  bind_interface.Run(host.BindNewPipeAndPassReceiver());
+  // The message goes before the pipe closes.
+  host->OnWidevineFailure(failure);
+}
+
 }  // namespace
 
 WebKitCdmFactory::WebKitCdmFactory(std::unique_ptr<media::CdmFactory> other,
@@ -59,6 +69,24 @@ void WebKitCdmFactory::Create(
     const media::SessionKeysChangeCB& session_keys_change_cb,
     const media::SessionExpirationUpdateCB& session_expiration_update_cb,
     media::CdmCreatedCB cdm_created_cb) {
+  if (IsWidevineKeySystem(cdm_config.key_system) &&
+      CanMoveAfterWidevineFailure()) {
+    // A failing session moves the site to the protected video sites, which
+    // present as Safari with FairPlay on macOS (docs/design/webkit-player.md,
+    // "Which videos") and as Edge with PlayReady on Windows
+    // (docs/design/present-as-edge.md).
+    if (!widevine_frame_) {
+      widevine_frame_ = base::MakeRefCounted<WidevineFrame>(
+          base::BindOnce(&ReportWidevineFailure, bind_interface_));
+    }
+    auto watch = base::MakeRefCounted<WidevineWatch>(widevine_frame_);
+    other_->Create(cdm_config, watch->WatchMessages(session_message_cb),
+                   watch->WatchClosed(session_closed_cb),
+                   watch->WatchKeys(session_keys_change_cb),
+                   session_expiration_update_cb,
+                   watch->WrapCreated(std::move(cdm_created_cb)));
+    return;
+  }
   if (cdm_config.key_system != kFairPlayKeySystem || !IsFairPlayEnabled()) {
     other_->Create(cdm_config, session_message_cb, session_closed_cb,
                    session_keys_change_cb, session_expiration_update_cb,

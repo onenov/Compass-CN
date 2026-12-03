@@ -13,6 +13,7 @@
 #include "base/functional/bind.h"
 #include "base/no_destructor.h"
 #include "base/numerics/safe_conversions.h"
+#include "base/trace_event/trace_event.h"
 #include "build/build_config.h"
 #include "cc/paint/paint_flags.h"
 #include "cc/paint/paint_image.h"
@@ -315,6 +316,7 @@ std::optional<SkColor> SidebarTint::GetTintForTesting() const {
 }
 
 void SidebarTint::OnPaint(gfx::Canvas* canvas) {
+  TRACE_EVENT0("browser", "Compass.SidebarTint.OnPaint");
   // In the host's coordinates, which are ours: the region's background has
   // custom corners. The browser view has no background, so for the window
   // frame the tint first paints the frame color the region's background
@@ -517,6 +519,9 @@ void SidebarTint::OnViewIsDeleting(views::View* observed_view) {
 }
 
 void SidebarTint::OnSpaceSwitched() {
+  // A standby window back from a swap (WindowFeatures::ReturnFromStandby())
+  // shows its space again, not the one it swapped to.
+  swap_look_.reset();
   UpdateColor(/*animate=*/true);
   UpdateWindowTheme();
 }
@@ -645,6 +650,7 @@ std::optional<SkColor> SidebarTint::GetFrameColor(
 }
 
 void SidebarTint::UpdateColor(bool animate) {
+  TRACE_EVENT0("browser", "Compass.SidebarTint.UpdateColor");
   const Look target = GetTargetLook();
   if (animate && target != look_ &&
       gfx::Animation::ShouldRenderRichAnimation()) {
@@ -668,6 +674,7 @@ void SidebarTint::UpdateColor(bool animate) {
 }
 
 void SidebarTint::UpdateWindowTheme() {
+  TRACE_EVENT0("browser", "Compass.SidebarTint.UpdateWindowTheme");
   // The widget the tint is in, not the browser view's: the first update
   // (AddedToWidget()) runs while the window is built, before the browser
   // has its window, when BrowserView::GetBrowserViewForBrowser() is null.
@@ -688,7 +695,10 @@ void SidebarTint::UpdateWindowTheme() {
   const std::optional<SkColor> user_color =
       keep_theme ? std::nullopt : GetSpaceTint(space.color());
   // Rebuilds the window's colors if the seed or the mode changed.
-  widget->SetUserColorOverride(user_color);
+  {
+    TRACE_EVENT0("browser", "Compass.SidebarTint.SetUserColorOverride");
+    widget->SetUserColorOverride(user_color);
+  }
   const std::optional<ui::ColorProviderKey> old_backdrop = backdrop_key_;
   backdrop_key_.reset();
   // Off the record stays dark.
@@ -709,6 +719,7 @@ void SidebarTint::UpdateWindowTheme() {
     if (mode) {
       key.color_mode = *mode;
     }
+    TRACE_EVENT0("browser", "Compass.SidebarTint.TextMode");
     const ui::ColorProvider* provider =
         ui::ColorProviderManager::Get().GetColorProviderFor(key);
     const ColorMode text =
@@ -718,7 +729,10 @@ void SidebarTint::UpdateWindowTheme() {
       text_mode = text;
     }
   }
-  widget->SetColorModeOverride(text_mode);
+  {
+    TRACE_EVENT0("browser", "Compass.SidebarTint.SetColorModeOverride");
+    widget->SetColorModeOverride(text_mode);
+  }
   // The backdrop's material in the window's mode.
   if (window_frame_ && translucent_) {
     SetWindowBackdrop(widget, true);

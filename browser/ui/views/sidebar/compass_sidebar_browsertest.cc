@@ -11,6 +11,7 @@
 #include "base/files/file_util.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/path_service.h"
+#include "base/run_loop.h"
 #include "base/strings/strcat.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/stringprintf.h"
@@ -1509,7 +1510,11 @@ IN_PROC_BROWSER_TEST_F(CompassSidebarBrowserTest, SwitchesSpaces) {
       browser(), GURL("data:text/html,<title>Two</title>")));
 
   // Back to the first space: the same tab, kept alive while hidden. That
-  // empties the parking window, and Two goes to a new one.
+  // empties the parking window, and Two goes to the same one: building one
+  // on every switch cost about 15 ms of it.
+  SpaceService* service = SpaceService::Get(browser()->GetProfile());
+  BrowserWindowInterface* parking = service->parking_window();
+  ASSERT_TRUE(parking);
   ASSERT_TRUE(content::ExecJs(contents, R"(
     document.querySelector('compass-sidebar-app').shadowRoot
         .querySelector('.space').click();
@@ -1518,14 +1523,22 @@ IN_PROC_BROWSER_TEST_F(CompassSidebarBrowserTest, SwitchesSpaces) {
       [&] { return &features->space_model() == home; }));
   EXPECT_EQ(browser()->tab_strip_model()->count(), 1);
   EXPECT_EQ(browser()->tab_strip_model()->GetActiveWebContents(), one);
+  base::RunLoop().RunUntilIdle();
+  EXPECT_EQ(service->parking_window(), parking);
+  EXPECT_EQ(parking->GetTabStripModel()->GetIndexOfWebContents(one),
+            TabStripModel::kNoTab);
+  EXPECT_EQ(parking->GetTabStripModel()->count(), 1);
 
-  // And again.
+  // And again, through the same parking window.
   ASSERT_TRUE(content::ExecJs(contents, R"(
     document.querySelector('compass-sidebar-app').shadowRoot
         .querySelectorAll('.space')[1].click();
   )"));
   ASSERT_TRUE(base::test::RunUntil(
       [&] { return &features->space_model() != home; }));
+  EXPECT_EQ(service->parking_window(), parking);
+  EXPECT_NE(parking->GetTabStripModel()->GetIndexOfWebContents(one),
+            TabStripModel::kNoTab);
   ASSERT_TRUE(content::ExecJs(contents, R"(
     document.querySelector('compass-sidebar-app').shadowRoot
         .querySelector('.space').click();
@@ -1533,6 +1546,29 @@ IN_PROC_BROWSER_TEST_F(CompassSidebarBrowserTest, SwitchesSpaces) {
   ASSERT_TRUE(base::test::RunUntil(
       [&] { return &features->space_model() == home; }));
   EXPECT_EQ(browser()->tab_strip_model()->GetActiveWebContents(), one);
+
+  // Emptied, it stays; closing it then closes it, empty.
+  parking->GetTabStripModel()->CloseWebContentsAt(0, CLOSE_NONE);
+  base::RunLoop().RunUntilIdle();
+  ASSERT_EQ(service->parking_window(), parking);
+  EXPECT_TRUE(parking->GetTabStripModel()->empty());
+  service->CloseParkingWindow();
+  ASSERT_TRUE(
+      base::test::RunUntil([&] { return !service->parking_window(); }));
+}
+
+// The normal windows, but a standby window (WindowFeatures::standby()): the
+// window a swap to another profile leaves is kept, hidden, for a swap back.
+int CountWindowsInUse() {
+  int normal = 0;
+  GlobalBrowserCollection::GetInstance()->ForEach(
+      [&](BrowserWindowInterface* window) {
+        WindowFeatures* features = WindowFeatures::From(window);
+        normal += window->GetType() == BrowserWindowInterface::TYPE_NORMAL &&
+                  !(features && features->standby());
+        return true;
+      });
+  return normal;
 }
 
 // Switches |browser|'s window to its space at |index| (0 to 8) with the
@@ -1602,15 +1638,8 @@ IN_PROC_BROWSER_TEST_F(CompassSidebarBrowserTest,
       [&] { return SpaceService::Get(profile)->parking_window(); }));
   BrowserWindowInterface* parking =
       SpaceService::Get(profile)->parking_window();
-  ASSERT_TRUE(base::test::RunUntil([&] {
-    int normal = 0;
-    GlobalBrowserCollection::GetInstance()->ForEach(
-        [&](BrowserWindowInterface* window) {
-          normal += window->GetType() == BrowserWindowInterface::TYPE_NORMAL;
-          return true;
-        });
-    return normal == 1;
-  }));
+  ASSERT_TRUE(
+      base::test::RunUntil([&] { return CountWindowsInUse() == 1; }));
   EXPECT_EQ(parking->GetTabStripModel()->GetWebContentsAt(0), one);
 
   // Ctrl+1 counts across profiles; the first profile's Home is first or
@@ -1682,16 +1711,10 @@ IN_PROC_BROWSER_TEST_F(CompassSidebarBrowserTest,
   EXPECT_EQ(widget->widget_delegate(),
             static_cast<views::WidgetDelegate*>(
                 BrowserView::GetBrowserViewForBrowser(swapped)));
-  // The old window empties into its parking window and closes.
-  ASSERT_TRUE(base::test::RunUntil([&] {
-    int normal = 0;
-    GlobalBrowserCollection::GetInstance()->ForEach(
-        [&](BrowserWindowInterface* window) {
-          normal += window->GetType() == BrowserWindowInterface::TYPE_NORMAL;
-          return true;
-        });
-    return normal == 1;
-  }));
+  // The old window empties into its parking window, and stays, hidden, as
+  // its profile's standby window.
+  ASSERT_TRUE(
+      base::test::RunUntil([&] { return CountWindowsInUse() == 1; }));
   SetBrowser(swapped);
   BrowserWindowInterface* parking =
       SpaceService::Get(profile)->parking_window();
@@ -1732,15 +1755,8 @@ IN_PROC_BROWSER_TEST_F(CompassSidebarBrowserTest,
   ASSERT_TRUE(base::test::RunUntil(
       [&] { return back->GetWindow()->GetNativeWindow() == native; }));
   EXPECT_EQ(back->GetTabStripModel()->GetActiveWebContents(), one);
-  ASSERT_TRUE(base::test::RunUntil([&] {
-    int normal = 0;
-    GlobalBrowserCollection::GetInstance()->ForEach(
-        [&](BrowserWindowInterface* window) {
-          normal += window->GetType() == BrowserWindowInterface::TYPE_NORMAL;
-          return true;
-        });
-    return normal == 1;
-  }));
+  ASSERT_TRUE(
+      base::test::RunUntil([&] { return CountWindowsInUse() == 1; }));
 }
 
 // Switching between two profiles' spaces several times in a row, each switch
@@ -1779,15 +1795,8 @@ IN_PROC_BROWSER_TEST_F(CompassSidebarBrowserTest,
           /*auto_expire=*/false, /*should_animate=*/false);
     }
   }
-  ASSERT_TRUE(base::test::RunUntil([&] {
-    int normal = 0;
-    GlobalBrowserCollection::GetInstance()->ForEach(
-        [&](BrowserWindowInterface* window) {
-          normal += window->GetType() == BrowserWindowInterface::TYPE_NORMAL;
-          return true;
-        });
-    return normal == 1;
-  }));
+  ASSERT_TRUE(
+      base::test::RunUntil([&] { return CountWindowsInUse() == 1; }));
   EXPECT_EQ(shown->GetProfile(), profile);
   ASSERT_TRUE(ui_test_utils::NavigateToURL(
       shown, GURL("data:text/html,<title>After</title>")));
@@ -2102,7 +2111,8 @@ IN_PROC_BROWSER_TEST_F(CompassSidebarBrowserTest, StartupShowsTheFirstSpace) {
         [&](BrowserWindowInterface* window) {
           WindowFeatures* features = WindowFeatures::From(window);
           normal += window->GetType() == BrowserWindowInterface::TYPE_NORMAL &&
-                    features && !features->is_parking_window();
+                    features && !features->is_parking_window() &&
+                    !features->standby();
           return true;
         });
     return normal == 1;

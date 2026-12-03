@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "base/functional/bind.h"
+#include "base/trace_event/trace_event.h"
 #include "build/build_config.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/ui/browser_active_state_manager/browser_active_state_manager.h"
@@ -52,6 +53,7 @@ std::vector<views::Widget*> GetChildWidgets(views::Widget& widget) {
 
 // static
 void BrowserViewExchange::Exchange(BrowserView& a, BrowserView& b) {
+  TRACE_EVENT0("browser", "Compass.BrowserViewExchange");
   BrowserWidget* widget_a = a.browser_widget_.get();
   BrowserWidget* widget_b = b.browser_widget_.get();
   const bool a_was_active = widget_a->IsActive();
@@ -112,7 +114,11 @@ void BrowserViewExchange::Exchange(BrowserView& a, BrowserView& b) {
   }
   // As BrowserView::Show() does: the window the user was in shows |b|'s
   // browser now (the last used profile, new windows from the Dock).
+  // |a|'s browser hears it's no longer: a window swapped away is kept for a
+  // switch back (WindowFeatures::standby()), and still active to itself, it
+  // would ignore becoming active then.
   if (a_was_last_active) {
+    BrowserActiveStateManager::From(a.browser())->DidBecomeInactive();
     BrowserActiveStateManager::From(b.browser())->DidBecomeActive();
   }
 }

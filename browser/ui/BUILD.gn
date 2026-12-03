@@ -39,6 +39,8 @@ source_set("ui") {
     "browser_import/browser_importer.h",
     "claude/claude_files_config.cc",
     "claude/claude_files_config.h",
+    "claude/claude_god.cc",
+    "claude/claude_god.h",
     "claude/claude_tabs.cc",
     "claude/claude_tabs.h",
     "claude/link_folder_namer.cc",
@@ -140,6 +142,7 @@ source_set("ui") {
     "views/tab_switcher/tab_switcher.h",
     "views/tab_switcher/tab_switcher_view.cc",
     "views/tab_switcher/tab_switcher_view.h",
+    "views/toast_look/compass_toasts.cc",
     "views/toast_look/toast_look.cc",
     "webui/arc_import/compass_arc_import_ui.cc",
     "webui/arc_import/compass_arc_import_ui.h",
@@ -173,6 +176,8 @@ source_set("ui") {
     "webui/settings/compass_settings_ui.cc",
     "webui/settings/compass_settings_ui.h",
     "webui/settings/plugin_settings.cc",
+    "webui/settings/settings_catalog.cc",
+    "webui/settings/settings_catalog.h",
     "webui/settings/settings_sections.cc",
     "webui/settings/settings_window_handler.cc",
     "webui/settings/settings_window_handler.h",
@@ -199,6 +204,8 @@ source_set("ui") {
     "webui/sidebar/update_notice.cc",
     "webui/sidebar/update_notice.h",
     "webui/archive/archive_ui.cc",
+    "webui/whats_new/whats_new_ui.cc",
+    "webui/whats_new/whats_new_ui.h",
     "webui/archive/archive_ui.h",
     "webui/live_folder_editor/live_folder_editor_ui.cc",
     "webui/live_folder_editor/live_folder_editor_ui.h",
@@ -234,6 +241,8 @@ source_set("ui") {
     "//compass/browser/ui/webui/sidebar:mojo_bindings",
     "//compass/browser/ui/webui/space_editor:mojo_bindings",
     "//compass/browser/ui/webui/sync:mojo_bindings",
+    "//compass/browser/ui/webui/whats_new:mojo_bindings",
+    "//compass/browser/whats_new",
 
     # BrowserView's close hook calls into it (see patches/).
     "//compass/browser/window_sync",
@@ -605,7 +614,10 @@ source_set("page_info_hooks") {
 # Where upstream's toasts go and how they come in (see
 # patches/chrome-browser-ui-toasts-toast_view.cc.patch); defined in :ui.
 source_set("toast_look_hooks") {
-  public = [ "views/toast_look/toast_look.h" ]
+  public = [
+    "views/toast_look/compass_toasts.h",
+    "views/toast_look/toast_look.h",
+  ]
 }
 
 source_set("unit_tests") {
@@ -692,6 +704,7 @@ source_set("browser_tests") {
     "webui/sidebar/now_playing_browsertest.cc",
     "webui/sidebar/update_notice_browsertest.cc",
   ]
+  sources += [ "claude/claude_god_browsertest.cc" ]
   if (is_posix) {
     sources += [ "claude/mcp_bridge_browsertest.cc" ]
   }
@@ -745,6 +758,7 @@ source_set("browser_tests") {
     "//compass/browser/downloads_folder",
     "//compass/browser/live_folders",
     "//compass/browser/prefs",
+    "//compass/media/webkit:pref",
     "//compass/browser/shortcuts",
     "//compass/browser/sidebar",
     "//compass/browser/sync",

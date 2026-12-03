@@ -11,13 +11,26 @@
 #include "base/functional/bind.h"
 #include "base/functional/callback_helpers.h"
 #include "base/memory/weak_ptr.h"
+#include "base/task/sequenced_task_runner.h"
+#include "base/scoped_observation.h"
 #include "base/time/time.h"
 #include "base/timer/timer.h"
+#include "base/trace_event/trace_event.h"
+#include "chrome/browser/extensions/browser_extension_window_controller.h"
 #include "chrome/browser/lifetime/browser_shutdown.h"
+#include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
 #include "chrome/browser/ui/browser_window/public/desktop_browser_window_capabilities.h"
+#include "chrome/browser/ui/browser_window/public/global_browser_collection.h"
+#include "chrome/browser/ui/tabs/tab_strip_model.h"
+#include "chrome/browser/ui/tabs/tab_strip_model_observer.h"
+#include "chrome/browser/ui/tabs/vertical_tab_strip_state_controller.h"
 #include "chrome/browser/ui/views/frame/browser_view.h"
+#include "chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h"
+#include "compass/browser/window_sync/space_directory.h"
+#include "compass/browser/window_sync/space_service.h"
 #include "components/tabs/public/tab_interface.h"
+#include "components/web_modal/web_contents_modal_dialog_manager.h"
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/web_contents.h"
 #include "content/public/browser/web_contents_observer.h"
@@ -34,6 +47,7 @@
 #include "ui/gfx/geometry/size.h"
 #include "ui/views/view_utils.h"
 #include "ui/views/widget/widget.h"
+#include "ui/views/widget/widget_observer.h"
 
 namespace compass {
 
@@ -48,6 +62,12 @@ constexpr base::TimeDelta kMaxPagePaintWait = base::Milliseconds(200);
 // the window doesn't change until it has.
 constexpr base::TimeDelta kMaxTreeWait = base::Seconds(2);
 base::TimeDelta g_max_tree_wait = kMaxTreeWait;
+// Standby windows are built this long after a window settles, and the next
+// one this long after the last (each is about 55 ms of the main thread).
+constexpr base::TimeDelta kStandbyPrebuildDelay = base::Seconds(3);
+constexpr base::TimeDelta kStandbyPrebuildRetry = base::Seconds(1);
+base::TimeDelta g_standby_prebuild_delay = kStandbyPrebuildDelay;
+bool g_standby_prebuild_pending = false;
 
 bool g_installed = false;
 
@@ -79,6 +99,118 @@ std::vector<SidebarTint*> FindTints(views::View* view) {
   return tints;
 }
 
+// A standby window comes back at the width the sidebar has now: a new window
+// starts at it (CreateSwapWindow()), but the region keeps its own copy.
+void MatchSidebarWidth(BrowserWindowInterface* from,
+                       CompassSidebarView& sidebar) {
+  const tabs::VerticalTabStripStateController* state =
+      tabs::VerticalTabStripStateController::From(from);
+  views::View* region = sidebar.parent();
+  while (region && !views::IsViewClass<VerticalTabStripRegionView>(region)) {
+    region = region->parent();
+  }
+  if (state && region) {
+    views::AsViewClass<VerticalTabStripRegionView>(region)
+        ->SetCompassSidebarUncollapsedWidth(state->GetUncollapsedWidth());
+  }
+}
+
+// Watches a standby window (WindowFeatures::standby()), hidden and empty,
+// which upstream doesn't know from any other window of its profile: a tab
+// put in it (an extension's, a link opened in the profile's last window) or
+// showing it wakes it as an ordinary window, with its own sidebar page, as
+// a new window would have opened. Ends once it's no longer the standby
+// window. Owns itself.
+class StandbyWatch : public TabStripModelObserver,
+                     public views::WidgetObserver,
+                     public WindowFeatures::Observer {
+ public:
+  static void Start(BrowserWindowInterface* browser) {
+    WindowFeatures* features = WindowFeatures::From(browser);
+    BrowserView* view = BrowserView::GetBrowserViewForBrowser(browser);
+    if (!features || !features->standby() || !view || !view->GetWidget()) {
+      return;
+    }
+    new StandbyWatch(browser, *features, *view->GetWidget());
+  }
+
+  StandbyWatch(const StandbyWatch&) = delete;
+  StandbyWatch& operator=(const StandbyWatch&) = delete;
+  ~StandbyWatch() override = default;
+
+  // TabStripModelObserver:
+  void OnTabStripModelChanged(
+      TabStripModel* tab_strip_model,
+      const TabStripModelChange& change,
+      const TabStripSelectionChange& selection) override {
+    if (change.type() == TabStripModelChange::kInserted) {
+      Wake();
+    }
+  }
+
+  // views::WidgetObserver:
+  void OnWidgetVisibilityChanged(views::Widget* widget, bool visible) override {
+    if (visible) {
+      Wake();
+    }
+  }
+  void OnWidgetDestroying(views::Widget* widget) override { delete this; }
+
+  // WindowFeatures::Observer: taken back by a switch
+  // (WindowFeatures::ReturnFromStandby()).
+  void OnSpaceSwitched() override {
+    if (!features_->standby()) {
+      delete this;
+    }
+  }
+
+ private:
+  StandbyWatch(BrowserWindowInterface* browser,
+               WindowFeatures& features,
+               views::Widget& widget)
+      : browser_(browser), features_(&features) {
+    // TabStripModelObserver stops observing as it goes.
+    browser->GetTabStripModel()->AddObserver(this);
+    widget_observation_.Observe(&widget);
+    features_observation_.Observe(&features);
+  }
+
+  // After the change that woke it: its new bridge observes the same strip.
+  void Wake() {
+    base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
+        FROM_HERE,
+        base::BindOnce(&StandbyWatch::WakeNow, browser_->GetWeakPtr()));
+    delete this;
+  }
+
+  static void WakeNow(base::WeakPtr<BrowserWindowInterface> browser) {
+    WindowFeatures* features =
+        browser ? WindowFeatures::From(browser.get()) : nullptr;
+    // A switch took it back meanwhile, or it's closing.
+    if (!features || !features->standby() ||
+        browser->capabilities()->IsAttemptingToCloseBrowser()) {
+      return;
+    }
+    features->WakeFromStandby();
+    if (BrowserView* view =
+            BrowserView::GetBrowserViewForBrowser(browser.get())) {
+      if (CompassSidebarView* sidebar = FindSidebar(view)) {
+        // Its page went with the swap.
+        sidebar->LoadPage();
+        sidebar->PreloadCommandBar();
+      }
+    }
+    browser->GetWindow()->Show();
+  }
+
+  raw_ptr<BrowserWindowInterface> browser_;
+  raw_ptr<WindowFeatures> features_;
+  base::ScopedObservation<views::Widget, views::WidgetObserver>
+      widget_observation_{this};
+  base::ScopedObservation<WindowFeatures, WindowFeatures::Observer>
+      features_observation_{this};
+};
+
 // The new profile's window, built hidden, gives its view to the shown native
 // window (docs/design/profiles-in-place.md). Its sidebar takes the old one's
 // page, which slides to the new space as the switch starts and takes the new
@@ -98,6 +230,7 @@ class ExchangeTransition : public content::WebContentsObserver,
   ~ExchangeTransition() override = default;
 
   void Start() {
+    TRACE_EVENT0("browser", "Compass.ExchangeTransition.Start");
     timeout_.Start(FROM_HERE, g_max_tree_wait,
                    base::BindOnce(&ExchangeTransition::Exchange,
                                   base::Unretained(this)));
@@ -109,6 +242,9 @@ class ExchangeTransition : public content::WebContentsObserver,
     if (!sidebar) {
       Exchange();
       return;
+    }
+    if (old_) {
+      MatchSidebarWidth(old_.get(), *sidebar);
     }
     takes_page_ = old_sidebar && old_sidebar->GetWebContents() &&
                   !sidebar->GetWebContents();
@@ -227,6 +363,7 @@ class ExchangeTransition : public content::WebContentsObserver,
     if (exchanged_) {
       return;
     }
+    TRACE_EVENT0("browser", "Compass.ExchangeTransition.Exchange");
     exchanged_ = true;
     timeout_.Stop();
     Observe(nullptr);
@@ -300,7 +437,28 @@ class ExchangeTransition : public content::WebContentsObserver,
   }
 
   void Finish() {
+    TRACE_EVENT0("browser", "Compass.ExchangeTransition.Finish");
+    // Tab-modal dialogs (JavaScript ones too) open in the leaving window
+    // closed with it; it may stay now, hidden (WindowFeatures::standby()),
+    // so they close as their tabs leave, which come back without them.
+    if (old_) {
+      TabStripModel* strip = old_->GetTabStripModel();
+      for (int i = 0; i < strip->count(); ++i) {
+        if (auto* dialogs = web_modal::WebContentsModalDialogManager::
+                FromWebContents(strip->GetWebContentsAt(i))) {
+          dialogs->CloseAllDialogs();
+        }
+      }
+    }
     std::move(leave_).Run();
+    // Kept for a switch back (WindowFeatures::LeaveForSwap()).
+    if (old_) {
+      StandbyWatch::Start(old_.get());
+    }
+    // And the other profiles' windows, ahead, if they have none.
+    if (window_) {
+      ScheduleStandbyPrebuild(window_.get());
+    }
     // What the window put off so as not to slow the switch down.
     BrowserView* view =
         window_ ? BrowserView::GetBrowserViewForBrowser(window_.get())
@@ -325,7 +483,75 @@ class ExchangeTransition : public content::WebContentsObserver,
   base::WeakPtrFactory<ExchangeTransition> weak_factory_{this};
 };
 
+// Whether a window is switching, swapping or pulling in a space with a swipe:
+// building a window then would stall it.
+bool AnyWindowSwitching() {
+  bool switching = false;
+  GlobalBrowserCollection::GetInstance()->ForEach(
+      [&](BrowserWindowInterface* browser) {
+        WindowFeatures* features = WindowFeatures::From(browser);
+        switching = features && !features->is_parking_window() &&
+                    !features->standby() &&
+                    (features->is_switching() || features->preview_space());
+        return !switching;
+      });
+  return switching;
+}
+
+void PostStandbyPrebuild(base::WeakPtr<BrowserWindowInterface> browser,
+                         base::TimeDelta delay);
+
+// Builds one missing standby window, then looks again for the next.
+void PrebuildStandby(base::WeakPtr<BrowserWindowInterface> browser) {
+  g_standby_prebuild_pending = false;
+  if (!browser || browser_shutdown::IsTryingToQuit() ||
+      browser->capabilities()->IsAttemptingToCloseBrowser()) {
+    return;
+  }
+  WindowFeatures* features = WindowFeatures::From(browser.get());
+  SpaceDirectory* directory = SpaceDirectory::GetIfExists();
+  if (!features || features->is_switching() || !directory) {
+    return;
+  }
+  if (AnyWindowSwitching()) {
+    PostStandbyPrebuild(browser, kStandbyPrebuildRetry);
+    return;
+  }
+  for (const SpaceDirectory::Entry& entry : directory->GetSpaces()) {
+    Profile* profile = entry.profile;
+    if (profile == browser->GetProfile() ||
+        SpaceService::Get(profile)->standby_window()) {
+      continue;
+    }
+    if (BrowserWindowInterface* standby =
+            BuildStandbyWindow(profile, browser.get())) {
+      StandbyWatch::Start(standby);
+      // The next one, if any, later.
+      PostStandbyPrebuild(browser, kStandbyPrebuildRetry);
+      return;
+    }
+  }
+}
+
+void PostStandbyPrebuild(base::WeakPtr<BrowserWindowInterface> browser,
+                         base::TimeDelta delay) {
+  if (g_standby_prebuild_pending) {
+    return;
+  }
+  g_standby_prebuild_pending = true;
+  base::SequencedTaskRunner::GetCurrentDefault()->PostDelayedTask(
+      FROM_HERE, base::BindOnce(&PrebuildStandby, std::move(browser)), delay);
+}
+
 }  // namespace
+
+void ScheduleStandbyPrebuild(BrowserWindowInterface* browser) {
+  PostStandbyPrebuild(browser->GetWeakPtr(), g_standby_prebuild_delay);
+}
+
+void SetStandbyPrebuildDelayForTesting(base::TimeDelta delay) {
+  g_standby_prebuild_delay = delay;
+}
 
 void SetMaxTreeWaitForTesting(base::TimeDelta wait) {
   g_max_tree_wait = wait;
@@ -336,6 +562,12 @@ void InstallSwapPresenter() {
     return;
   }
   g_installed = true;
+  // A standby window is hidden and empty: to extensions, not there.
+  extensions::BrowserExtensionWindowController::SetCompassHiddenWindowPredicate(
+      base::BindRepeating([](BrowserWindowInterface* browser) {
+        WindowFeatures* features = WindowFeatures::From(browser);
+        return features && features->standby();
+      }));
   SetSwapPresenter(base::BindRepeating([](BrowserWindowInterface* old,
                                           BrowserWindowInterface* window,
                                           base::OnceClosure leave) {

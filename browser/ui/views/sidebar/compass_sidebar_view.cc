@@ -28,6 +28,7 @@
 #include "ui/compositor/layer.h"
 #include "base/time/time.h"
 #include "base/timer/timer.h"
+#include "base/trace_event/trace_event.h"
 #include "cc/paint/paint_flags.h"
 #include "ui/color/color_id.h"
 #include "ui/color/color_provider.h"
@@ -95,8 +96,9 @@ views::FlexSpecification SidebarFlex() {
 
 }  // namespace
 
-SpaceShortcuts::SpaceShortcuts(BrowserWindowInterface* browser)
-    : browser_(browser) {
+SpaceShortcuts::SpaceShortcuts(BrowserWindowInterface* browser,
+                               base::RepeatingClosure before_switch)
+    : browser_(browser), before_switch_(std::move(before_switch)) {
   settings_observation_.Observe(&ShortcutSettings::Get());
 }
 
@@ -140,6 +142,9 @@ bool SpaceShortcuts::AcceleratorPressed(const ui::Accelerator& accelerator) {
   if (index >= spaces.size()) {
     // Nothing there; let the key go on.
     return false;
+  }
+  if (before_switch_) {
+    before_switch_.Run();
   }
   SwitchWindowToSpace(browser_, spaces[index].profile, *spaces[index].space);
   return true;
@@ -214,6 +219,9 @@ CompassSidebarView::CompassSidebarView(BrowserWindowInterface* browser)
     return;
   }
   LoadPage();
+  // The other profiles' windows, built ahead once this one has settled, so
+  // the first switch to one of their spaces builds nothing.
+  ScheduleStandbyPrebuild(browser);
   // On the first run, the import from Arc; once the window is built (its
   // WindowFeatures too).
   base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
@@ -250,6 +258,7 @@ void CompassSidebarView::LoadPage() {
 }
 
 void CompassSidebarView::TakePageFrom(CompassSidebarView& other) {
+  TRACE_EVENT0("browser", "Compass.TakePageFrom");
   if (std::unique_ptr<content::WebContents> contents = other.Detach()) {
     Detach();
     Attach(std::move(contents));

@@ -13,6 +13,7 @@ import {i18n, i18nF, i18nPlural} from './i18n.js';
 import './node.js';
 import './now_playing.js';
 import './update_notice.js';
+import './whats_new_notice.js';
 import type {CompassSidebarPreviewElement} from './preview.js';
 import './preview.js';
 import type {SpaceSymbol} from './space_icons.js';
@@ -90,6 +91,20 @@ const SWITCH_TIMEOUT_MS = 2000;
 // mid-swipe, unable to scroll. Long enough for fingers resting mid-swipe.
 const SWIPE_IDLE_MS = 3000;
 
+// Shows |fn| as a slice named |name| in a trace (blink.user_timing), for
+// measuring space switches (compass-ops: "Sidebar space switch"). Cleared at
+// once: the page lives as long as its window, and the timeline keeps every
+// entry until cleared.
+function timed<T>(name: string, fn: () => T): T {
+  const start = performance.now();
+  try {
+    return fn();
+  } finally {
+    performance.measure(name, {start});
+    performance.clearMeasures(name);
+  }
+}
+
 // A two-finger swipe across the sidebar.
 interface Swipe {
   // How far the fingers moved the entries, in pixels; negative pulls in the
@@ -150,6 +165,11 @@ interface FlipFirst {
 // unseen are archived; the archive button in Today's header lists them
 // ("Today auto-archive").
 export class CompassSidebarAppElement extends CrLitElement {
+  // Lit's render and commit, which a new tree costs.
+  override performUpdate() {
+    timed('compass.render', () => super.performUpdate());
+  }
+
   static get is() {
     return 'compass-sidebar-app';
   }
@@ -175,6 +195,7 @@ export class CompassSidebarAppElement extends CrLitElement {
       activeSpaceId_: {type: String},
       nowPlaying_: {type: Array},
       updateReady_: {type: Boolean},
+      whatsNewLead_: {type: String},
       previews_: {type: Array},
       tidyAvailable_: {type: Boolean},
       tidyBusy_: {type: Boolean},
@@ -206,6 +227,8 @@ export class CompassSidebarAppElement extends CrLitElement {
   // The "update ready" card above them (docs/design/sidebar.md, "Update
   // ready").
   protected accessor updateReady_: boolean = false;
+  // The "Compass updated" card's line, or null when it doesn't show.
+  protected accessor whatsNewLead_: string|null = null;
   // Tidy Today (docs/design/ai-sidebar.md): offered in Today's header, and
   // waiting for Claude.
   protected accessor tidyAvailable_: boolean = false;
@@ -273,6 +296,10 @@ export class CompassSidebarAppElement extends CrLitElement {
   private slideGhost_: HTMLElement|null = null;
   // A swipe that stopped short, going back.
   private settleAnimations_: Animation[] = [];
+  // Other profiles' favorite icons, loaded ahead by URL, so a switch to one
+  // of their spaces shows its tiles with their icons at once
+  // (preloadFavoriteIcons_()).
+  private favoriteIcons_: Map<string, HTMLImageElement> = new Map();
 
   override connectedCallback() {
     super.connectedCallback();
@@ -341,6 +368,8 @@ export class CompassSidebarAppElement extends CrLitElement {
           (items: NowPlaying[]) => this.nowPlaying_ = items),
       router.setUpdateReady.addListener(
           (ready: boolean) => this.updateReady_ = ready),
+      router.setWhatsNew.addListener(
+          (lead: string|null) => this.whatsNewLead_ = lead),
       router.swipe.addListener(this.onSwipe_.bind(this)),
       router.startRename.addListener((id: string) => {
         this.getRow_(id)?.closest('compass-sidebar-node')?.startRename(id);
@@ -1258,6 +1287,7 @@ export class CompassSidebarAppElement extends CrLitElement {
             this.spaceTrees_.delete(space.id);
           }
           this.updatePreviews_();
+          this.preloadFavoriteIcons_();
         });
       }
     }, REFRESH_DELAY_MS);
@@ -1279,6 +1309,12 @@ export class CompassSidebarAppElement extends CrLitElement {
   // lives in a shadow root of its own, with the app's styles, so the app's
   // queries (and tests') don't find its rows. Returns its host and the copy.
   private makeGhost_(source: HTMLElement, container: HTMLElement):
+      {host: HTMLElement, copy: HTMLElement} {
+    return timed(
+        'compass.makeGhost', () => this.makeGhostUntimed_(source, container));
+  }
+
+  private makeGhostUntimed_(source: HTMLElement, container: HTMLElement):
       {host: HTMLElement, copy: HTMLElement} {
     const host = document.createElement('div');
     host.inert = true;
@@ -1557,6 +1593,10 @@ export class CompassSidebarAppElement extends CrLitElement {
   }
 
   private applySwipe_() {
+    timed('compass.applySwipe', () => this.applySwipeUntimed_());
+  }
+
+  private applySwipeUntimed_() {
     const swipe = this.swipe_;
     if (!swipe) {
       return;
@@ -1647,6 +1687,14 @@ export class CompassSidebarAppElement extends CrLitElement {
   // then asks the browser. The live pane takes the preview's place once the
   // new tree is there (playSlide_()).
   private slideTo_(
+      target: Space, direction: number, preview: HTMLElement|null,
+      shift: number) {
+    timed(
+        'compass.slideTo',
+        () => this.slideToUntimed_(target, direction, preview, shift));
+  }
+
+  private slideToUntimed_(
       target: Space, direction: number, preview: HTMLElement|null,
       shift: number) {
     this.rememberScroll_();
@@ -1758,6 +1806,8 @@ export class CompassSidebarAppElement extends CrLitElement {
     this.spaces_ = spaces;
     this.activeSpaceId_ = activeId;
     this.refreshPreviews_();
+    // The window's profile may have changed: which profiles are other ones.
+    this.preloadFavoriteIcons_();
   }
 
   // The window switched spaces. Unless a swipe slid the new space in
@@ -2182,6 +2232,10 @@ export class CompassSidebarAppElement extends CrLitElement {
   }
 
   private onSetTree_(tree: Tree) {
+    timed('compass.onSetTree', () => this.onSetTreeUntimed_(tree));
+  }
+
+  private onSetTreeUntimed_(tree: Tree) {
     if (this.slide_ && !this.slide_.hasTree) {
       // The entries replacing the old space's go where that space's were
       // left, or to the top: they kept the old space's scroll position, and
@@ -2225,17 +2279,53 @@ export class CompassSidebarAppElement extends CrLitElement {
     this.browserProxy_.handler.treeShown();
   }
 
+  // Another profile's favorites (a switch to its space) take the old ones'
+  // place at once, their icons loaded ahead (preloadFavoriteIcons_()), and
+  // the space under them glides to its new place rather than jumping. They
+  // faded in from nothing, with blank icons until those loaded: the row went
+  // empty on every switch across profiles; crossfading two rows of tiles
+  // that stretch to fill them looked like tiles resizing.
   private glideFavorites_(oldStageTop: number) {
-    const options = {duration: SLIDE_MS, easing: EASE_OUT};
     const stage = this.getStage_();
     const shift = oldStageTop - stage.getBoundingClientRect().top;
     if (Math.abs(shift) >= 0.5) {
       stage.animate(
           [{transform: `translateY(${shift}px)`}, {transform: 'none'}],
-          options);
+          {duration: SLIDE_MS, easing: EASE_OUT});
     }
-    this.shadowRoot.querySelector<HTMLElement>('#favorites')
-        ?.animate([{opacity: 0}, {opacity: 1}], options);
+  }
+
+  // Loads the icons of other profiles' favorites, as the tiles will ask for
+  // them once the window shows one of their spaces, and keeps them, so they
+  // come from the page's memory cache, decoded. Only those of the spaces'
+  // trees fetched last.
+  private preloadFavoriteIcons_() {
+    const ownProfile = this.getProfileId_();
+    const wanted = new Set<string>();
+    for (const space of this.spaces_) {
+      const tree = this.spaceTrees_.get(space.id);
+      if (!tree || space.profileId === ownProfile) {
+        continue;
+      }
+      for (const node of tree.favorites.children) {
+        if (node.url) {
+          wanted.add(getFaviconUrl(node.url, 32, space.profileId));
+        }
+      }
+    }
+    for (const url of this.favoriteIcons_.keys()) {
+      if (!wanted.has(url)) {
+        this.favoriteIcons_.delete(url);
+      }
+    }
+    for (const url of wanted) {
+      if (!this.favoriteIcons_.has(url)) {
+        const icon = new Image();
+        icon.src = url;
+        icon.decode().catch(() => {});
+        this.favoriteIcons_.set(url, icon);
+      }
+    }
   }
 
   private onNodeAdded_(parentId: string, index: number, node: Node) {
