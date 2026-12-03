@@ -29,6 +29,7 @@
 <translation id="1128591060186966949">编辑搜索引擎设置</translation>
 <translation id="1130188644637295274">以分屏模式打开</translation>
 <translation id="1152199683095888390">补充一个事实，比如“我住在米兰”</translation>
+<translation id="1162744120196946899">{COUNT, plural, =1 {清除 1 条“不再询问”记录} other {清除 # 条“不再询问”记录}}</translation>
 <translation id="1172865061788101899">Compass 使用 Firefox 的开放翻译模型在本机翻译网页。每种语言只需下载一次，约 45 MB。下载服务器会收到你的 IP 地址和所选语言，网页内容始终保留在本机。</translation>
 <translation id="1173134891414581160">已导入<ph name="PROFILES"/>文件。</translation>
 <translation id="1173894706177603556">重命名</translation>
@@ -39,6 +40,7 @@
 <translation id="1179882107795523482">这些空间之前已经被导入过了，因此它们保持原有的状态未被修改。</translation>
 <translation id="1181037720776840403">移除</translation>
 <translation id="1181868765053426526">{COUNT, plural, =1 {1 个个人资料} other {# 个个人资料}}</translation>
+<translation id="1191145393997856636">之前的版本</translation>
 <translation id="1193972071438901729">移除复制链接中的跟踪参数</translation>
 <translation id="1196284192395670363">任何拥有该链接的人都可以加入，直到链接过期或你取消授权为止。</translation>
 <translation id="1196959502276349371">版本 <ph name="VERSION"/></translation>
@@ -54,6 +56,7 @@
 <translation id="1241131978124823237">使用这个工具，它就可以在页面内容未显示时（或相应标签页尚未加载时），代表你向<ph name="SITE"/>发送请求。</translation>
 <translation id="124580507225612819">正在加载中…出现了一些问题</translation>
 <translation id="1256073422845836036">正在下载<ph name="LANGUAGE"/>翻译包：<ph name="RECEIVED"/>/<ph name="TOTAL"/> MB</translation>
+<translation id="1259544288255557806">读取扩展文件 <ph name="PATH"/></translation>
 <translation id="1272079795634619415">停止</translation>
 <translation id="1274997165432133392">Cookie 和其他网站数据</translation>
 <translation id="1276831428531350346">已更新<ph name="TIME"/></translation>
@@ -211,10 +214,12 @@
 <translation id="191886777375280620">截取屏幕截图</translation>
 <translation id="1919008675977575793">服务器</translation>
 <translation id="1919345977826869612">广告</translation>
+<translation id="1923898464733771976">查看扩展的运行位置</translation>
 <translation id="1927361490026254413">此处不支持使用 Apple Intelligence。</translation>
 <translation id="1928297850128283991">更新已暂停</translation>
 <translation id="1928696683969751773">更新</translation>
 <translation id="1936157145127842922">在文件夹中显示</translation>
+<translation id="1937346899183593005">读取设置</translation>
 <translation id="1939059826036755332">自动画中画</translation>
 <translation id="1942183557236822385">页面加载完成后会自动运行一次。</translation>
 <translation id="1943769075018686891">读取<ph name="HOSTS"/>中的页面内容以显示该标签页的预览效果</translation>
@@ -284,6 +289,8 @@
 <translation id="2234784981527240207">每个空间中的固定标签页、今日标签页以及收藏夹，都会以书签文件的形式保存下来，其他浏览器也可以导入这些文件。</translation>
 <translation id="223530923557420737">使用 Cloudflare 登录</translation>
 <translation id="2245007488813216650">正在翻译…</translation>
+<translation id="224931607895663886">停用扩展 <ph name="EXTENSION"/></translation>
+<translation id="2249734006322577433">移除扩展 <ph name="EXTENSION"/></translation>
 <translation id="2277348798695860037">已登录 ChatGPT</translation>
 <translation id="2283340219607151381">保存并填写地址信息</translation>
 <translation id="2283599456633275070">旅行</translation>
@@ -292,6 +299,7 @@
 <translation id="2291643155573394834">下一个标签页</translation>
 <translation id="2295788919150706251">已撤销</translation>
 <translation id="2299825101240957277">{COUNT, plural, =1 {无法导入 1 个个人资料。请确认 Arc 已关闭，再试一次。} other {无法导入 # 个个人资料。请确认 Arc 已关闭，再试一次。}}</translation>
+<translation id="2306087621238753700">重新加载扩展 <ph name="EXTENSION"/></translation>
 <translation id="2306432108706967023">AI 添加 JavaScript、保存插件或更改 Cookie 前都会征求你的同意。网页可能尝试向 AI 发出指令。尽管 AI 会被要求忽略这些指令，仍请仅在可信网页上开启这些权限，并留意任务的执行过程。</translation>
 <translation id="2319862493440755760">首先在设置中输入服务器的 URL。</translation>
 <translation id="2325644576656946775">需要导入什么内容</translation>
@@ -487,6 +495,7 @@
 <translation id="3265379944599537644">新的通知</translation>
 <translation id="3265952351790188445">在此回复之后发送</translation>
 <translation id="3270158248163421982">阅读该页面</translation>
+<translation id="3284089947686933914">当前版本</translation>
 <translation id="3286968477150636225">永远有效</translation>
 <translation id="330005531863250919">Compass 现在可以使用你的 ChatGPT 账户了。你可以关闭这个标签页了。</translation>
 <translation id="3308012418169790893">基础 URL</translation>
@@ -563,6 +572,7 @@
 <translation id="3686225439406983871">可选。</translation>
 <translation id="3691089693793767375">{COUNT, plural, =1 {1 个标签页，放入“今天”} other {# 个标签页，放入“今天”}}</translation>
 <translation id="3693482992786874836">该卡号无效。</translation>
+<translation id="3712966523643024813">新功能</translation>
 <translation id="3729098248702596793">始终允许“<ph name="APP_NAME"/>”控制此个人资料中的 Compass</translation>
 <translation id="3736346258142020543">如果不拥有谷歌账户，就无法在线查看这些信息是否出现在数据泄露事件中。</translation>
 <translation id="3744111561329211289">后台同步</translation>
@@ -600,6 +610,7 @@
 <translation id="3895389602475075402">阅读页面上的文字内容</translation>
 <translation id="3897110455190554242">你与他人共享的内容，他人能看到什么，除非你公司的登录系统会显示你的姓名。</translation>
 <translation id="3905637528818647466">请输入该列表的完整地址，地址应以 https:// 开头</translation>
+<translation id="392022937632389725">Compass 已更新</translation>
 <translation id="3921510379912723893">使用下载功能</translation>
 <translation id="3922692779250540580">该网站的开发模式</translation>
 <translation id="3926623749894509368">无法读取该设备的同步密钥。请先取消同步，然后再重新进行同步操作。</translation>
@@ -614,6 +625,7 @@
 <translation id="3957175045527710923">添加共享的 Boost</translation>
 <translation id="3959969108528118741">所有者</translation>
 <translation id="3963721102035795474">阅读器模式</translation>
+<translation id="39737243743501536">更改设置 <ph name="SETTING"/></translation>
 <translation id="3975060586023982648">请求内容：<ph name="SECRETS"/></translation>
 <translation id="3977921325079596652">导入 Boost</translation>
 <translation id="3982251972836761625">下一处匹配（⏎）</translation>
@@ -631,6 +643,7 @@
 <translation id="4040846529361396194">你在其他设备上使用的标签页</translation>
 <translation id="4044929084474216639">目前 ChatGPT 的登录功能不可用，请稍后再试。</translation>
 <translation id="4046084456592330949">登录请求被拒绝。</translation>
+<translation id="4055857254735889422">启用扩展 <ph name="EXTENSION"/></translation>
 <translation id="4062996612351474197">{COUNT, plural, =1 {1 个弱密码} other {# 个弱密码}}</translation>
 <translation id="4064252728734893499">该人工智能仅能在你指定的某个文件夹中列出、读取和写入文件，而无法访问其他文件夹。</translation>
 <translation id="4081229677441005803">查看</translation>
@@ -695,12 +708,14 @@
 <translation id="4403562382301916395">AI 会在这个标签页中读取数据并执行相应操作</translation>
 <translation id="44137400475654851">将这个网站指向该空间…</translation>
 <translation id="4419355662096054732">Cloudflare 没有允许 Compass 访问相关资源。请再试一次。</translation>
+<translation id="4419372260267062245">Widevine 在此网站播放失败，因此网站会将 Compass 识别为支持 FairPlay 的 Safari</translation>
 <translation id="4422785136492190364">收藏夹 · <ph name="URL"/></translation>
 <translation id="4423850556153091468">删除<ph name="BOOST"/></translation>
 <translation id="4425340543530272269">登录尝试次数过多。请几分钟后再试。</translation>
 <translation id="443008484043213881">工具</translation>
 <translation id="4434045419905280838">弹出窗口和重定向链接</translation>
 <translation id="4436201444922652535">链接</translation>
+<translation id="4437110788169177977">本次更新</translation>
 <translation id="4437777949216859852">为 Compass 的各项操作设置键盘快捷键。</translation>
 <translation id="4437879751057074691">提供保存密码和通行密钥的功能</translation>
 <translation id="4439431255788160657">这些功能需要使用上述的 API 密钥或网关，或者 Apple Intelligence 才能实现。Claude 的代码模式目前还无法支持这些功能。</translation>
@@ -759,6 +774,7 @@
 <translation id="4740701082066782182">我还有另一台设备</translation>
 <translation id="4741296449205955910">使用电池时</translation>
 <translation id="474217410105706308">静音标签页</translation>
+<translation id="4754036480145023884">Netflix 和 Prime Video 等网站会使用 Windows 内置的 PlayReady 播放受保护视频，并将 Compass 识别为 Edge。你可以在网站信息中为各网站单独开启或关闭此功能。</translation>
 <translation id="4759238208242260848">下载</translation>
 <translation id="4760758944626280437">保存在此个人资料中。</translation>
 <translation id="47632024659195113">分享“<ph name="NAME"/>”</translation>
@@ -847,8 +863,10 @@
 <translation id="5136817939504016109">主色</translation>
 <translation id="5138778502390120702">你没有允许 Compass 使用 ChatGPT。</translation>
 <translation id="5140483179851619254">改用 API 令牌</translation>
+<translation id="5145727558623323581">正在加载版本说明…</translation>
 <translation id="5154917547274118687">记忆</translation>
 <translation id="5157232177709630894">在<ph name="POINT"/>处进行填充操作</translation>
+<translation id="5157901443819463728">读取扩展的控制台</translation>
 <translation id="5158379787760635260">播客</translation>
 <translation id="5160070380527172756">在“今日”页面的标题栏及命令栏中，系统会提示用户根据标签页的标题和所属网站，将这些散乱的标签页整理到相应的命名文件夹中。整个过程中没有任何标签页会被关闭，而“撤销”操作也能将所有标签页恢复到原来的状态。</translation>
 <translation id="5168405288243844861">服务器给出了回复，但并没有提供模型列表。请检查终端地址 URL。</translation>
@@ -872,6 +890,7 @@
 <translation id="5255334428292855842">你保存的密码</translation>
 <translation id="526081135417232724">开始登录…</translation>
 <translation id="527605719918376753">静音标签页</translation>
+<translation id="5278100642662302145">此网站的受保护视频现已改用 WebKit 播放</translation>
 <translation id="5297206824372323988">Claude Code 并未位于 Compass 的人工智能设置中规定的路径上。</translation>
 <translation id="5300589172476337783">显示</translation>
 <translation id="5313215542612761905">由人工智能制作</translation>
@@ -887,6 +906,7 @@
 <translation id="5343789601014392900">要删除 AI 在所有设备上保存的关于你的记忆吗？</translation>
 <translation id="5354304169792802839">扩展及其设置</translation>
 <translation id="5362131260535812663">已退出 Compass。OpenAI 尚未确认是否已取消登录权限：你可以在 ChatGPT 的设置中断开与 Compass 的连接。</translation>
+<translation id="536402116569682202"><ph name="APP_NAME"/> 请求在完全控制模式下执行此操作。</translation>
 <translation id="5364612966696267668">表情符号分类</translation>
 <translation id="5374282583857068939">来自 Yab 的 Chromium 标签页中的历史记录和登录记录</translation>
 <translation id="5374913240627931312"><ph name="VERSION"/>版本已可进行安装。</translation>
@@ -953,6 +973,7 @@
 <translation id="5721659181579575326">生成邀请链接</translation>
 <translation id="5736283693588084847">从收藏夹中移除</translation>
 <translation id="5739458112391494395">很大</translation>
+<translation id="5742286030884120121">网站会将 Compass 识别为支持 PlayReady 的 Edge。重新加载后生效</translation>
 <translation id="574392208103952083">中</translation>
 <translation id="5744807623624245204">你所使用的 Compass 同步服务器的地址，或者你信任的服务器地址。链中的每一台设备都会使用相同的地址。</translation>
 <translation id="5746851655311709027"><ph name="LABEL"/>（可选）</translation>
@@ -960,6 +981,7 @@
 <translation id="5758439415490014533">尚未进行网站搜索。你搜索过的网站会在这里显示。</translation>
 <translation id="5763493261071747955">这张截图已删除。</translation>
 <translation id="5763953127557830538">动物与自然</translation>
+<translation id="5764568225109335403">版本说明以英文提供。</translation>
 <translation id="5768145240728819246">使用开发者工具</translation>
 <translation id="57707952022152662">重置同步设置？</translation>
 <translation id="577327212967415802">虽然已经复制了，但新的个人资料却无法打开。</translation>
@@ -1024,6 +1046,7 @@
 <translation id="6040143037577758943">关闭</translation>
 <translation id="6042308850641462728">更多</translation>
 <translation id="6059925163896151826">USB 设备</translation>
+<translation id="6061202470694320643">Widevine 在此网站播放失败，因此网站会将 Compass 识别为支持 PlayReady 的 Edge</translation>
 <translation id="6062405040252994646">工具</translation>
 <translation id="6081294991670879112">{COUNT, plural, =1 {1 个已关联账户} other {# 个已关联账户}}</translation>
 <translation id="6085548537892887677">登录失败</translation>
@@ -1094,6 +1117,7 @@
 <translation id="6406506848690869874">同步</translation>
 <translation id="6412931879992742813">新的无痕浏览窗口</translation>
 <translation id="6417870346859949682">请先添加你的<ph name="PROVIDER"/> API 密钥。</translation>
+<translation id="6419575390350987133">此网站的受保护视频现已改用 PlayReady 播放</translation>
 <translation id="6435242903051271031">无法连接 ChatGPT，请检查网络连接。</translation>
 <translation id="6436894750169720831">即使你没有在该站点登录，它也能够访问<ph name="HOSTS"/>。</translation>
 <translation id="6438234780621650381">重置设置</translation>
@@ -1149,6 +1173,7 @@
 <translation id="6652997949195960890">保存 Boost</translation>
 <translation id="6654760502624435469">该 Boost 已被删除。</translation>
 <translation id="6655314035549304584">一个共享空间：你已被移除，但你的副本仍保留在此处。</translation>
+<translation id="6656995212632232113">列出扩展</translation>
 <translation id="6661180893660005058">另一台设备取消了操作。</translation>
 <translation id="6679998627602062653">那个房间消失了。</translation>
 <translation id="6684062237876733901">能源</translation>
@@ -1161,6 +1186,7 @@
 <translation id="6702181945704448114">编辑源代码</translation>
 <translation id="6704488936814199105">{COUNT, plural, =1 {1 个已泄露} other {# 个已泄露}}</translation>
 <translation id="6710213216561001401">上一个</translation>
+<translation id="671384818186766759">除下列权限外，AI 还可以更改设置，启用、停用、安装或移除扩展，以及读取、修改、运行和调试扩展代码。执行无法撤销的操作前会询问你。网页或扩展可能会诱导 AI 误操作，请仅在需要时开启。</translation>
 <translation id="6717945308790550186">数据已被删除</translation>
 <translation id="6724024423419410528">颜色设置</translation>
 <translation id="6736243959894955139">地址</translation>
@@ -1194,12 +1220,15 @@
 <translation id="6846742603378508456">将鼠标指针放在<ph name="POINT"/>上</translation>
 <translation id="6851457456196773884">未添加。</translation>
 <translation id="6853250344468412131">授权方式：持票人授权（网关方式）</translation>
+<translation id="6853709724559807714">自上个版本以来的其他更新</translation>
 <translation id="6856135844421956020">点按快捷键，然后按下要使用的组合键。按 Esc 取消，按 Delete 移除快捷键。</translation>
 <translation id="6865059195526588487">在网站信息中显示扩展和下载内容</translation>
 <translation id="6865313869410766144">自动填写表单数据</translation>
 <translation id="6868206169573555318">重新推出以进行更新</translation>
+<translation id="6870504851588943048">无法加载版本说明。请检查网络连接后重试。</translation>
 <translation id="6871388638506828478">个人资料名称：<ph name="PROFILE_NAME"/></translation>
 <translation id="6872211735032933248">该服务器不接受邀请。</translation>
+<translation id="6873087965187634144">使用 PlayReady 播放受保护视频</translation>
 <translation id="6873245127876752897">管理 Compass 自动填充的密码、银行卡和地址。</translation>
 <translation id="6883969978280973565">这个过程花费的时间太长了。如果情况没有改善，请重新启动 Compass。</translation>
 <translation id="6887268485115445315">已暂停：发送以继续处理</translation>
@@ -1255,6 +1284,7 @@
 <translation id="7142100139613878906">你已被移除。请申请新的邀请函。</translation>
 <translation id="7144878232160441200">重试</translation>
 <translation id="7149893636342594995">过去 24 小时</translation>
+<translation id="7152727070612532704">列出扩展文件</translation>
 <translation id="7154045392515326550">另一台设备已完成配对。请检查验证码并申请新的验证码。</translation>
 <translation id="7162984768817228027">将这个链接发送给你的朋友。该链接在 7 天内仅可使用一次。在 Compass 中，他们需要选择“同步”选项，之后我就会收到邀请函。</translation>
 <translation id="7168109975831002660">最小字号</translation>
@@ -1284,6 +1314,7 @@
 <translation id="7307148095043330730">翻译网页时，Compass 会按需从服务器下载语言包（每种约 45 MB）。翻译在本机完成。</translation>
 <translation id="7307767869992803255">API 密钥</translation>
 <translation id="7309481128507285774">保存插件</translation>
+<translation id="7314090912985736257">在扩展中运行 JavaScript</translation>
 <translation id="7320917487132677777">设置 Compass 的启动方式、搜索引擎、下载位置和网页外观。</translation>
 <translation id="7331966555445854172">显示或隐藏侧栏</translation>
 <translation id="7332343666208559299">管理共享…</translation>
@@ -1304,6 +1335,7 @@
 <translation id="7385536216722631628">原本共享的画板不再处于共享状态。你的那份副本仍保存在这里。</translation>
 <translation id="738840791756723657">AI</translation>
 <translation id="7393376631934755721">允许 MCP 客户端使用该功能</translation>
+<translation id="7408867089316790972">安装扩展 <ph name="EXTENSION"/></translation>
 <translation id="7419565702166471774">始终使用安全的连接方式</translation>
 <translation id="7425628554107002768">正在等待新版本的到来以便进行回复…</translation>
 <translation id="7428599227295070770">这个网址无法使用：它必须是 HTTPS 格式的（对于这款设备来说，只能使用 HTTP 协议），且不能包含查询参数。</translation>
@@ -1341,6 +1373,7 @@
 <translation id="7536815228183532290">已使用<ph name="EMAIL"/>账号登录</translation>
 <translation id="7545784002486079427">忘记一段回忆</translation>
 <translation id="7548295153675666409">要求网站不要跟踪你的行为</translation>
+<translation id="7551887455303282491">{COUNT, plural, =1 {项新功能} other {项新功能}}</translation>
 <translation id="7554791636758816595">新建标签页</translation>
 <translation id="7561196759112975576">始终</translation>
 <translation id="7563346045159503571">已更新插件<ph name="PLUGIN"/></translation>
@@ -1383,6 +1416,7 @@
 <translation id="771481336578429817">它通过页面自身的脚本进行运行，因此能够查看并修改这些脚本所执行的所有操作。</translation>
 <translation id="7717845620320228976">检查是否有更新可用</translation>
 <translation id="7719367874908701697">网页缩放</translation>
+<translation id="7726604568245462338">已更改设置 <ph name="SETTING"/></translation>
 <translation id="7726868193114633669">你已经达到了 ChatGPT 套餐的使用限制（或你为 Compass 设定的限制）。请参阅<ph name="URL"/>文档，或改用 API 密钥进行操作。</translation>
 <translation id="7727767323564772013">切换到<ph name="PROFILE"/>的空间中</translation>
 <translation id="7738229778050710943">AI 权限</translation>
@@ -1417,6 +1451,7 @@
 <translation id="784934925303690534">时间范围</translation>
 <translation id="7851768487828137624">Canary 版</translation>
 <translation id="7854828454628913325">开始：准备数据以进行同步…</translation>
+<translation id="7857032427665811647">写入扩展文件 <ph name="PATH"/></translation>
 <translation id="7860662379979510270">在页面加载完成之前显示。</translation>
 <translation id="786230567054323225">{COUNT, plural, =1 {还可使用 1 次} other {还可使用 # 次}}</translation>
 <translation id="7887334752153342268">创建副本</translation>
@@ -1445,6 +1480,7 @@
 <translation id="7990196946418362116">另一个浏览器快捷方式</translation>
 <translation id="7998918019931843664">重新打开已关闭的标签页</translation>
 <translation id="799923393800005025">可以查看</translation>
+<translation id="8003788771789520329">完全控制模式</translation>
 <translation id="8004582292198964060">浏览器</translation>
 <translation id="8006773947694595726">还没有其他人。</translation>
 <translation id="8008962279553443490">在那些你只保存了一个密码的网站上。</translation>
@@ -1465,6 +1501,7 @@
 <translation id="8100066750428135993">加入“<ph name="NAME"/>”</translation>
 <translation id="810278524783785480">在互联网上搜索“<ph name="QUERY"/>”</translation>
 <translation id="8103186246529958600">ChatGPT 拒绝了登录请求（<ph name="ERROR"/>）。</translation>
+<translation id="8105368624971345109">关闭</translation>
 <translation id="8106024110623051095">与 AI 进行聊天</translation>
 <translation id="8111142250381622108">内置的</translation>
 <translation id="8114748585010498570">并没有这样的插件。</translation>
@@ -1490,6 +1527,7 @@
 <translation id="8202211518884578496">推荐名称</translation>
 <translation id="8207986400090336327">开始同步中…</translation>
 <translation id="8210170396681840271">切换到其他应用，或当前窗口被遮挡、最小化时，正在播放的视频或进行的视频通话会进入画中画。</translation>
+<translation id="8212388460228771668">读取扩展的网络请求</translation>
 <translation id="8213146275062996953">Apple 智能功能在系统设置中被关闭了。</translation>
 <translation id="8223295325435703569">服务器已经设置好了，但目前还没有响应。请几分钟后再试一次。</translation>
 <translation id="8232343889385851481">使用恢复码进行登录</translation>
@@ -1504,6 +1542,7 @@
 <translation id="8268597460038610895">正在检查更新…</translation>
 <translation id="8275038454117074363">导入</translation>
 <translation id="8275374125384859332">释放长时间未使用的标签页所占的内存。</translation>
+<translation id="8281614478206966466">Compass 新功能</translation>
 <translation id="8290530410213615062">无法截取此页面。</translation>
 <translation id="8298695361254434964">新建空间</translation>
 <translation id="830247782007612376">邀请他人使用这个画板。所有更改都会实时显示给所有人看到。该画板会进行端到端加密，因此你的同步服务器无法读取其中的内容。</translation>
@@ -1516,6 +1555,7 @@
 <translation id="8341676022749656704">你使用的服务器并不属于你登录时所使用的 Cloudflare 账户。请使用该服务器实际被配置所属的账户进行登录。</translation>
 <translation id="8350528915702776841">音频和视频的英文字幕。</translation>
 <translation id="8351360009969548307">动态文件夹会被固定起来。</translation>
+<translation id="8351794942980758798">{COUNT, plural, =1 {个版本} other {个版本}}</translation>
 <translation id="8355868920847152686">Compass 会自动检查更新。</translation>
 <translation id="8361063900365781893">根据 Gemini API 的条款规定，聊天记录以及侧栏中发出的请求都会被发送到谷歌，而不是 Anthropic。</translation>
 <translation id="8361561710528318587">置于底层</translation>
@@ -1523,6 +1563,7 @@
 <translation id="8363277452449582220">海洋</translation>
 <translation id="8364128140894476573">请使用以 “https://” 开头的网址进行访问（仅针对当前计算机，可以使用 “http://” 进行访问），且访问时不需要添加查询参数。</translation>
 <translation id="8378700355051703741">让人工智能完全掌控整个浏览器界面吧</translation>
+<translation id="8379402577559514411">更新日志中列出了所有版本及其详细变更。</translation>
 <translation id="8381271682459941874"><ph name="NAME"/> · 被邀请</translation>
 <translation id="8385500265431723580">颗粒感</translation>
 <translation id="8390458944898117985">进行设置并开始同步操作</translation>
@@ -1544,6 +1585,7 @@
 <translation id="8460932807646981183">管理搜索引擎及网站搜索功能</translation>
 <translation id="8473813720773506490">如果服务器需要密钥的话，该密钥只会存储在这台设备上，并且会以加密形式保存；它永远不会被同步到其他地方，页面也无法访问到这个密钥。</translation>
 <translation id="8477905688899519689">世界</translation>
+<translation id="8480278969520874264">使用 PlayReady 播放受保护视频</translation>
 <translation id="8482923895804769934">你服务器上的用户们</translation>
 <translation id="8485495885322879324">该人工智能已经使用这些工具太久了；需要再次请求才能继续使用。</translation>
 <translation id="848600252204583786">构建该网站所使用的工具</translation>
@@ -1614,6 +1656,7 @@
 <translation id="8903921497873541725">放大</translation>
 <translation id="8909135823018751308">共享…</translation>
 <translation id="8925161336885365847">可以咨询你当前所在的页面相关内容，或者任何其他问题。</translation>
+<translation id="8926389886865778422">不再询问</translation>
 <translation id="8946542003033106993">当你将鼠标悬停在 <ph name="HOSTS"/> 的各标签页上时，系统会显示这些页面中的最新内容。该功能在页面之外独立运行，且无法将读取到的信息发送到其他地方。</translation>
 <translation id="8957762313041272117">实时字幕</translation>
 <translation id="8960368101973517544">从档案中删除</translation>
@@ -1653,6 +1696,7 @@
 <translation id="9038940927403120310">进入或退出全屏</translation>
 <translation id="9042392629331729113">它们会在一分钟内停止在你的服务器上同步数据，其数据仍会保存在用户的设备上。你可以再次邀请他们进行同步。</translation>
 <translation id="9048450944153000477">已关闭</translation>
+<translation id="9049053975478547443">完整更新日志</translation>
 <translation id="9052940263575499111">开启后，可使用 <ph name="BEGIN_CODE"/>claude setup-token<ph name="END_CODE"/> 生成的令牌（sk-ant-oat…）访问你的 Claude 订阅。Compass 会以 Claude Code 的身份发送令牌。Anthropic 未向其他应用提供这类令牌，令牌可能随时失效，这种用法也可能违反订阅条款。关闭后将不接受这类令牌。</translation>
 <translation id="9056518516891761955">是一位运行 Compass 同步服务器的朋友发给我的。你在他们的服务器上可以建立自己的同步链；他们无法读取你的数据。</translation>
 <translation id="9065203028668620118">编辑</translation>
