@@ -97,6 +97,9 @@ constexpr CatalogPref kCatalog[] = {
     {compass::prefs::kToolbarActionsInSiteInfo, Type::BOOLEAN, false,
      "Show extensions and downloads in the site information popup instead "
      "of the sidebar header."},
+    {compass::prefs::kCommandBarCentering, Type::INTEGER, false,
+     "What the command bar is centered on: 0 the page beside the sidebar, 1 "
+     "the whole window."},
     {compass::prefs::kRemoveTrackingFromCopiedLinks, Type::BOOLEAN, false,
      "Leave tracking parameters out of copied links."},
     {compass::prefs::kTabPreviewsEnabled, Type::BOOLEAN, false,
@@ -105,6 +108,10 @@ constexpr CatalogPref kCatalog[] = {
     {compass::prefs::kCtrlTabRecent, Type::BOOLEAN, false,
      "Ctrl+Tab goes through tabs in recently used order (off: sidebar "
      "order).",
+     false, /*ai_only=*/true},
+    {compass::prefs::kBrowserShortcutsFirst, Type::BOOLEAN, false,
+     "The browser's listed shortcuts (sidebar, copy link, find, ...) run "
+     "before sites that use the same keys (off: sites have them first).",
      false, /*ai_only=*/true},
     // The ad blocker's switch (Privacy), for every profile.
     {compass::adblock::prefs::kEnabled, Type::BOOLEAN, true,

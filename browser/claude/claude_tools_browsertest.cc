@@ -54,6 +54,7 @@ namespace compass::claude {
 namespace {
 
 using ::testing::HasSubstr;
+using ::testing::Not;
 
 constexpr char kStyledPage[] = R"(<!doctype html>
 <title>Styled</title>
@@ -83,6 +84,29 @@ constexpr char kPage[] = R"(<!doctype html>
   setTimeout(() => { throw new Error('boom'); }, 0);
 </script>)";
 
+// Hovering, scrolling and a covered button: a tall page with a list that
+// scrolls on its own.
+constexpr char kScrollPage[] = R"(<!doctype html>
+<title>Scroll page</title>
+<style>
+  #list { height: 100px; overflow: auto; }
+  #list div { height: 40px; }
+  #tall { height: 3000px; }
+</style>
+<button id="tip" onmouseover="window.hovered = (window.hovered || 0) + 1;
+    window.hoverTrusted = event.isTrusted;"
+    onmouseout="window.left = event.isTrusted;">Hover tip</button>
+<div id="list" aria-label="Long list" role="list">
+  <div>1</div><div>2</div><div>3</div><div>4</div><div>5</div><div>6</div>
+  <div>7</div><div>8</div><div>9</div><div>10</div>
+</div>
+<div style="position: relative">
+  <button id="under" onclick="window.underClicks = 1">Under button</button>
+  <div id="cover" aria-label="Cover" style="position: absolute; inset: 0;
+       background: white">Cover</div>
+</div>
+<div id="tall"></div>)";
+
 class ClaudeToolsBrowserTest : public InProcessBrowserTest {
  protected:
   void SetUpOnMainThread() override {
@@ -103,6 +127,13 @@ class ClaudeToolsBrowserTest : public InProcessBrowserTest {
             auto response =
                 std::make_unique<net::test_server::BasicHttpResponse>();
             response->set_code(net::HTTP_NO_CONTENT);
+            return response;
+          }
+          if (request.relative_url == "/scroll.html") {
+            auto response =
+                std::make_unique<net::test_server::BasicHttpResponse>();
+            response->set_content_type("text/html");
+            response->set_content(kScrollPage);
             return response;
           }
           if (request.relative_url == "/styled.html") {
@@ -264,7 +295,8 @@ IN_PROC_BROWSER_TEST_F(ClaudeToolsBrowserTest, ReadsAndClicks) {
   ASSERT_FALSE(button.empty());
   ToolResult clicked = Run("click", R"({"ref": ")" + button + R"("})");
   EXPECT_FALSE(clicked.is_error) << Text(clicked);
-  EXPECT_THAT(Text(clicked), HasSubstr("Clicked"));
+  EXPECT_THAT(Text(clicked),
+              HasSubstr("Clicked " + button + " button \"Press me\" at "));
   // A real renderer event, through DevTools, not a script's.
   EXPECT_EQ(content::EvalJs(contents(), "window.clicks"), 1);
   EXPECT_EQ(content::EvalJs(contents(), "window.trusted"), true);
@@ -283,6 +315,8 @@ IN_PROC_BROWSER_TEST_F(ClaudeToolsBrowserTest, TypesAndFillsForms) {
   const std::string name = RefOf("Your name");
   ToolResult typed = Run("type", R"({"ref": ")" + name + R"(", "text": "Ada"})");
   EXPECT_FALSE(typed.is_error) << Text(typed);
+  EXPECT_THAT(Text(typed), HasSubstr("Typed 3 characters into " + name +
+                                     " textbox \"Your name\"."));
   EXPECT_EQ(content::EvalJs(contents(), "document.getElementById('name').value"),
             "Ada");
 
@@ -1127,6 +1161,191 @@ IN_PROC_BROWSER_TEST_F(ClaudeToolsBrowserTest, EmulateIsUndone) {
 
   EXPECT_TRUE(Run("emulate").is_error);
   EXPECT_TRUE(Run("emulate", R"({"device": "toaster"})").is_error);
+}
+
+// A device sets the viewport, touch and its user agent (for requests from
+// the next load); sizes are kept in bounds.
+IN_PROC_BROWSER_TEST_F(ClaudeToolsBrowserTest, EmulateDevices) {
+  AllowDevTools();
+  ToolResult iphone = Run("emulate", R"({"device": "iphone"})");
+  ASSERT_FALSE(iphone.is_error) << Text(iphone);
+  EXPECT_THAT(Text(iphone), HasSubstr("viewport: iPhone, 393×852 at 3x, touch"));
+  EXPECT_THAT(Text(iphone), HasSubstr("user agent: Mozilla/5.0 (iPhone"));
+  EXPECT_THAT(Text(iphone), HasSubstr("navigate with \"reload\""));
+  // A phone lays out at 980 px without a viewport tag: the screen is the
+  // device's.
+  EXPECT_TRUE(PageBecomes("screen.width", 393));
+  EXPECT_TRUE(PageBecomes("devicePixelRatio", 3));
+  EXPECT_TRUE(PageBecomes("navigator.maxTouchPoints > 0", true));
+
+  ASSERT_FALSE(Run("navigate", R"({"url": "reload"})").is_error);
+  EXPECT_TRUE(PageBecomes("navigator.userAgent.includes('iPhone')", true));
+
+  // The laptop has no touch and keeps the browser's user agent.
+  ToolResult laptop = Run("emulate", R"({"device": "laptop"})");
+  ASSERT_FALSE(laptop.is_error) << Text(laptop);
+  EXPECT_THAT(Text(laptop), HasSubstr("laptop, 1366×768 at 1x"));
+  EXPECT_THAT(Text(laptop), Not(HasSubstr("touch")));
+  EXPECT_TRUE(PageBecomes("innerWidth", 1366));
+  EXPECT_TRUE(PageBecomes("navigator.maxTouchPoints", 0));
+
+  // A given size and scale win over the device's, within bounds.
+  ToolResult sized = Run(
+      "emulate", R"({"device": "ipad", "width": 50, "height": 9000,
+                     "scale": 10, "user_agent": "TestAgent/1"})");
+  ASSERT_FALSE(sized.is_error) << Text(sized);
+  EXPECT_THAT(Text(sized), HasSubstr("iPad, 200×4000 at 4x, touch"));
+  EXPECT_THAT(Text(sized), HasSubstr("user agent: TestAgent/1"));
+  EXPECT_TRUE(PageBecomes("screen.width", 200));
+  ASSERT_FALSE(Run("navigate", R"({"url": "reload"})").is_error);
+  EXPECT_TRUE(PageBecomes("navigator.userAgent", std::string("TestAgent/1")));
+
+  EXPECT_FALSE(Run("emulate", R"({"reset": true})").is_error);
+  ASSERT_FALSE(Run("navigate", R"({"url": "reload"})").is_error);
+  EXPECT_TRUE(PageBecomes("navigator.userAgent.includes('TestAgent')", false));
+  EXPECT_TRUE(PageBecomes("navigator.maxTouchPoints", 0));
+}
+
+// The network goes offline and back; the CPU slowdown is said and bounded.
+IN_PROC_BROWSER_TEST_F(ClaudeToolsBrowserTest, EmulateNetworkAndCpu) {
+  AllowDevTools();
+  constexpr char kFetch[] =
+      "fetch('/title1.html', {cache: 'no-store'})"
+      ".then(() => 'ok', () => 'failed')";
+  ASSERT_EQ(content::EvalJs(contents(), kFetch), "ok");
+
+  ToolResult offline = Run("emulate", R"({"network": "offline"})");
+  ASSERT_FALSE(offline.is_error) << Text(offline);
+  EXPECT_THAT(Text(offline), HasSubstr("network: offline"));
+  EXPECT_TRUE(PageBecomes(kFetch, std::string("failed")));
+
+  ToolResult cpu = Run("emulate", R"({"cpu_slowdown": 100})");
+  ASSERT_FALSE(cpu.is_error) << Text(cpu);
+  EXPECT_THAT(Text(cpu), HasSubstr("CPU: 20x slower"));
+  // Still offline: emulation adds up.
+  EXPECT_THAT(Text(cpu), HasSubstr("network: offline"));
+
+  ToolResult slow = Run("emulate", R"({"network": "slow_4g",
+                                       "cpu_slowdown": 1})");
+  ASSERT_FALSE(slow.is_error) << Text(slow);
+  EXPECT_THAT(Text(slow), HasSubstr("network: slow_4g"));
+  EXPECT_THAT(Text(slow), Not(HasSubstr("CPU")));
+  EXPECT_TRUE(PageBecomes(kFetch, std::string("ok")));
+
+  ToolResult none = Run("emulate", R"({"network": "none",
+                                       "reduced_motion": true})");
+  ASSERT_FALSE(none.is_error) << Text(none);
+  EXPECT_THAT(Text(none), Not(HasSubstr("network")));
+  EXPECT_THAT(Text(none), HasSubstr("reduced motion: on"));
+  EXPECT_TRUE(PageBecomes(
+      "matchMedia('(prefers-reduced-motion: reduce)').matches", true));
+
+  EXPECT_THAT(Text(Run("emulate", R"({"network": "5g"})")),
+              HasSubstr("network must be"));
+  EXPECT_TRUE(Run("emulate", R"({"media": "tv"})").is_error);
+  EXPECT_TRUE(Run("emulate", R"({"color_scheme": "sepia"})").is_error);
+
+  // Offline again, then reset brings the network back.
+  ASSERT_FALSE(Run("emulate", R"({"network": "offline"})").is_error);
+  EXPECT_TRUE(PageBecomes(kFetch, std::string("failed")));
+  EXPECT_THAT(Text(Run("emulate", R"({"reset": true})")),
+              HasSubstr("Emulation undone"));
+  EXPECT_TRUE(PageBecomes(kFetch, std::string("ok")));
+  EXPECT_THAT(Text(Run("emulate", R"({"reset": true})")),
+              HasSubstr("Nothing was emulated"));
+}
+
+// Hover sends a real pointer move: handlers see trusted events. (Not
+// :hover styles: the test window is a real one, and the computer's own
+// pointer can move its hover state.)
+IN_PROC_BROWSER_TEST_F(ClaudeToolsBrowserTest, Hovers) {
+  ASSERT_TRUE(ui_test_utils::NavigateToURL(
+      browser(), embedded_test_server()->GetURL("/scroll.html")));
+
+  ToolResult hovered =
+      Run("hover", "{\"ref\": \"" + RefOf("Hover tip") + "\"}");
+  ASSERT_FALSE(hovered.is_error) << Text(hovered);
+  EXPECT_THAT(Text(hovered), HasSubstr("The pointer is over e"));
+  EXPECT_THAT(Text(hovered), HasSubstr("button \"Hover tip\"."));
+  EXPECT_TRUE(PageBecomes("window.hovered >= 1", true));
+  EXPECT_EQ(content::EvalJs(contents(), "window.hoverTrusted"), true);
+
+  // Away, by coordinate: the pointer leaves the tip.
+  const int y = content::EvalJs(
+                    contents(),
+                    "Math.round(document.getElementById('tall')"
+                    ".getBoundingClientRect().y + 50)")
+                    .ExtractInt();
+  ToolResult away = Run(
+      "hover", "{\"coordinate\": [300, " + base::NumberToString(y) + "]}");
+  ASSERT_FALSE(away.is_error) << Text(away);
+  EXPECT_TRUE(PageBecomes("window.left", true));
+
+  EXPECT_TRUE(Run("hover", R"({"ref": "e99999"})").is_error);
+}
+
+// A click by ref on something covered says what got the click.
+IN_PROC_BROWSER_TEST_F(ClaudeToolsBrowserTest, ClickSaysWhatCoveredIt) {
+  ASSERT_TRUE(ui_test_utils::NavigateToURL(
+      browser(), embedded_test_server()->GetURL("/scroll.html")));
+  ToolResult clicked =
+      Run("click", "{\"ref\": \"" + RefOf("Under button") + "\"}");
+  ASSERT_FALSE(clicked.is_error) << Text(clicked);
+  EXPECT_THAT(Text(clicked), HasSubstr("button \"Under button\""));
+  EXPECT_THAT(Text(clicked), HasSubstr("It was covered by "));
+  EXPECT_THAT(Text(clicked), HasSubstr("Cover"));
+  EXPECT_THAT(Text(clicked), HasSubstr("which got the click."));
+  EXPECT_EQ(content::EvalJs(contents(), "window.underClicks === undefined"),
+            true);
+}
+
+// Scrolling the page or the container under a ref, either way, by an
+// amount; at the end, it says so.
+IN_PROC_BROWSER_TEST_F(ClaudeToolsBrowserTest, ScrollsPagesAndContainers) {
+  ASSERT_TRUE(ui_test_utils::NavigateToURL(
+      browser(), embedded_test_server()->GetURL("/scroll.html")));
+
+  ToolResult up = Run("scroll", R"({"direction": "up"})");
+  ASSERT_FALSE(up.is_error) << Text(up);
+  EXPECT_THAT(Text(up), HasSubstr("Nothing scrolled: page is at its end."));
+
+  ToolResult down = Run("scroll", R"({"direction": "down", "amount": 2})");
+  ASSERT_FALSE(down.is_error) << Text(down);
+  EXPECT_THAT(Text(down), HasSubstr("Scrolled page by "));
+  const int after_down = content::EvalJs(contents(), "scrollY").ExtractInt();
+  EXPECT_GT(after_down, 0);
+  EXPECT_THAT(Text(down),
+              HasSubstr("to " + base::NumberToString(after_down) + " of "));
+
+  ASSERT_FALSE(Run("scroll", R"({"direction": "up", "amount": 1})").is_error);
+  EXPECT_LT(content::EvalJs(contents(), "scrollY").ExtractInt(), after_down);
+
+  // The list scrolls, not the page.
+  ASSERT_FALSE(Run("scroll", R"({"direction": "up", "amount": 20})").is_error);
+  ASSERT_EQ(content::EvalJs(contents(), "scrollY"), 0);
+  const std::string list = RefOf("Long list");
+  ToolResult in_list = Run(
+      "scroll", "{\"direction\": \"down\", \"ref\": \"" + list + "\"}");
+  ASSERT_FALSE(in_list.is_error) << Text(in_list);
+  EXPECT_THAT(Text(in_list),
+              HasSubstr("Scrolled " + list + " list \"Long list\" by "));
+  EXPECT_GT(
+      content::EvalJs(contents(), "document.getElementById('list').scrollTop")
+          .ExtractInt(),
+      0);
+  EXPECT_EQ(content::EvalJs(contents(), "scrollY"), 0);
+
+  // To its end, then nothing more.
+  ASSERT_FALSE(Run("scroll", "{\"direction\": \"down\", \"amount\": 20, "
+                             "\"ref\": \"" + list + "\"}")
+                   .is_error);
+  EXPECT_THAT(Text(Run("scroll", "{\"direction\": \"down\", \"ref\": \"" +
+                                     list + "\"}")),
+              HasSubstr("Nothing scrolled"));
+
+  // Sideways on a page that can't: nothing.
+  EXPECT_THAT(Text(Run("scroll", R"({"direction": "right"})")),
+              HasSubstr("Nothing scrolled"));
 }
 
 }  // namespace

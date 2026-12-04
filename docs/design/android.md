@@ -786,8 +786,9 @@ It costs:
 - **Wide windows (C10).** At 840dp and wider (tablets, unfolded
   foldables, desktop windows), the sidebar is a pane on the left, as on the
   desktop: `Spaces` moves Chrome's coordinator over by its width and puts
-  the pane next to it, and follows the window's size. Narrower, it's the
-  drawer. With a keyboard, the shell takes the desktop's Compass keys
+  the pane next to it, and follows the window's size. The bar then starts
+  with a sidebar button, as on iPad, that puts the pane away and brings it
+  back. Narrower, it's the drawer. With a keyboard, the shell takes the desktop's Compass keys
   (Ctrl for Cmd) before Chrome's (`CompassBar.dispatchKeyEvent`, through
   the activity patch): Ctrl+S puts the pane away or opens the drawer,
   Ctrl+T, Ctrl+L and Ctrl+K open the command bar, Ctrl+Shift+E opens
@@ -897,7 +898,16 @@ It costs:
   `AutocompleteController`, and tabs on other devices (command-bar.md:
   sync's open tabs through Chrome's `ForeignSessionHelper`, every word in
   the title, URL or device name, at most six, the most recently active
-  device first; one opens as a new Today entry).
+  device first; one opens as a new Today entry). On a phone it fills the
+  screen; on a wide window (the sidebar docked) it's the desktop's
+  floating box: a panel in the space's tint, at most 640 dp wide, near the
+  top of the page area over the page dimmed at 32%, growing with its
+  results down to the keyboard, closed by a tap outside it or Back. It
+  comes in fading and growing from 96% and a little above (250 ms, Material's
+  emphasized decelerate) as the page dims, and goes quicker the other way
+  (150 ms); on a phone it fades and rises 24 dp. The keyboard goes as it
+  starts closing, and `CommandBar` hides its view once the animation is over
+  (`onClosed()`).
 - **History** (`HistoryScreen`, `HistoryUi.kt`), from the page menu, in
   place of Chrome's: as the iOS app's, a search field over the visits
   (Chrome's `BrowsingHistoryBridge`, a page at a time as the list scrolls),
@@ -948,10 +958,22 @@ It costs:
     gradient along), − and + for one to three colors, the palette and a
     lightness slider (with the pad, any color: Android has no system color
     picker), the gradients (`SpaceTheme.PRESETS`), intensity and grain, and
-    the space's emoji. What changes goes to the space at most every 50 ms
-    and when the sheet closes. Renaming keeps a symbol icon picked on
-    another device (`SpacesBridge::EditSpace()`); symbols themselves don't
-    show on Android yet.
+    the space's icon. What changes goes to the space at most every 50 ms
+    and when the sheet closes.
+  - **Space icons** (spaces.md, "Space icons"), the desktop's: the theme
+    editor's Icon card (`SpaceIconChooser`, `SpaceIconUi.kt`) has no icon
+    (the initial), the 28 symbols and the emoji button, which opens the
+    emoji picker (`EmojiPickerSheet`): a search field, the groups as tabs
+    and the group's emoji or the search's results, by the desktop's rules
+    (`EmojiData.search()`), an emoji typed or pasted being the only one.
+    Picking sets the icon at once (`SpacesBridge::SetSpaceIcon()`). The
+    symbols are `SpaceSymbols.kt` and `res_symbols/drawable/
+    compass_space_*.xml`, which `tools/update_android_space_symbols.py`
+    writes from the desktop's `space_icons.ts`; the emoji are
+    `res_emoji/raw/compass_emoji_data.txt`, which
+    `tools/update_emoji_data.py` writes with the desktop's `emoji_data.ts`.
+    The sidebar's switcher, Peek's spaces and Sites in Spaces' rules draw
+    them (`SpaceGlyph`). Tests: `EmojiDataTest`.
   - Icons are Material Symbols Rounded, weight 500, in place of SF Symbols
     (`android/res_symbols`, `android/material_symbols.md`).
   - **The bar** (`CompassBarUi.kt`) is the iOS app's: back, forward, the
@@ -978,7 +1000,12 @@ It costs:
     `UndoBarController` patch keeps Chrome's snackbar away.
     A Today tab brought back gets its entry back from the archive (P1).
   - **Settings** (`CompassSettings`, `CompassSettingsUi.kt`), from the
-    sidebar's gear and the page menu, a Material settings screen: Sync, then the Chrome settings pages
+    sidebar's gear and the page menu, a Material settings screen. It
+    moves on Material's shared axis X (30 dp and a fade, 300 ms): in from
+    the trailing edge and back out there, and each of its pages forward
+    from the list and back to it, over an opaque surface; the list keeps
+    its scroll (`SettingsHost`), and the view goes once it has closed
+    (`onClosed()`). Sync, then the Chrome settings pages
     Compass keeps, each opened at its page (passwords, clear browsing data,
     site settings, privacy, …), and Passwords in Other Apps, Claude and
     Extensions. Search Engine is Compass's own page (P8): the engines

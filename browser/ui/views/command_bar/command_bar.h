@@ -13,6 +13,7 @@
 #include "base/memory/weak_ptr.h"
 #include "base/scoped_observation.h"
 #include "compass/browser/ui/webui/command_bar/command_bar.mojom.h"
+#include "ui/gfx/geometry/point.h"
 #include "ui/base/unowned_user_data/scoped_unowned_user_data.h"
 #include "ui/events/event_observer.h"
 #include "ui/views/widget/widget.h"
@@ -78,6 +79,11 @@ class CommandBar : public views::WidgetObserver, public ui::EventObserver {
   // The page's contents; null before Show() or Preload().
   content::WebContents* web_contents_for_testing();
 
+  // Where the bubble's top center goes, in screen coordinates: on the page
+  // or the whole window (prefs::kCommandBarCentering). The bubble moves from
+  // it only to stay on screen.
+  gfx::Point GetAnchorPoint() const;
+
   // views::WidgetObserver, for the bubble's widget and the window's:
   void OnWidgetVisibilityChanged(views::Widget* widget, bool visible) override;
   void OnWidgetActivationChanged(views::Widget* widget, bool active) override;
@@ -132,6 +138,15 @@ bool HandleBrowserCommand(BrowserWindowInterface* browser, int id);
 // upstream's TabRestoreService may not know (an unloaded entry). Called from
 // BrowserCommandController::IsCommandEnabled() (see patches/).
 bool IsBrowserCommandEnabled(BrowserWindowInterface* browser, int id);
+
+// Whether browser command |id| runs before the page sees its keys, where
+// upstream would let the page have them first: with "Browser shortcuts come
+// first" on (prefs::kBrowserShortcutsFirst), the commands the shortcuts page
+// lists, but Back and Forward (Cmd+Left moves the cursor in text) and undo
+// and redo of closing tabs (only after the page, as Edit's Undo). Called from
+// BrowserCommandController::IsReservedCommandOrKey() (see patches/), which
+// both views' PreHandleKeyboardEvent() and macOS's key equivalents ask.
+bool IsBrowserCommandReserved(BrowserWindowInterface* browser, int id);
 
 }  // namespace compass
 

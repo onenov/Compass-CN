@@ -75,6 +75,13 @@ inline constexpr char kDevModeDefaultHost[] = "localhost";
 // "Recent tabs"); off, it's Next tab in sidebar order. Default on.
 inline constexpr char kCtrlTabRecent[] = "compass.tabs.ctrl_tab_recent";
 
+// Whether the browser's shortcuts that the shortcuts page lists run before
+// the page sees the keys, so a site using the same keys (Ctrl+S in Notion
+// and Figma) doesn't take them (#9; docs/design/shortcuts.md "Before the
+// page"). Off, as upstream: the page has them first. Default off.
+inline constexpr char kBrowserShortcutsFirst[] =
+    "compass.keyboard.browser_shortcuts_first";
+
 // Whether the sidebar header keeps the extensions and downloads out of its
 // own row and shows them in the site information popup instead, as Zen
 // does (docs/design/command-bar.md, "Toolbar actions in site info"). On for
@@ -82,6 +89,16 @@ inline constexpr char kCtrlTabRecent[] = "compass.tabs.ctrl_tab_recent";
 // (MigrateCompassProfilePrefs()).
 inline constexpr char kToolbarActionsInSiteInfo[] =
     "compass.sidebar.toolbar_actions_in_site_info";
+
+// What the command bar centers itself on (#12; docs/design/command-bar.md,
+// "Placement"): CommandBarCentering. Default the page.
+inline constexpr char kCommandBarCentering[] = "compass.command_bar.centering";
+enum class CommandBarCentering {
+  // The page, beside the sidebar.
+  kPage = 0,
+  // The whole window, sidebar included.
+  kWindow = 1,
+};
 
 // Windows: whether the caption buttons (minimize, maximize, close) hide until
 // the pointer is at the window's top edge, so the page goes up to the frame's

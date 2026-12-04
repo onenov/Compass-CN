@@ -10,6 +10,7 @@ import android.view.View
 import androidx.activity.OnBackPressedDispatcherOwner
 import androidx.activity.setViewTreeOnBackPressedDispatcherOwner
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -78,6 +79,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -264,6 +266,9 @@ object SidebarUi {
 
         fun onEditSpace(spaceId: String, name: String, emoji: String)
 
+        /** The space's icon (SpacesBridge.setSpaceIcon): |kind| "emoji" or "symbol", "" for none. */
+        fun onSetSpaceIcon(spaceId: String, kind: String, value: String)
+
         /** The theme editor: the space's whole theme, at most every 50 ms while it's edited. */
         fun onSetSpaceTheme(spaceId: String, theme: SpaceTheme)
 
@@ -372,9 +377,24 @@ object SidebarUi {
         view.setViewTreeSavedStateRegistryOwner(savedStateOwner)
         view.setContent {
             SpaceThemed(state.activeSpace?.theme) {
+                // The space's accent, faint; a grey space keeps Material's divider. Fades with
+                // the tint (280 ms) when the space or its theme changes.
+                val theme = state.activeSpace?.theme
+                val divider by animateColorAsState(
+                    if (theme == null || theme.isGrey) MaterialTheme.colorScheme.outlineVariant
+                    else theme.accent.copy(alpha = 0.35f),
+                    tween(280),
+                    label = "paneDivider",
+                )
                 Box(
                     Modifier.fillMaxSize()
                         .spaceTint(state.activeSpace?.theme) { it.surfaceContainerLow }
+                        // A hairline between the pane and the page, at its end edge, full height.
+                        .drawWithContent {
+                            drawContent()
+                            val x = if (layoutDirection == LayoutDirection.Rtl) 0.5.dp.toPx() else size.width - 0.5.dp.toPx()
+                            drawLine(divider, Offset(x, 0f), Offset(x, size.height), strokeWidth = 1.dp.toPx())
+                        }
                         .windowInsetsPadding(WindowInsets.safeDrawing)
                 ) {
                     SidebarContent(state, listener, Modifier.padding(top = 8.dp))
@@ -699,7 +719,7 @@ private fun SpaceHeader(state: SidebarState, listener: SidebarUi.Listener) {
         theming,
         space,
         onTheme = { listener.onSetSpaceTheme(space.id, it) },
-        onEmoji = { listener.onEditSpace(space.id, space.name, it) },
+        onIcon = { kind, value -> listener.onSetSpaceIcon(space.id, kind, value) },
         onDismiss = { theming = false },
     )
     ArchiveSheet(archive, state, listener) { archive = false }
@@ -1445,20 +1465,10 @@ private fun SpacesBar(state: SidebarState, listener: SidebarUi.Listener) {
     }
 }
 
-/** A space's icon: its emoji, or its initial (SpaceIcon). */
+/** A space's icon: its emoji, its symbol, or its initial (SpaceGlyph). */
 @Composable
 private fun SpaceIcon(space: SidebarState.Space, color: Color) {
-    if (space.emoji.isNotEmpty()) {
-        Text(space.emoji, fontSize = 20.sp)
-    } else {
-        Text(
-            space.name.take(1).uppercase().ifEmpty { "•" },
-            fontSize = 20.sp,
-            fontWeight = FontWeight.Bold,
-            fontFamily = FontFamily.SansSerif,
-            color = color,
-        )
-    }
+    SpaceGlyph(space.emoji, space.symbol, space.name, color)
 }
 
 /** A split holds at most four panes (SpaceModel's kMaxSplitPanes). */

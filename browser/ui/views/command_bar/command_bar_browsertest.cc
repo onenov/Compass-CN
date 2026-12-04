@@ -11,6 +11,7 @@
 #include "base/test/run_until.h"
 #include "chrome/app/chrome_command_ids.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
+#include "chrome/browser/ui/browser_command_controller.h"
 #include "chrome/browser/ui/browser_commands.h"
 #include "chrome/browser/ui/tabs/tab_strip_model.h"
 #include "chrome/browser/ui/views/frame/browser_view.h"
@@ -28,6 +29,10 @@
 #include "ui/gfx/geometry/vector2d.h"
 #include "ui/views/widget/widget.h"
 #include "net/test/embedded_test_server/embedded_test_server.h"
+#include "compass/browser/prefs/compass_prefs.h"
+#include "compass/browser/ui/compass_command_ids.h"
+#include "components/prefs/pref_service.h"
+#include "chrome/browser/profiles/profile.h"
 #include "compass/browser/sidebar/space_list.h"
 #include "compass/browser/sidebar/space_model.h"
 #include "compass/browser/window_sync/empty_tab.h"
@@ -201,9 +206,81 @@ IN_PROC_BROWSER_TEST_F(CommandBarBrowserTest, SpaceShortcutSwitches) {
   EXPECT_TRUE(OpenWith(IDC_NEW_TAB));
 }
 
+// "Browser shortcuts come first" (#9): the listed shortcuts run before the
+// page sees their keys, so Ctrl+S opens the sidebar in Notion, which saves on
+// it. Back and Forward, and keys the page doesn't list (Esc stops loading),
+// stay the page's first.
+IN_PROC_BROWSER_TEST_F(CommandBarBrowserTest, BrowserShortcutsFirst) {
+  ASSERT_TRUE(ui_test_utils::NavigateToURL(
+      browser(), embedded_test_server()->GetURL("/title1.html")));
+  chrome::BrowserCommandController* controller =
+      chrome::BrowserCommandController::From(browser());
+  input::NativeWebKeyboardEvent key(blink::WebInputEvent::Type::kRawKeyDown,
+                                    blink::WebInputEvent::kControlKey,
+                                    base::TimeTicks::Now());
+  key.windows_key_code = ui::VKEY_S;
+  auto reserved = [&](int command) {
+    return controller->IsReservedCommandOrKey(command, key);
+  };
+
+  // Off by default, as upstream.
+  EXPECT_FALSE(reserved(IDC_TOGGLE_VERTICAL_TABS_COLLAPSE));
+  EXPECT_FALSE(reserved(IDC_FIND));
+  // Upstream's own reserved keys stay reserved.
+  EXPECT_TRUE(reserved(IDC_NEW_WINDOW));
+
+  browser()->GetProfile()->GetPrefs()->SetBoolean(
+      prefs::kBrowserShortcutsFirst, true);
+  EXPECT_TRUE(reserved(IDC_TOGGLE_VERTICAL_TABS_COLLAPSE));
+  EXPECT_TRUE(reserved(IDC_COPY_URL));
+  EXPECT_TRUE(reserved(IDC_FIND));
+  EXPECT_TRUE(reserved(kToggleClaudeCommand));
+  EXPECT_FALSE(reserved(IDC_BACK));
+  EXPECT_FALSE(reserved(IDC_FORWARD));
+  EXPECT_FALSE(reserved(IDC_STOP));
+
+#if !BUILDFLAG(IS_MAC)
+  // As the renderer host does with a key press, before the page: the window
+  // runs Ctrl+S itself instead of handing it to the page first.
+  content::WebContents* contents =
+      browser()->tab_strip_model()->GetActiveWebContents();
+  EXPECT_EQ(contents->GetDelegate()->PreHandleKeyboardEvent(contents, key),
+            content::KeyboardEventProcessingResult::HANDLED);
+  browser()->GetProfile()->GetPrefs()->SetBoolean(
+      prefs::kBrowserShortcutsFirst, false);
+  EXPECT_EQ(contents->GetDelegate()->PreHandleKeyboardEvent(contents, key),
+            content::KeyboardEventProcessingResult::NOT_HANDLED_IS_SHORTCUT);
+#endif
+}
+
 // A press elsewhere in the window closes the bar even when the bubble never
 // got the activation (shown while the window was still coming forward), and
 // one on the bar doesn't.
+// Centered on the page by default, or on the whole window, sidebar
+// included, as the user chooses (prefs::kCommandBarCentering, #12). The
+// anchor, not the bubble: a test screen can be too narrow for the bubble to
+// be centered without leaving it.
+IN_PROC_BROWSER_TEST_F(CommandBarBrowserTest, CentersOnThePageOrTheWindow) {
+  BrowserView* browser_view = BrowserView::GetBrowserViewForBrowser(browser());
+  const gfx::Rect window = browser_view->GetBoundsInScreen();
+  const gfx::Rect page =
+      browser_view->contents_container()->GetBoundsInScreen();
+  // They differ by the sidebar, so the test tells them apart.
+  ASSERT_NE(window.CenterPoint().x(), page.CenterPoint().x());
+
+  EXPECT_EQ(bar()->GetAnchorPoint().x(), page.CenterPoint().x());
+  browser()->GetProfile()->GetPrefs()->SetInteger(
+      prefs::kCommandBarCentering,
+      static_cast<int>(prefs::CommandBarCentering::kWindow));
+  EXPECT_EQ(bar()->GetAnchorPoint().x(), window.CenterPoint().x());
+  // Vertically, its tallest (556) would be centered, unless that's closer
+  // than 48 to the top.
+  EXPECT_EQ(bar()->GetAnchorPoint().y(),
+            window.y() + std::max(48, (window.height() - 556) / 2));
+  // It still opens.
+  ASSERT_TRUE(OpenWith(IDC_NEW_TAB));
+}
+
 IN_PROC_BROWSER_TEST_F(CommandBarBrowserTest, PressOutsideCloses) {
   ASSERT_TRUE(OpenWith(IDC_NEW_TAB));
   BrowserView* browser_view = BrowserView::GetBrowserViewForBrowser(browser());

@@ -563,6 +563,10 @@ interface Page {
   NodeRemoved(string id);
   NodeLiveChanged(string id, bool live);
   NodeAudioChanged(string id, AudioState audio);
+  // Tab |id|'s live tab got its favicon, or a new one: the page asks for
+  // its icon again, as the one it has may be the default from before the
+  // icon was saved (docs/design/sidebar.md, "Favicons").
+  NodeFaviconChanged(string id);
   NodeClaudeChanged(string id, bool claude);
   // As Node.badge_count.
   NodeBadgeChanged(string id, int32 count);
@@ -941,6 +945,11 @@ interface SettingsHandler {
   // (compass.tabs.ctrl_tab_recent; docs/design/sidebar.md "Recent tabs").
   GetCtrlTabRecent() => (bool enabled);
   SetCtrlTabRecent(bool enabled) => ();
+  // Whether the listed shortcuts run before sites that use the same keys
+  // (compass.keyboard.browser_shortcuts_first; docs/design/shortcuts.md
+  // "Before the page").
+  GetBrowserShortcutsFirst() => (bool enabled);
+  SetBrowserShortcutsFirst(bool enabled) => ();
   // While the page records keys, the browser's shortcuts don't run, so the
   // keys reach it.
   SetRecording(bool recording);
