@@ -324,6 +324,7 @@
 <translation id="23936382117158272">分享<ph name="BOOST"/></translation>
 <translation id="2411119625499092663">滚动 <ph name="DIRECTION"/></translation>
 <translation id="2414886740292270097">深色</translation>
+<translation id="2416923424449931034">紧凑命令栏</translation>
 <translation id="241806238049161633">“<ph name="NAME"/>”：你已被移除，你的副本仍保留在此处。</translation>
 <translation id="2432876185343582491">添加银行卡</translation>
 <translation id="2433507940547922241">外观</translation>
@@ -1481,6 +1482,7 @@
 <translation id="796281803081951391">请使用带有 Ctrl、Alt 或 Shift 键的组合键，而不是 Windows 键。</translation>
 <translation id="797373157200374638">输入服务器的 URL，例如 https://sync.example.com/v2.。</translation>
 <translation id="7977037237260541008">共享文件夹：你已被移出该文件夹，但你的文件副本仍保留在此处。</translation>
+<translation id="7978475852467505434">缩小搜索框并减小结果间距，一次可显示更多结果。</translation>
 <translation id="7981618239258666414">此处不提供支付方式选项。</translation>
 <translation id="798675201183004721">那个代码已经被使用了。请申请一个新的吧。</translation>
 <translation id="7990196946418362116">另一个浏览器快捷方式</translation>
