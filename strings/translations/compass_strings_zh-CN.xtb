@@ -47,6 +47,7 @@
 <translation id="1197088940767939838">橙色</translation>
 <translation id="1198999884271776907">人工智能会保存关于你的基本信息，比如你偏爱哪种类型的回答方式，然后在每次新的聊天中都会使用这些信息。这些信息会与你的空间同步存储，并且会进行端到端加密。关闭该功能后，人工智能既无法查看也无法保存这些信息；只有在你主动删除之前，这些数据才会一直保留下来。</translation>
 <translation id="1201402288615127009">下一步</translation>
+<translation id="1210451196277016291">{COUNT, plural, =1 {用此标签页新建文件夹} other {用 # 个标签页新建文件夹}}</translation>
 <translation id="1213901923716093606">这些列表是从其发布者处下载的，每天会检查一次是否有更新。不过，脚本小工具以及某些 uBlock Origin 规则并不受支持。</translation>
 <translation id="1218019973480401406">筛选语言</translation>
 <translation id="1224146699641109893">访问这个网站</translation>
@@ -67,6 +68,7 @@
 <translation id="1292919151316420943">不使用缓存重新加载</translation>
 <translation id="1293556467332435079">文件</translation>
 <translation id="1295235505933609087">更新已就绪</translation>
+<translation id="1296723140051471788">{COUNT, plural, =1 {固定标签页} other {固定 # 个标签页}}</translation>
 <translation id="129845968345750954">测试标签页预览功能</translation>
 <translation id="1299655714621448778">关闭分屏</translation>
 <translation id="1307336627087462543">旅行与地点</translation>
@@ -131,6 +133,7 @@
 <translation id="1556359609085810287">添加图片…</translation>
 <translation id="1559504330307834889">使用其他引擎都没有的、不包含空格的快捷键。</translation>
 <translation id="156485444968529017">重新启动 Compass 以完成更新</translation>
+<translation id="1566049601598938765">网站</translation>
 <translation id="156679947651677625">macOS 将询问是否允许 Compass 使用“Arc Safe Storage”（Arc 用于加密 Cookie 和密码的密钥）。选择<ph name="BEGIN_BOLD"/>始终允许<ph name="END_BOLD"/>或“允许”，Compass 才能导入这些数据。</translation>
 <translation id="1573271591339697829">退出 Arc，然后再次选择“导入画板”。</translation>
 <translation id="1576267000826801835">该设备已从另一台设备上解除同步，但其数据仍保存在此处。请保持同步状态以重新进行配置。</translation>
@@ -144,6 +147,7 @@
 <translation id="1622758337054019046">AI 在侧栏中执行的这些小任务，每个任务都配有独立的开关和对应的模型。只有标签页的名称以及所对应的网站地址会被发送到上述终端，而永远不会包含页面的具体内容；隐身窗口中的操作同样如此。每小时最多只会自动发送 30 次请求。</translation>
 <translation id="1637433031333799671">打开<ph name="BEGIN_LINK"/>API 令牌<ph name="END_LINK"/>，选择“创建令牌”，然后使用“编辑 Cloudflare Workers”模板。</translation>
 <translation id="1639239939417640764">已排队等待处理的消息</translation>
+<translation id="1640316863169536020">新标签页将打开此网页。</translation>
 <translation id="1641113438599504367">安全浏览</translation>
 <translation id="164166365630241275">人工智能会根据标签页标题和网站地址为那些汇集了某个页面链接的文件夹命名，而文件夹菜单中也提供了“建议名称”这一选项。用户也可以通过文件夹菜单撤销之前指定的名称。</translation>
 <translation id="1642803015383835462">{COUNT, plural, =1 {有 1 个画板因 Arc 尚未下载到这台 Mac 而没有内容。请先在 Arc 中打开，再重新导入。} other {有 # 个画板因 Arc 尚未下载到这台 Mac 而没有内容。请先在 Arc 中打开，再重新导入。}}</translation>
@@ -298,6 +302,7 @@
 <translation id="2288100614902888354">编辑空间</translation>
 <translation id="2288188466226482423">{COUNT, plural, =1 {另有 1 项等待中} other {另有 # 项等待中}}</translation>
 <translation id="2291643155573394834">下一个标签页</translation>
+<translation id="2292391800608894345">新建标签页并显示起始页，而非仅打开命令栏。</translation>
 <translation id="2295788919150706251">已撤销</translation>
 <translation id="2299825101240957277">{COUNT, plural, =1 {无法导入 1 个个人资料。请确认 Arc 已关闭，再试一次。} other {无法导入 # 个个人资料。请确认 Arc 已关闭，再试一次。}}</translation>
 <translation id="2306087621238753700">重新加载扩展 <ph name="EXTENSION"/></translation>
@@ -404,6 +409,7 @@
 <translation id="2744221223678373668">共享功能</translation>
 <translation id="2762000892062317888">刚才</translation>
 <translation id="2765217105034171413">小</translation>
+<translation id="2767345292393073212">选择新标签页和空窗口显示的内容。</translation>
 <translation id="2772117313891188952">已添加到“<ph name="EASEL_TITLE"/>”中</translation>
 <translation id="2795035501472213941">删除<ph name="NAME"/></translation>
 <translation id="2799223571221894425">重新启动</translation>
@@ -471,6 +477,7 @@
 <translation id="313179547346657895">其他客户端请将 <ph name="BEGIN_CODE"/><ph name="END_CODE"/> 作为使用标准输入输出的 MCP 服务器运行。</translation>
 <translation id="3134250796660957805">继续使用 ChatGPT</translation>
 <translation id="3143929679574520204">他们已经是会员了。</translation>
+<translation id="3145749222484124349">新建标签页时显示起始页</translation>
 <translation id="3156826526521556673">已保存。</translation>
 <translation id="315904146450749926">除了该页面的脚本之外</translation>
 <translation id="3166038559744832897">墨色</translation>
@@ -516,6 +523,7 @@
 <translation id="3360306038446926262">窗口</translation>
 <translation id="3363081124853319107">可请求访问以下网站的 Cookie：<ph name="SITES"/></translation>
 <translation id="3369370255324121009">{COUNT, plural, =1 {1 个重复使用的密码} other {# 个重复使用的密码}}</translation>
+<translation id="3372613189777276988">连按两下返回固定时的网址</translation>
 <translation id="3381641607663174390">在<ph name="FOLDER"/>中</translation>
 <translation id="338933939216479625">开始：正在连接同步服务器…</translation>
 <translation id="3408919886384412254">打开网络面板</translation>
@@ -542,6 +550,7 @@
 <translation id="3548542983669789793">恢复码</translation>
 <translation id="3551320343578183772">关闭标签页</translation>
 <translation id="3554812199404765922">将<ph name="SPACE_NAME"/>向下移动</translation>
+<translation id="3560029392810655872">{COUNT, plural, =1 {取消标签页静音} other {取消 # 个标签页静音}}</translation>
 <translation id="3560187641999143775">点击</translation>
 <translation id="356290932628326579">将你的 Arc 个人资料导入 Compass：你依然可以保持对各个网站的登录状态，你的浏览记录、密码、扩展以及设置都会被同步转移，同时你的空间、固定标签页和收藏夹也会一并迁移。</translation>
 <translation id="3566375799645232616">已存密码和通行密钥</translation>
@@ -550,6 +559,7 @@
 <translation id="3572688773957069115">永远不会过期</translation>
 <translation id="3579138071061395915">切换空间</translation>
 <translation id="3590289291900222766">启用同步功能即可加入。共享文件会通过你的同步账户进行传输。</translation>
+<translation id="3597526190481106535">固定或取消固定标签页</translation>
 <translation id="3601003877805684971">安装插件</translation>
 <translation id="3601204006167137960">此电脑上的 Claude Code</translation>
 <translation id="3602394571340979759">已取消登录。</translation>
@@ -557,6 +567,7 @@
 <translation id="3609173526965753907">该服务器需要登录才能使用。</translation>
 <translation id="3610041351087301930">隐藏阅读器</translation>
 <translation id="3610645591947744550">今天无法完成整理任务：无法联系到 AI 系统。</translation>
+<translation id="3630877863484370262">无法使用这张图片。请选择小于 32 MB 的 JPEG、PNG 或 WebP 图片。</translation>
 <translation id="3631795324664682832">密钥（如果服务器需要的话）</translation>
 <translation id="3636940436873918441">优先使用的语言</translation>
 <translation id="3639517204884285021">你访问过的页面</translation>
@@ -571,6 +582,7 @@
 <translation id="3673140321746889341">你拥有这个权限：那就把它删除掉，让所有人都能受益吧。</translation>
 <translation id="3675481471213573741">石板</translation>
 <translation id="3679035082291999691">该页面加载耗时过长。</translation>
+<translation id="3684154112210773576">铺满整个页面</translation>
 <translation id="3685185363911132916">更新准备就绪后，在侧栏底部显示重新启动按钮。</translation>
 <translation id="3686225439406983871">可选。</translation>
 <translation id="3691089693793767375">{COUNT, plural, =1 {1 个标签页，放入“今天”} other {# 个标签页，放入“今天”}}</translation>
@@ -612,6 +624,7 @@
 <translation id="388423098448918407">在保存或修改每个文件之前，该人工智能会在聊天框中询问用户：允许、允许用于此次聊天，还是拒绝。</translation>
 <translation id="3895389602475075402">阅读页面上的文字内容</translation>
 <translation id="3897110455190554242">你与他人共享的内容，他人能看到什么，除非你公司的登录系统会显示你的姓名。</translation>
+<translation id="3902992218116497649">像 Chrome 一样在顶部工具栏显示后退、前进、地址栏和扩展。标签页仍在侧栏中。</translation>
 <translation id="3905637528818647466">请输入该列表的完整地址，地址应以 https:// 开头</translation>
 <translation id="392022937632389725">Compass 已更新</translation>
 <translation id="3921510379912723893">使用下载功能</translation>
@@ -707,9 +720,11 @@
 <translation id="4380150687014768093">Beta 版和 Canary 版会较早获得新功能，但可能不够稳定。</translation>
 <translation id="4382388980885270520">历史记录</translation>
 <translation id="438291413798373749">新建小窗</translation>
+<translation id="4383890078828681853">请输入网站地址，例如 example.com。</translation>
 <translation id="4393614136920675736">{COUNT, plural, =1 {有 1 个密码因无法解密而未导入。} other {有 # 个密码因无法解密而未导入。}}</translation>
 <translation id="4403562382301916395">AI 会在这个标签页中读取数据并执行相应操作</translation>
 <translation id="44137400475654851">将这个网站指向该空间…</translation>
+<translation id="4413957709561852762">显示工具栏</translation>
 <translation id="4419355662096054732">Cloudflare 没有允许 Compass 访问相关资源。请再试一次。</translation>
 <translation id="4419372260267062245">Widevine 在此网站播放失败，因此网站会将 Compass 识别为支持 FairPlay 的 Safari</translation>
 <translation id="4422785136492190364">收藏夹 · <ph name="URL"/></translation>
@@ -957,6 +972,7 @@
 <translation id="5602164698934526670">运行<ph name="COMMAND"/></translation>
 <translation id="5606956309514726608">始终在…中打开<ph name="DOMAIN"/></translation>
 <translation id="5620623783375517304">在命令栏中回答问题</translation>
+<translation id="5633029987065897167">空白页</translation>
 <translation id="5638525293651134379">没有什么可以发送的。</translation>
 <translation id="5641097847554623613">正在回答</translation>
 <translation id="5646376287012673985">位置</translation>
@@ -1037,6 +1053,7 @@
 <translation id="5978993583445158266">设备已添加。重启后它将开始同步数据。</translation>
 <translation id="5985899926376570122">增强型保护</translation>
 <translation id="5986991083941117787">该区域位于页面之外。</translation>
+<translation id="5988477933491693127">在上方地址栏中搜索或输入网址</translation>
 <translation id="5994099745472015862">显示其预览版本</translation>
 <translation id="6000751386387010341">粘贴你的 Cloudflare 令牌。</translation>
 <translation id="6010987499165032005">导出…</translation>
@@ -1146,12 +1163,14 @@
 <translation id="6525297031601498167">此 Boost 会在 <ph name="SITE"/> 上运行 JavaScript。请仅在信任分享者时添加。</translation>
 <translation id="6526176297989860223"><ph name="DATE"/>已过期</translation>
 <translation id="6527303717912515753">共享</translation>
+<translation id="6530747117994053057">选择起始页图片</translation>
 <translation id="6535083575128637056">那个列表已经添加完成了</translation>
 <translation id="6545637143212566454">登录<ph name="PROVIDER"/>以完成数据同步。</translation>
 <translation id="6545864417968258051">蓝牙扫描</translation>
 <translation id="6548209003687047079">将当前网址设为收藏项的起始网址</translation>
 <translation id="655062862107011622">主页</translation>
 <translation id="655076518506207057">在<ph name="SPACE_NAME"/>中打开</translation>
+<translation id="6551322000118402341">{COUNT, plural, =1 {取消固定标签页} other {取消固定 # 个标签页}}</translation>
 <translation id="6551597152445865876">按住 Ctrl 可查看最近使用的标签页预览，连续按 Tab 可继续向前回溯。关闭后，Ctrl+Tab 将按侧栏顺序切换标签页。</translation>
 <translation id="6556866813142980365">重做</translation>
 <translation id="6557675638803015305">在另一台设备上进行确认。</translation>
@@ -1301,10 +1320,12 @@
 <translation id="7215893123789531173">该服务器需要使用<ph name="PROVIDER"/>进行登录。</translation>
 <translation id="7217255557533336121">阅读“<ph name="FILE"/>”</translation>
 <translation id="7217323268296324003">删除该空间…</translation>
+<translation id="7226601474844773259">起始页</translation>
 <translation id="7230367438659422189">所有画板</translation>
 <translation id="7233885569012610139">{COUNT, plural, =1 {无法导入 1 个个人资料。请确认 Arc 已关闭，并已允许 Compass 使用“Arc Safe Storage”，再试一次。} other {无法导入 # 个个人资料。请确认 Arc 已关闭，并已允许 Compass 使用“Arc Safe Storage”，再试一次。}}</translation>
 <translation id="72393384879519786">标题栏</translation>
 <translation id="7240392505102507087">渐变颜色 <ph name="NUMBER"/></translation>
+<translation id="7242649388558077792">{COUNT, plural, =1 {关闭标签页} other {关闭 # 个标签页}}</translation>
 <translation id="7268243244514377721">服务器拒绝了该设备。</translation>
 <translation id="7275274450247495401">该设备上的每一个个人资料。</translation>
 <translation id="728175971438949689">使用内存</translation>
@@ -1456,6 +1477,7 @@
 <translation id="7837376463646278825">没有保存的地址。</translation>
 <translation id="783843852374664855">列出“<ph name="PATH"/>”</translation>
 <translation id="784934925303690534">时间范围</translation>
+<translation id="785175666795830171">图片</translation>
 <translation id="7851768487828137624">Canary 版</translation>
 <translation id="7854828454628913325">开始：准备数据以进行同步…</translation>
 <translation id="7857032427665811647">写入扩展文件 <ph name="PATH"/></translation>
@@ -1535,6 +1557,7 @@
 <translation id="8202211518884578496">推荐名称</translation>
 <translation id="8207986400090336327">开始同步中…</translation>
 <translation id="8210170396681840271">切换到其他应用，或当前窗口被遮挡、最小化时，正在播放的视频或进行的视频通话会进入画中画。</translation>
+<translation id="8210837227269712628">当前位于 <ph name="SITE"/></translation>
 <translation id="8212388460228771668">读取扩展的网络请求</translation>
 <translation id="8213146275062996953">Apple 智能功能在系统设置中被关闭了。</translation>
 <translation id="8223295325435703569">服务器已经设置好了，但目前还没有响应。请几分钟后再试一次。</translation>
@@ -1666,6 +1689,7 @@
 <translation id="8925161336885365847">可以咨询你当前所在的页面相关内容，或者任何其他问题。</translation>
 <translation id="8926389886865778422">不再询问</translation>
 <translation id="8946542003033106993">当你将鼠标悬停在 <ph name="HOSTS"/> 的各标签页上时，系统会显示这些页面中的最新内容。该功能在页面之外独立运行，且无法将读取到的信息发送到其他地方。</translation>
+<translation id="8950138573749474912">{COUNT, plural, =1 {将标签页静音} other {将 # 个标签页静音}}</translation>
 <translation id="8957762313041272117">实时字幕</translation>
 <translation id="8960368101973517544">从档案中删除</translation>
 <translation id="8963580025412941296">重新加载会忽略缓存；此时会显示开发者工具栏</translation>
@@ -1684,6 +1708,7 @@
 <translation id="8992117551007229513">{COUNT, plural, =1 {1 项} other {# 项}}</translation>
 <translation id="8993069092174683065">服务器正在忙碌中，请稍后再试。</translation>
 <translation id="8993764040348158697">访问该网址时没有得到任何响应（404 错误）。请检查端点 URL 是否正确。</translation>
+<translation id="8994818212670330826">尚未选择图片</translation>
 <translation id="8997665313128081133">已删除用于<ph name="SITES"/>的 Boost 数据</translation>
 <translation id="9000620965499140325">插件中的 manifest.json 文件地址</translation>
 <translation id="901056932090678152">在 Apple TV+、Netflix 等网站上，Compass 使用 Safari 的引擎通过 FairPlay 播放受保护的视频。这些网站会将 Compass 识别为 Safari。你可以在各网站的信息面板中开启或关闭此功能。</translation>
@@ -1712,6 +1737,7 @@
 <translation id="9078732837198607167">就是这个设备。要想停止同步，只需取消同步设置即可。</translation>
 <translation id="9080794110430656043">在该设备上，其文本、图表、图片和链接都会被删除。而那些显示该内容的标签页依然存在，但会显示“内容已删除”这样的提示。</translation>
 <translation id="9081066935355166402">设置已重置。</translation>
+<translation id="9081310785685058225">连按两下返回收藏时的网址</translation>
 <translation id="9094205627643854977">已删除插件<ph name="PLUGIN"/></translation>
 <translation id="9095188814789335916">编辑空间</translation>
 <translation id="9097988179186722185">Compass</translation>

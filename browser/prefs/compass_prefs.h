@@ -90,6 +90,35 @@ inline constexpr char kBrowserShortcutsFirst[] =
 inline constexpr char kToolbarActionsInSiteInfo[] =
     "compass.sidebar.toolbar_actions_in_site_info";
 
+// Whether the window keeps upstream's toolbar (back, forward, reload, the
+// address field, extensions, the app menu) across the top beside the
+// sidebar, instead of the sidebar header holding them under the pill
+// (docs/design/command-bar.md, "Toolbar on top"). The sidebar header then
+// keeps only its top row. Default off.
+inline constexpr char kShowToolbar[] = "compass.toolbar.show";
+
+// Whether New Tab opens a tab, a "New Tab" entry in Today showing the empty
+// page (and the start page set below), instead of the command bar with no tab
+// until a result is picked (docs/design/command-bar.md, "Start page"). Default
+// off.
+inline constexpr char kNewTabOpensTab[] = "compass.new_tab.opens_tab";
+// What that tab, and a window's own empty page, show while kNewTabOpensTab is
+// on: NewTabPage.
+inline constexpr char kNewTabPage[] = "compass.new_tab.page";
+enum class NewTabPage {
+  // The empty page: the space's tint.
+  kEmpty = 0,
+  // The empty page with kNewTabImage over it.
+  kImage = 1,
+  // kNewTabURL, loaded in the new tab.
+  kWebsite = 2,
+};
+// The start page's picture: a file name in the profile's folder, copied there
+// when picked (NewTabPage::kImage). Empty for none.
+inline constexpr char kNewTabImage[] = "compass.new_tab.image";
+// The website a new tab loads (NewTabPage::kWebsite).
+inline constexpr char kNewTabURL[] = "compass.new_tab.url";
+
 // What the command bar centers itself on (#12; docs/design/command-bar.md,
 // "Placement"): CommandBarCentering. Default the page.
 inline constexpr char kCommandBarCentering[] = "compass.command_bar.centering";

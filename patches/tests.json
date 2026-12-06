@@ -93,6 +93,18 @@
   "patches/chrome-android-java-src-org-chromium-chrome-browser-download-DownloadManagerService.java.patch": {
     "manual": "Downloads in a second profile's window show and complete in its downloads list."
   },
+  "patches/chrome-android-java-src-org-chromium-chrome-browser-download-DownloadNotificationFactory.java.patch": {
+    "manual": "On Android, an APK download waiting for its prompt shows \"Waiting for your OK · Tap to review\" in its notification, without Pause; other downloads show their progress."
+  },
+  "patches/chrome-android-java-src-org-chromium-chrome-browser-download-DownloadNotificationService.java.patch": {
+    "manual": "On Android, an APK download waiting for its prompt shows \"Waiting for your OK · Tap to review\" in its notification, without Pause."
+  },
+  "patches/chrome-android-java-src-org-chromium-chrome-browser-download-DownloadUtils.java.patch": {
+    "manual": "On Android, tapping a download notification that opens the downloads (one waiting for its prompt, or one that can't be opened) shows Compass's Downloads screen, not Chrome's download home."
+  },
+  "patches/chrome-android-java-src-org-chromium-chrome-browser-download-SystemDownloadNotifier.java.patch": {
+    "manual": "On Android, an APK download waiting for its prompt shows \"Waiting for your OK · Tap to review\" in its notification, without Pause."
+  },
   "patches/chrome-android-java-src-org-chromium-chrome-browser-download-items-OfflineContentAggregatorNotificationBridgeUiFactory.java.patch": {
     "manual": "Download notifications appear for downloads in every profile."
   },
@@ -247,11 +259,20 @@
       "DevModeBrowserTest.NetworkPanelHasEarlierRequests"
     ]
   },
+  "patches/chrome-browser-download-android-dangerous_download_dialog_bridge.cc.patch": {
+    "manual": "On Android, an APK download whose tab was closed before it finished still shows its \"File might be harmful\" prompt and isn't removed."
+  },
+  "patches/chrome-browser-download-android-download_controller.cc.patch": {
+    "manual": "On Android, an APK download whose tab was closed before it finished still shows its \"File might be harmful\" prompt and isn't removed."
+  },
   "patches/chrome-browser-download-android-download_manager_service.cc.patch": {
     "manual": "On Android, downloads from a second profile's window appear in its downloads list."
   },
   "patches/chrome-browser-download-android-items-offline_content_aggregator_factory_android.cc.patch": {
     "manual": "On Android, each profile's window's downloads home lists that profile's downloads."
+  },
+  "patches/chrome-browser-download-android-java-src-org-chromium-chrome-browser-download-DangerousDownloadDialogBridge.java.patch": {
+    "manual": "On Android, Back on an APK's \"File might be harmful\" prompt keeps the download waiting: the prompt comes back when Compass returns and from the Downloads screen's Review."
   },
   "patches/chrome-browser-download-android-java-src-org-chromium-chrome-browser-download-items-OfflineContentAggregatorFactory.java.patch": {
     "manual": "Downloads home lists each window's profile's downloads."
@@ -596,6 +617,11 @@
   "patches/chrome-browser-ui-toolbar-chrome_location_bar_model_delegate.cc.patch": {
     "gap": "SidebarHeaderBrowserTest: on chrome://version, the LocationBarModel's formatted full URL reads compass://version."
   },
+  "patches/chrome-browser-ui-toolbar-pinned_toolbar-pinned_toolbar_actions_model.cc.patch": {
+    "tests": [
+      "DownloadsBubbleBrowserTest.ButtonStaysPinned"
+    ]
+  },
   "patches/chrome-browser-ui-ui_features.cc.patch": {
     "tests": [
       "CompassSidebarBrowserTest.HoverCards"
@@ -731,6 +757,11 @@
   "patches/chrome-browser-ui-views-frame-windows_caption_button.cc.patch": {
     "gap": "In compass_sidebar_browsertest.cc (Windows), check the caption buttons' size equals compass::GetCompactCaptionButtonSize() (36x24)."
   },
+  "patches/chrome-browser-ui-views-frame-windows_taskbar_icon_updater.cc.patch": {
+    "tests": [
+      "CompassProfileSwitchBrowserTest.WindowsCloseAfterASwitch"
+    ]
+  },
   "patches/chrome-browser-ui-views-location_bar-location_bar_bubble_delegate_view.cc.patch": {
     "tests": [
       "SidebarHeaderBrowserTest.BubblesAnchoredInTheHeaderOpenTowardThePage",
@@ -740,6 +771,11 @@
   "patches/chrome-browser-ui-views-location_bar-location_bar_view.cc.patch": {
     "tests": [
       "SidebarHeaderBrowserTest.ContentSettingIconsInThePill"
+    ]
+  },
+  "patches/chrome-browser-ui-views-omnibox-omnibox_view_views.cc.patch": {
+    "tests": [
+      "SidebarHeaderBrowserTest.ShowToolbar"
     ]
   },
   "patches/chrome-browser-ui-views-overlay-BUILD.gn.patch": "build",
@@ -803,6 +839,11 @@
   },
   "patches/chrome-browser-ui-views-tabs-vertical-vertical_tab_strip_top_container.h.patch": {
     "gap": "SidebarHeaderBrowserTest.ButtonsDontDragTheWindow: NonClientHitTest over a header button is HTCLIENT, over empty header HTCAPTION."
+  },
+  "patches/chrome-browser-ui-views-toolbar-pinned_action_toolbar_button_menu_model.cc.patch": {
+    "tests": [
+      "DownloadsBubbleBrowserTest.ButtonStaysPinned"
+    ]
   },
   "patches/chrome-browser-ui-views-toolbar-toolbar_button.cc.patch": {
     "tests": [
@@ -883,6 +924,9 @@
   "patches/chrome-common-chrome_paths_mac.mm.patch": {
     "gap": "UserDataDirMacTest.DefaultUserDataDirIsCompass: chrome::GetDefaultUserDataDirectory() ends in 'Compass'."
   },
+  "patches/chrome-common-media-cdm_registration.cc.patch": {
+    "manual": "On Windows, Compass offers software secure PlayReady (SL2000): requestMediaKeySystemAccess('com.microsoft.playready.recommendation.2000', avc1) resolves, and Netflix in Edge mode plays on a 1080p screen (docs/design/playready.md, \"Software secure\")."
+  },
   "patches/chrome-common-url_constants.h.patch": {
     "gap": "A browser test runs IDC_HELP_PAGE_VIA_MENU and expects a tab at github.com/Compass-Browser/Compass/issues."
   },
@@ -927,7 +971,8 @@
       "PageTranslationBrowserTest.TranslatesAndRestores",
       "WebKitUrlPlayerBrowserTest.FairPlayTakesEac3",
       "WebKitUrlPlayerBrowserTest.ClearsStaleSiteDataOnce",
-      "PresentAsEdgeBrowserTest.WidevineBesidePlayReady"
+      "PresentAsEdgeBrowserTest.WidevineBesidePlayReady",
+      "PresentAsEdgeBrowserTest.MSMediaKeysOnEdgePages"
     ]
   },
   "patches/chrome-tools-build-win-create_installer_archive.py.patch": {
@@ -942,8 +987,20 @@
   "patches/components-cdm-common-playready.gni.patch": {
     "manual": "On Windows a PlayReady site plays protected video (com.microsoft.playready offered)."
   },
+  "patches/components-cdm-common-playready_cdm_common.h.patch": {
+    "manual": "On Windows, Compass offers software secure PlayReady (SL2000): requestMediaKeySystemAccess('com.microsoft.playready.recommendation.2000', avc1) resolves, and Netflix in Edge mode plays on a 1080p screen (docs/design/playready.md, \"Software secure\")."
+  },
   "patches/components-cdm-renderer-android_key_system_info.cc.patch": "build",
   "patches/components-cdm-renderer-external_clear_key_key_system_info.cc.patch": "build",
+  "patches/components-cdm-renderer-key_system_support_update.cc.patch": {
+    "manual": "On Windows, Compass offers software secure PlayReady (SL2000): requestMediaKeySystemAccess('com.microsoft.playready.recommendation.2000', avc1) resolves, and Netflix in Edge mode plays on a 1080p screen (docs/design/playready.md, \"Software secure\")."
+  },
+  "patches/components-cdm-renderer-playready_key_system_info.cc.patch": {
+    "manual": "On Windows, Compass offers software secure PlayReady (SL2000): requestMediaKeySystemAccess('com.microsoft.playready.recommendation.2000', avc1) resolves, and Netflix in Edge mode plays on a 1080p screen (docs/design/playready.md, \"Software secure\")."
+  },
+  "patches/components-cdm-renderer-playready_key_system_info.h.patch": {
+    "manual": "On Windows, Compass offers software secure PlayReady (SL2000): requestMediaKeySystemAccess('com.microsoft.playready.recommendation.2000', avc1) resolves, and Netflix in Edge mode plays on a 1080p screen (docs/design/playready.md, \"Software secure\")."
+  },
   "patches/components-content_settings-core-browser-content_settings_registry.cc.patch": {
     "tests": [
       "CompassAutoPipBrowserTest.LeavingAndComingBack"
@@ -1042,6 +1099,11 @@
       "CompassSafeStorageTest.*"
     ]
   },
+  "patches/components-remote_cocoa-app_shim-browser_native_widget_window_mac.mm.patch": {
+    "tests": [
+      "SidebarHeaderBrowserTest.ToolbarSpansTheCard"
+    ]
+  },
   "patches/components-resources-default_100_percent-chromium-favicon_product.png.patch": "build",
   "patches/components-resources-default_100_percent-chromium-product_logo.png.patch": "build",
   "patches/components-resources-default_100_percent-chromium-product_logo_white.png.patch": "build",
@@ -1102,6 +1164,12 @@
   "patches/components-viz-service-display_embedder-output_presenter_gl.cc.patch": {
     "manual": "Play a WebKit-player video on macOS, also inside a CSS effect, and check the picture shows instead of a black hole."
   },
+  "patches/content-browser-media-cdm_registry_impl.cc.patch": {
+    "manual": "On Windows, Compass offers software secure PlayReady (SL2000): requestMediaKeySystemAccess('com.microsoft.playready.recommendation.2000', avc1) resolves, and Netflix in Edge mode plays on a 1080p screen (docs/design/playready.md, \"Software secure\")."
+  },
+  "patches/content-browser-media-media_interface_proxy.cc.patch": {
+    "manual": "On Windows, Compass offers software secure PlayReady (SL2000): requestMediaKeySystemAccess('com.microsoft.playready.recommendation.2000', avc1) resolves, and Netflix in Edge mode plays on a 1080p screen (docs/design/playready.md, \"Software secure\")."
+  },
   "patches/content-browser-media-session-media_session_impl.cc.patch": {
     "tests": [
       "CompassCallPipBrowserTest.CallInAFrame"
@@ -1150,6 +1218,11 @@
     "gap": "Add a WebKitUrlPlayerBrowserTest case: requestMediaKeySystemAccess('com.apple.fps') with initDataTypes ['sinf'] and ['skd'] keeps them in the configuration."
   },
   "patches/media-base-eme_constants.h.patch": "build",
+  "patches/media-base-key_systems_impl.cc.patch": {
+    "tests": [
+      "PresentAsEdgeBrowserTest.LegacyPlayReadyName"
+    ]
+  },
   "patches/media-base-pipeline_impl.cc.patch": {
     "tests": [
       "WebKitUrlPlayerBrowserTest.PlaysWithAPicture"
@@ -1187,6 +1260,9 @@
     ]
   },
   "patches/media-mojo-clients-BUILD.gn.patch": "build",
+  "patches/media-mojo-services-media_foundation_service.cc.patch": {
+    "manual": "On Windows, Compass offers software secure PlayReady (SL2000): requestMediaKeySystemAccess('com.microsoft.playready.recommendation.2000', avc1) resolves, and Netflix in Edge mode plays on a 1080p screen (docs/design/playready.md, \"Software secure\")."
+  },
   "patches/third_party-blink-renderer-core-html-html_anchor_element.cc.patch": {
     "gap": "Add a PeekBrowserTest case that Option+click shows Peek without the ui::kDoubleClickTimeMs delay (e.g. a mock clock or a navigation started before the delay)."
   },

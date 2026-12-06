@@ -30,10 +30,15 @@ export function getHtml(this: CompassSidebarAppElement) {
     </div>` : nothing}
   ${repeat(this.getFavorites_(), (node: Node) => node.id, (node: Node) => html`
     <div class="tile" role="listitem" draggable="true" tabindex="-1"
-        data-node-id="${node.id}" title="${node.customTitle || node.title || node.url}"
+        data-node-id="${node.id}" title="${this.getTileTitle_(node)}"
         ?active="${this.isActive_(node)}" ?unloaded="${!node.live}"
-        ?claude="${node.claude}" @click="${this.onTileClick_}">
-      <img class="favicon" alt="" src="${this.getFaviconUrl_(node.url, 32)}">
+        ?claude="${node.claude}" ?away="${this.isTileAway_(node)}"
+        @click="${this.onTileClick_}" @dblclick="${this.onTileDblclick_}">
+      <img class="favicon" alt=""
+          src="${this.getFaviconUrl_(node.savedUrl || node.url, 32)}">
+      ${node.offSavedSite ? html`
+        <img class="tile-site" alt=""
+            src="${this.getFaviconUrl_(node.url, 16)}">` : nothing}
       ${node.badgeCount ? html`
         <span class="tile-badge" role="status"
             aria-label="${this.getBadgeLabel_(node)}"></span>` :
@@ -43,7 +48,8 @@ export function getHtml(this: CompassSidebarAppElement) {
             ?muted="${this.isMuted_(node)}"
             aria-label="${this.getAudioLabel_(node)}"
             title="${this.getAudioLabel_(node)}"
-            @click="${this.onTileAudioClick_}">
+            @click="${this.onTileAudioClick_}"
+            @dblclick="${this.onTileAudioDblclick_}">
           ${speakerIcon(this.isMuted_(node))}
         </button>` : nothing}
     </div>`)}
@@ -66,7 +72,8 @@ export function getHtml(this: CompassSidebarAppElement) {
         @dragstart="${this.onDragstart_}"
         @dragover="${this.onDragover_}" @dragleave="${this.onDragleave_}"
         @drop="${this.onDrop_}" @dragend="${this.onDragend_}"
-        @folder-toggle="${this.onFolderToggle_}">
+        @folder-toggle="${this.onFolderToggle_}"
+        @tab-click="${this.onTabClick_}">
       ${this.roomNotices_.map((notice: RoomNotice) => html`
         <div class="room-notice" role="status">
           <span>${notice.text}</span>
@@ -111,7 +118,7 @@ export function getHtml(this: CompassSidebarAppElement) {
             </div>` : nothing}
           ${repeat(this.getPinned_(), (node: Node) => node.id,
                    (node: Node) => html`
-            <compass-sidebar-node .node="${node}" .activeId="${this.activeId_}"
+            <compass-sidebar-node .node="${node}" .activeId="${this.activeId_}" .selectedIds="${this.selectedIds_}"
                 .profileId="${this.getProfileId_()}" pinned>
             </compass-sidebar-node>`)}
         </div>
@@ -153,7 +160,7 @@ export function getHtml(this: CompassSidebarAppElement) {
           ?dragging="${this.dragActive_ || this.linkDragging_}">
         ${repeat(this.getToday_(), (node: Node) => node.id,
                  (node: Node) => html`
-          <compass-sidebar-node .node="${node}" .activeId="${this.activeId_}"
+          <compass-sidebar-node .node="${node}" .activeId="${this.activeId_}" .selectedIds="${this.selectedIds_}"
               .profileId="${this.getProfileId_()}">
           </compass-sidebar-node>`)}
       </div>

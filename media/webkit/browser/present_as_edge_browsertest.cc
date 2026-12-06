@@ -116,20 +116,61 @@ IN_PROC_BROWSER_TEST_F(PresentAsEdgeBrowserTest, SwitchAndMovedSites) {
   EXPECT_FALSE(PresentsAsEdge());
 }
 
-// Edge's pages lose Widevine only while PlayReady is offered (this machine
-// has hardware DRM); other pages keep it.
+// Edge's pages keep Widevine, as Edge has it, whether or not PlayReady is
+// offered (Disney+ is sent to Widevine on Edge); other pages too.
 IN_PROC_BROWSER_TEST_F(PresentAsEdgeBrowserTest, WidevineBesidePlayReady) {
   Open(kListed);
-  const bool playready =
-      content::EvalJs(web_contents(),
-                      AccessScript("com.microsoft.playready.recommendation"))
-          .ExtractString() == "ok";
   EXPECT_EQ(content::EvalJs(web_contents(), AccessScript("com.widevine.alpha")),
-            playready ? "NotSupportedError" : "ok")
-      << "PlayReady " << (playready ? "offered" : "not offered");
+            "ok");
   Open(kOther);
   EXPECT_EQ(content::EvalJs(web_contents(), AccessScript("com.widevine.alpha")),
             "ok");
+}
+
+// Edge's pages have Edge's legacy window.MSMediaKeys (edge_page.js), which
+// Netflix asks before it picks PlayReady: its statics answer, Widevine is
+// never a yes, and Dolby Vision never "probably". Other pages don't have it.
+IN_PROC_BROWSER_TEST_F(PresentAsEdgeBrowserTest, MSMediaKeysOnEdgePages) {
+  Open(kListed);
+  EXPECT_EQ(content::EvalJs(web_contents(), R"(
+      typeof MSMediaKeys.isTypeSupported + ' ' +
+      typeof MSMediaKeys.isTypeSupportedWithFeatures)"),
+            "function function");
+  EXPECT_EQ(content::EvalJs(web_contents(),
+                            "MSMediaKeys.isTypeSupported('com.widevine.alpha',"
+                            " 'video/mp4; codecs=\"avc1.640028\"')"),
+            false);
+  EXPECT_EQ(content::EvalJs(web_contents(), R"(
+      MSMediaKeys.isTypeSupportedWithFeatures(
+          'com.microsoft.playready.recommendation.3000',
+          'video/mp4;codecs="hvc1,mp4a";features="ext-profile=dvhe.05"'))"),
+            "");
+  Open(kOther);
+  EXPECT_EQ(content::EvalJs(web_contents(), "'MSMediaKeys' in window"), false);
+}
+
+// Edge's legacy PlayReady name, com.microsoft.playready, gets what the
+// default key system gets, at each robustness: PlayReady where this machine
+// has it, NotSupportedError where it doesn't (media/base/key_systems_impl.cc
+// patch).
+IN_PROC_BROWSER_TEST_F(PresentAsEdgeBrowserTest, LegacyPlayReadyName) {
+  Open(kListed);
+  auto access = [&](const std::string& key_system,
+                    const std::string& robustness) {
+    return content::EvalJs(
+               web_contents(),
+               "navigator.requestMediaKeySystemAccess('" + key_system +
+                   R"(', [{initDataTypes: ['cenc'], videoCapabilities: [{
+                       contentType: 'video/mp4; codecs="avc1.640028"',
+                       robustness: ')" +
+                   robustness + R"('}]}]).then(() => 'ok', e => e.name))")
+        .ExtractString();
+  };
+  for (const char* robustness : {"", "2000", "3000"}) {
+    EXPECT_EQ(access("com.microsoft.playready", robustness),
+              access("com.microsoft.playready.recommendation", robustness))
+        << "robustness '" << robustness << "'";
+  }
 }
 
 }  // namespace

@@ -5,6 +5,7 @@
 #ifndef COMPASS_BROWSER_UI_VIEWS_SIDEBAR_SIDEBAR_HEADER_H_
 #define COMPASS_BROWSER_UI_VIEWS_SIDEBAR_SIDEBAR_HEADER_H_
 
+#include <array>
 #include <memory>
 #include <optional>
 #include <string>
@@ -20,6 +21,7 @@
 #include "chrome/browser/ui/views/location_bar/icon_label_bubble_view.h"
 #include "chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_top_container.h"
 #include "components/prefs/pref_change_registrar.h"
+#include "third_party/skia/include/core/SkColor.h"
 #include "ui/base/interaction/element_identifier.h"
 #include "ui/base/metadata/metadata_header_macros.h"
 #include "ui/base/unowned_user_data/scoped_unowned_user_data.h"
@@ -47,6 +49,7 @@ class VerticalTabStripStateController;
 }  // namespace tabs
 
 namespace views {
+class Background;
 class BubbleAnchor;
 class Button;
 class ImageButton;
@@ -59,6 +62,8 @@ class ContextMenuController;
 }  // namespace views
 
 namespace compass {
+
+class CollapseButtonWatcher;
 
 class TranslateContextMenu;
 class TranslatePillMenu;
@@ -98,6 +103,8 @@ class SidebarHeader : public VerticalTabStripTopContainer,
 
   static SidebarHeader* From(BrowserWindowInterface* browser);
 
+  BrowserWindowInterface* browser() const { return browser_; }
+
   // The text the pill shows for |url|.
   static std::u16string GetPillText(const GURL& url);
 
@@ -108,6 +115,11 @@ class SidebarHeader : public VerticalTabStripTopContainer,
 
   // Whether the toolbar's controls are here, so the toolbar is hidden.
   bool HoldsToolbarControls() const { return !moved_views_.empty(); }
+
+  // Whether the window shows the toolbar in Compass's look
+  // (prefs::kShowToolbar in vertical tab mode): the top of the page's card,
+  // with the header's rounded hovers and pill, without the profile button.
+  bool StylesToolbar() const;
 
   // Whether the extensions and pinned actions (downloads among them) are
   // held here but shown in the site information popup instead of a row under
@@ -167,6 +179,22 @@ class SidebarHeader : public VerticalTabStripTopContainer,
   BackForwardButton* forward_button_for_testing() { return forward_; }
   ReloadButton* reload_button_for_testing() { return reload_; }
   views::LabelButton* pill_for_testing() { return pill_; }
+  views::View* collapse_button_for_testing() { return collapse_button_; }
+
+  // The toolbar's button that expands the collapsed sidebar, at its start:
+  // shown while it's styled and the card covers the collapse button's
+  // place, as the same button (its icon and tooltip are upstream's collapse
+  // action's, which say "expand" then).
+  void UpdateToolbarExpandButton();
+  // The toolbar's leading inset that puts it where the collapse button is
+  // centered, while it shows; none otherwise.
+  std::optional<int> GetToolbarExpandButtonInset() const;
+  // UpdateToolbarExpandButton() from the toolbar's layout, which lays it
+  // out next.
+  void UpdateToolbarExpandButtonInLayout();
+  views::LabelButton* toolbar_expand_button_for_testing() {
+    return toolbar_expand_;
+  }
   views::ImageButton* site_info_button_for_testing() { return site_info_; }
   views::ImageButton* reader_button_for_testing() { return reader_; }
   views::LabelButton* translate_button_for_testing() { return translate_; }
@@ -238,6 +266,33 @@ class SidebarHeader : public VerticalTabStripTopContainer,
   void OnModeChanged(tabs::VerticalTabStripStateController* controller);
   // prefs::kToolbarActionsInSiteInfo changed.
   void OnToolbarActionsPlacementChanged();
+  // Whether the header should hold the toolbar's controls: in vertical tab
+  // mode, unless the user keeps the toolbar (prefs::kShowToolbar).
+  bool ShouldHoldToolbarControls() const;
+  // Takes or returns the toolbar's controls as ShouldHoldToolbarControls()
+  // says.
+  void UpdateToolbarControls();
+  // prefs::kShowToolbar changed.
+  void OnShowToolbarChanged();
+  // Gives the toolbar Compass's look, or upstream's back, as StylesToolbar()
+  // says: the profile button and the divider before it, the address field's
+  // focus ring, and a theme change so the address field and the buttons'
+  // hovers repaint (GetToolbarLocationBarBackground(),
+  // GetSidebarHeaderButtonCornerRadius()).
+  void UpdateToolbarStyle();
+  // The toolbar's button that expands the collapsed sidebar, at its start:
+  // shown while it's styled and the sidebar is collapsed, with the collapse
+  // button's icon and tooltip (they say "expand" then).
+  void OnToolbarExpandPressed();
+  // Whether the card's edge has passed under the collapse button's place.
+  bool ToolbarExpandButtonFits() const;
+  // The collapse button's center as the toolbar's expand button takes over
+  // (toggle_center_x_), no further left than the collapsed toolbar allows.
+  std::optional<int> GetToolbarToggleCenterX() const;
+  // The toolbar's x in the window, as the layout under way puts it.
+  int GetToolbarXInWidget() const;
+  // Notes where the collapse button is (toggle_center_x_), open.
+  void RecordToggleCenter();
   // Shows the downloads' progress around the site info button while the
   // toolbar actions are in site info (the downloads button isn't drawn).
   void UpdateDownloadRing();
@@ -325,6 +380,29 @@ class SidebarHeader : public VerticalTabStripTopContainer,
   PrefChangeRegistrar pref_change_registrar_;
   // prefs::kToolbarActionsInSiteInfo.
   bool toolbar_actions_in_site_info_ = false;
+  // prefs::kShowToolbar: the toolbar keeps its controls, and the header only
+  // its top row (no back, forward, reload or pill).
+  bool show_toolbar_ = false;
+  // Whether UpdateToolbarStyle() last gave the toolbar Compass's look, and
+  // what it changed: the dividers after the extensions and after the pinned
+  // actions, as they were.
+  bool toolbar_styled_ = false;
+  // Paints the toolbar in the space's look while styled (ToolbarLook).
+  raw_ptr<views::View> toolbar_look_ = nullptr;
+  // Expands the collapsed sidebar, in the styled toolbar
+  // (UpdateToolbarExpandButton()).
+  raw_ptr<views::LabelButton> toolbar_expand_ = nullptr;
+  base::CallbackListSubscription collapse_subscription_;
+  base::CallbackListSubscription collapse_action_subscription_;
+  // The collapse button's center from the window's leading edge, laid out
+  // open with the toolbar (RecordToggleCenter()).
+  std::optional<int> toggle_center_x_;
+  bool in_toolbar_layout_ = false;
+  std::unique_ptr<CollapseButtonWatcher> collapse_button_watcher_;
+  // Upstream's actions, for the expand button's.
+  raw_ptr<actions::ActionItem> actions_root_ = nullptr;
+  std::array<gfx::Size, 2> toolbar_divider_sizes_;
+  std::array<gfx::Insets, 2> toolbar_divider_margins_;
   // Downloads in progress, watched while the toolbar actions are in site
   // info; the ring is site info's background.
   std::unique_ptr<DownloadProgress> download_progress_;
@@ -352,6 +430,35 @@ std::optional<int> GetSidebarHeaderButtonCornerRadius(
 // For GetToolbarInkDropInsets() (see patches/): the height of the hover of
 // a toolbar button the header holds, the pill's and the sidebar's rows', so
 // they line up; nullopt for upstream's own.
+// For LocationBarView::RefreshBackground() (see patches/): the address
+// field's background in Compass's toolbar (SidebarHeader::StylesToolbar()), a
+// rounded rectangle as the header's pill, or null for upstream's.
+// The middle of |toolbar|'s height, in its widget: where the sidebar
+// header's row and the caption buttons go while it shows ("Show the
+// toolbar").
+int GetToolbarCenterYInWidget(const views::View* toolbar);
+
+// For OmniboxViewViews::OnMousePressed() (see patches/): in Compass's
+// toolbar, a press on the address field opens the command bar over it, as
+// Ctrl+L does (docs/design/command-bar.md, "Toolbar on top"). Returns
+// whether it did; upstream's field takes the press otherwise.
+bool OpenCommandBarForAddressField(const views::View* field);
+// For LocationBarView::UpdateFocusBehavior() (see patches/): whether the
+// address field opens the command bar instead of taking focus, so it never
+// takes focus (and never opens upstream's suggestions over the bar).
+bool AddressFieldOpensCommandBar(const views::View* field);
+
+// For LocationBarView::RefreshBackground() (see patches/): the address
+// field's color in Compass's toolbar, the space's card color as in its
+// bubbles (bubble_look.h); nullopt for upstream's.
+std::optional<SkColor> GetToolbarLocationBarColor(
+    const views::View* location_bar);
+
+std::unique_ptr<views::Background> GetToolbarLocationBarBackground(
+    const views::View* location_bar,
+    SkColor background_color,
+    SkColor border_color);
+
 std::optional<int> GetSidebarHeaderButtonHighlightSize(
     const views::View* button);
 

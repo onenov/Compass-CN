@@ -262,6 +262,21 @@ clears it when the tab leaves; moves within Pinned keep it.
   Page as Pinned URL** (`kSetSavedUrl`) and **Back to Pinned URL**
   (`kBackToSavedUrl`, which navigates the live tab, or points the unloaded
   entry back); favorites say "Favorite URL".
+- A pinned row shows its pinned URL's icon, not its page's, so the icon
+  changes only when the user sets another pinned URL. The page gets
+  `Node.saved_url`, which `NodeChanged()` also carries.
+- A favorite's tile shows its favorite URL's icon too. On another site
+  (`Node.off_saved_site`: another registrable domain, or host where there
+  is none, so mail.google.com and docs.google.com are one site), that
+  site's icon sits in the tile's bottom corner, ringed like the badge, and
+  the tooltip's second line says "Now on <host>". Away from its favorite
+  URL, double-clicking the tile goes back, as the menu item does (a
+  double click on its speaker doesn't); the tooltip's last line says so.
+- As in Arc, double-clicking such a pinned tab's favicon goes back too
+  (`PageHandler.BackToSavedUrl()`, issue #15). While the tab is away, the
+  favicon says so in its tooltip and shows the hover background × has. At
+  its pinned URL, or in Today, the double click names the tab, as on the
+  rest of the row.
 - Saved in the sidebar file (`saved_url`, `saved_title`; a file from before
   gives each pinned tab the page it had) and synced
   (`CompassNode.saved_url`/`saved_title`; a node without them, from an older
@@ -735,6 +750,48 @@ shortcut that moves the focus from the page to the sidebar yet.
 
 Favorites tiles come before these rows; see command-bar.md, "Slice 4",
 "Keyboard".
+
+## Selecting several entries
+
+Goal: act on several tabs at once (issue #14), as in Finder and Arc.
+
+- **Selecting** (the page, `app.ts`): Cmd+click (Ctrl+click on Windows
+  and Linux; on macOS Ctrl+click is the context menu) adds an entry to the
+  selection or takes it out; the first one also takes in the active entry.
+  Shift+click selects from the anchor (the entry last clicked, else the
+  active one) to the clicked one, as the list shows them (collapsed
+  folders' entries left out); Cmd+Shift+click adds that range. Neither
+  shows the clicked tab. A plain click on a tab or a favorite, Esc in the
+  list, or a right-click outside the selection ends it.
+- **What** can be selected: tabs and splits of Pinned and Today (a pane
+  selects its split), not favorites or folders. Entries that leave (closed,
+  moved away, another space shown) leave the selection
+  (`pruneSelection_()`, before each render). Selected rows get
+  `[selected]`, a tint of the accent.
+- **Acting**, with two or more selected:
+  - **Right-click** a selected row: the selection's menu
+    (`ShowSelectionMenu()`, `SidebarPageHandler::CreateSelectionMenu()`):
+    Pin # Tabs or Unpin # Tabs (Unpin when every one is pinned), Mute or
+    Unmute their open tabs (Unmute when every one is muted), New Folder
+    with # Tabs (where the first is; its name then shows to be typed),
+    Move to Space ▸, and Close # Tabs.
+  - **Delete or Backspace** on a selected row closes them all
+    (`CloseNodes()`).
+  - **Dragging** a selected row moves them all, in order, to where it's
+    dropped (`MoveNodes()`: each goes before the first entry at the drop
+    slot that isn't moving), into Pinned, Today, a folder or the favorites;
+    not into a split, and not outside the window.
+  - **Cmd+D** (Ctrl+D) pins or unpins them all: the page sends the
+    selection (`SetSelection()`, kept by `WindowFeatures`), and
+    `TogglePinActiveEntry()` takes it over the active tab
+    (`TogglePinnedAll()`, shortcuts.md).
+- **Closing** several is one step for Cmd+Z (`ClosedEntries::ScopedStep`
+  around each `CloseSidebarEntry()`). Pinning and unpinning keep their
+  order: pinned at the end of Pinned, unpinned at the top of Today.
+- Desktop only for now.
+- Tests: `SidebarPageHandlerTest.SelectionMenu`, `ClosesSeveralAsOneStep`,
+  `MovesSeveralInOrder`, `PinShortcutTakesTheSelection`,
+  `PinToggleTest.SeveralEntries`, `CompassSidebarBrowserTest.SelectsSeveralEntries`.
 
 ## Recent tabs
 

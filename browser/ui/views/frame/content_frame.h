@@ -61,6 +61,23 @@ int GetContentsTopBarHeight(const views::View* container);
 // patches/); defined with the window frame, in //compass/browser/ui.
 bool IsFrameTranslucent(const views::View* browser_view);
 
+// Whether |browser_view|'s toolbar shows as the top of the card ("Show the
+// toolbar", docs/design/command-bar.md "Toolbar on top"): it takes the
+// card's top corners, and the page's are square. Upstream's layout asks
+// (see patches/); defined with the sidebar header, in //compass/browser/ui.
+bool HasToolbarInCard(const views::View* browser_view);
+
+// The toolbar's extra leading inset as the card's top: room for the caption
+// buttons beside it (macOS, the sidebar collapsed). Upstream's layout sets
+// it and the toolbar's adds it to its margin (see patches/); defined with
+// the sidebar header.
+void SetToolbarLeadingInset(views::View* toolbar, int inset);
+int GetToolbarLeadingInset(const views::View* toolbar);
+// Where upstream's layout puts the toolbar (its top container) in the
+// browser view, set as it lays it out: ahead of the toolbar's bounds while
+// the sidebar's motion moves it.
+void SetToolbarLayoutX(views::View* toolbar, int x);
+
 }  // namespace compass
 
 #endif  // COMPASS_BROWSER_UI_VIEWS_FRAME_CONTENT_FRAME_H_

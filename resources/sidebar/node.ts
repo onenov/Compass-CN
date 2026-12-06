@@ -11,6 +11,9 @@ import {getHtml} from './node.html.js';
 import type {LiveFolderState, Node} from './sidebar.mojom-webui.js';
 import {AudioState, NodeType} from './sidebar.mojom-webui.js';
 
+// Cmd selects on macOS, Ctrl elsewhere (as the settings window's keys).
+const IS_MAC = navigator.userAgent.includes('Mac OS X');
+
 // A node with its live folder's state, which comes apart from the tree
 // (Page.LiveFolderStateChanged()).
 export type LiveNode = Node&{liveState?: LiveFolderState};
@@ -51,6 +54,9 @@ export class CompassSidebarNodeElement extends CrLitElement {
       // re-renders its children.
       node: {type: Object, hasChanged: () => true},
       activeId: {type: String},
+      // The entries selected together (docs/design/sidebar.md, "Selecting
+      // several entries"): tabs and splits. A new set at each change.
+      selectedIds: {type: Object},
       // Whose icons the entries show: the tree's profile.
       profileId: {type: String},
       // In the Pinned section, where × on an unloaded entry asks for a
@@ -67,6 +73,7 @@ export class CompassSidebarNodeElement extends CrLitElement {
 
   accessor node: Node|null = null;
   accessor activeId: string|null = null;
+  accessor selectedIds: Set<string> = new Set();
   accessor profileId: string|null = null;
   accessor pinned: boolean = false;
   accessor tree: Node|null = null;
@@ -225,16 +232,38 @@ export class CompassSidebarNodeElement extends CrLitElement {
     return i18nPlural('nodeUnseen', count);
   }
 
+  // A pinned tab shows its pinned URL's icon wherever it navigates: it
+  // changes only when the user sets another pinned URL (sidebar.md, "Pinned
+  // URL").
   protected getFaviconUrl_(node: Node): string {
-    return getFaviconUrl(node.url, 16, this.profileId);
+    return getFaviconUrl(node.savedUrl || node.url, 16, this.profileId);
+  }
+
+  // A pinned tab on another page than its pinned URL.
+  protected isAwayFromSavedUrl_(node: Node): boolean {
+    return !!node.savedUrl && !!node.url && node.url !== node.savedUrl;
   }
 
   protected getNodeId_(e: Event): string {
     return (e.currentTarget as HTMLElement).dataset['nodeId']!;
   }
 
-  protected onTabClick_(e: Event) {
-    SidebarBrowserProxy.getInstance().handler.activateNode(this.getNodeId_(e));
+  // A click shows the tab. With Shift (a range) or Cmd (Ctrl on Windows and
+  // Linux; on macOS Ctrl+click is the context menu) it only selects: the app
+  // keeps the selection (docs/design/sidebar.md, "Selecting several
+  // entries").
+  protected onTabClick_(e: MouseEvent) {
+    const toggle = IS_MAC ? e.metaKey : e.ctrlKey;
+    this.fire('tab-click', {
+      id: this.getNodeId_(e),
+      range: e.shiftKey,
+      toggle,
+    });
+  }
+
+  // Whether |node| (a tab or split row) is selected.
+  protected isSelected_(node: Node): boolean {
+    return this.selectedIds.has(node.id);
   }
 
   // This node, or one of its panes.
@@ -345,6 +374,27 @@ export class CompassSidebarNodeElement extends CrLitElement {
   protected onFolderTitleDblclick_(e: Event) {
     e.stopPropagation();
     this.startRename(this.node!.id);
+  }
+
+  // A pinned tab on another page than its pinned URL says, over its
+  // favicon, that a double click there goes back (sidebar.md, "Pinned
+  // URL"). Others keep the row's tooltip.
+  protected getFaviconTitle_(node: Node): string|undefined {
+    return this.isAwayFromSavedUrl_(node) ? i18n('nodeBackToPinnedUrl') :
+                                            undefined;
+  }
+
+  // As in Arc, double-clicking the favicon of a pinned tab that left its
+  // pinned URL goes back there. Elsewhere, or at its pinned URL, the double
+  // click names the tab, as on the rest of the row.
+  protected onFaviconDblclick_(e: Event) {
+    const id = this.getNodeId_(e);
+    const node = this.findNode_(id);
+    if (!node || !this.isAwayFromSavedUrl_(node)) {
+      return;
+    }
+    e.stopPropagation();
+    SidebarBrowserProxy.getInstance().handler.backToSavedUrl(id);
   }
 
   // As in Arc, double-clicking a tab names it.

@@ -4,6 +4,7 @@
 
 import {ColorChangeUpdater} from '//resources/cr_components/color_change_listener/colors_css_updater.js';
 import {CrLitElement} from '//resources/lit/v3_0/lit.rollup.js';
+import type {PropertyValues} from '//resources/lit/v3_0/lit.rollup.js';
 
 import {getCss} from './app.css.js';
 import {getHtml} from './app.html.js';
@@ -191,6 +192,7 @@ export class CompassSidebarAppElement extends CrLitElement {
       hasPinned_: {type: Boolean},
       today_: {type: Object},
       activeId_: {type: String},
+      selectedIds_: {type: Object},
       spaces_: {type: Array},
       activeSpaceId_: {type: String},
       nowPlaying_: {type: Array},
@@ -219,6 +221,16 @@ export class CompassSidebarAppElement extends CrLitElement {
   protected accessor hasPinned_: boolean = true;
   protected accessor today_: Node|null = null;
   protected accessor activeId_: string|null = null;
+  // Entries selected together (docs/design/sidebar.md, "Selecting several
+  // entries"): tabs and splits of Pinned and Today, never favorites. A new
+  // set at each change, so the rows see it.
+  protected accessor selectedIds_: Set<string> = new Set();
+  // Where Shift+click's range starts: the last entry clicked to select, else
+  // the active one.
+  private selectionAnchor_: string|null = null;
+  // What the browser was last told (setSelection()), so it hears changes
+  // only.
+  private sentSelection_: string = '';
   protected accessor spaces_: Space[] = [];
   protected accessor activeSpaceId_: string = '';
   // The now playing widgets above the spaces (docs/design/sidebar.md, "Now
@@ -248,6 +260,9 @@ export class CompassSidebarAppElement extends CrLitElement {
   private parents_: Map<string, Node> = new Map();
 
   private draggingId_: string|null = null;
+  // Several selected entries being dragged together, in order; empty
+  // otherwise.
+  private draggingIds_: string[] = [];
   private dropTarget_: DropTarget|null = null;
   // A space button dragged along the switcher, and the slot it would drop
   // in, counted with it in place.
@@ -370,7 +385,7 @@ export class CompassSidebarAppElement extends CrLitElement {
               this.editLiveFolder_(
                   parentId, folderId, this.getRow_((folderId ?? parentId)!))),
       router.activeNodeChanged.addListener(
-          (id: string|null) => this.activeId_ = id),
+          (id: string|null) => this.onActiveNodeChanged_(id)),
       router.setNowPlaying.addListener(
           (items: NowPlaying[]) => this.nowPlaying_ = items),
       router.setUpdateReady.addListener(
@@ -428,6 +443,12 @@ export class CompassSidebarAppElement extends CrLitElement {
     this.listenerIds_ = [];
   }
 
+  // Before each render: the selection keeps only entries still in the list.
+  override willUpdate(changed: PropertyValues<this>) {
+    super.willUpdate(changed);
+    this.pruneSelection_();
+  }
+
   protected getActiveSpaceName_(): string {
     return this.spaces_.find(space => this.isActiveSpace_(space))?.name ?? '';
   }
@@ -465,6 +486,26 @@ export class CompassSidebarAppElement extends CrLitElement {
     this.browserProxy_.handler.toggleArchive(
         Math.round(rect.left), Math.round(rect.top), Math.round(rect.width),
         Math.round(rect.height));
+  }
+
+  // A favorite's name, the site it went to when that's another one than its
+  // favorite URL's (its corner shows that site's icon), and, away from its
+  // favorite URL, that a double click goes back.
+  protected getTileTitle_(node: Node): string {
+    const lines = [node.customTitle || node.title || node.url];
+    if (node.offSavedSite) {
+      let site = node.url;
+      try {
+        site = new URL(node.url).host || node.url;
+      } catch {
+        // Not a URL the page can parse: the whole of it.
+      }
+      lines.push(i18nF('tileOnAnotherSite', site));
+    }
+    if (this.isTileAway_(node)) {
+      lines.push(i18n('tileBackToFavoriteUrl'));
+    }
+    return lines.join('\n');
   }
 
   protected getFaviconUrl_(url: string, size: number = 16): string {
@@ -669,9 +710,164 @@ export class CompassSidebarAppElement extends CrLitElement {
     return node.id === this.activeId_;
   }
 
+  // A tab or pane was clicked (node.ts): a plain click shows it and ends
+  // the selection; Cmd (Ctrl) adds or removes its entry, Shift selects the
+  // entries from the anchor to it. Neither shows it.
+  protected onTabClick_(
+      e: CustomEvent<{id: string, range: boolean, toggle: boolean}>) {
+    const {id, range, toggle} = e.detail;
+    const entry = this.entryIdOf_(id);
+    if (!range && !toggle) {
+      this.clearSelection_();
+      this.selectionAnchor_ = entry;
+      this.browserProxy_.handler.activateNode(id);
+      return;
+    }
+    const active = this.activeId_ ? this.entryIdOf_(this.activeId_) : null;
+    const activeSelectable =
+        active && this.getSelectableEntries_().includes(active) ? active :
+                                                                  null;
+    if (range) {
+      const order = this.getSelectableEntries_();
+      const anchor = this.selectionAnchor_ && order.includes(this.selectionAnchor_) ?
+          this.selectionAnchor_ :
+          activeSelectable ?? entry;
+      const from = order.indexOf(anchor);
+      const to = order.indexOf(entry);
+      if (from === -1 || to === -1) {
+        return;
+      }
+      const ids = order.slice(Math.min(from, to), Math.max(from, to) + 1);
+      // Cmd+Shift adds the range to what's selected.
+      this.setSelection_(
+          toggle ? [...this.getOrderedSelection_(), ...ids] : ids);
+      return;
+    }
+    // Cmd: the active entry counts as selected when a selection starts, as
+    // in Finder.
+    const selection = new Set(this.selectedIds_.size > 0 ?
+                                  this.selectedIds_ :
+                                  activeSelectable ? [activeSelectable] : []);
+    if (selection.has(entry)) {
+      selection.delete(entry);
+    } else {
+      selection.add(entry);
+    }
+    this.selectionAnchor_ = entry;
+    this.setSelection_([...selection]);
+  }
+
+  // |id|'s entry: a pane's split, else itself.
+  private entryIdOf_(id: string): string {
+    const parent = this.parents_.get(id);
+    return parent?.type === NodeType.kSplit ? parent.id : id;
+  }
+
+  // The entries a selection can hold, as the list shows them (top to
+  // bottom): tabs and splits of Pinned and Today, as far as they show.
+  private getSelectableEntries_(): string[] {
+    const ids: string[] = [];
+    for (const row of this.shadowRoot.querySelectorAll<HTMLElement>(
+             '#sections .tab[data-node-id]')) {
+      const entry = this.entryIdOf_(row.dataset['nodeId']!);
+      if (!ids.includes(entry)) {
+        ids.push(entry);
+      }
+    }
+    return ids;
+  }
+
+  // The selection in the list's order; entries hidden in a collapsed folder
+  // come last.
+  private getOrderedSelection_(): string[] {
+    const order = this.getSelectableEntries_();
+    const shown = order.filter(id => this.selectedIds_.has(id));
+    return [...shown, ...[...this.selectedIds_].filter(id => !order.includes(id))];
+  }
+
+  // Selects |ids| (in order, once each). One shows as selected, so a
+  // Cmd+click shows it took; the menu, Delete, a drag and Cmd+D act on the
+  // selection from two.
+  private setSelection_(ids: string[]) {
+    this.selectedIds_ = new Set(ids);
+    this.sendSelection_();
+  }
+
+  // Whether entry |id| is part of a selection of two or more.
+  private inSelection_(id: string): boolean {
+    return this.selectedIds_.size > 1 && this.selectedIds_.has(this.entryIdOf_(id));
+  }
+
+  private clearSelection_() {
+    if (this.selectedIds_.size > 0) {
+      this.setSelection_([]);
+    }
+  }
+
+  // Tells the browser, for Cmd+D (sidebar.mojom SetSelection()).
+  private sendSelection_() {
+    const ids = this.selectedIds_.size > 1 ? this.getOrderedSelection_() : [];
+    const key = ids.join(',');
+    if (key !== this.sentSelection_) {
+      this.sentSelection_ = key;
+      this.browserProxy_.handler.setSelection(ids);
+    }
+  }
+
+  // Entries that left (closed, moved to another space or the favorites, or
+  // another space shown) leave the selection.
+  private pruneSelection_() {
+    if (this.selectedIds_.size === 0) {
+      return;
+    }
+    const kept = [...this.selectedIds_].filter(id => {
+      const node = this.nodes_.get(id);
+      return node && !this.isUnder_(id, this.favorites_) &&
+          (node.type === NodeType.kTab || node.type === NodeType.kSplit);
+    });
+    if (kept.length !== this.selectedIds_.size) {
+      this.setSelection_(kept);
+    }
+  }
+
+  // Whether node |id| is |root| or under it.
+  private isUnder_(id: string, root: Node|null): boolean {
+    if (!root) {
+      return false;
+    }
+    for (let node = this.nodes_.get(id); node;
+         node = this.parents_.get(node.id)) {
+      if (node === root) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   protected onTileClick_(e: Event) {
+    this.clearSelection_();
     this.browserProxy_.handler.activateNode(
         (e.currentTarget as HTMLElement).dataset['nodeId']!);
+  }
+
+  // A favorite on another page than its favorite URL.
+  protected isTileAway_(node: Node): boolean {
+    return !!node.savedUrl && !!node.url && node.url !== node.savedUrl;
+  }
+
+  // As a pinned tab's favicon does (node.ts), double-clicking a favorite
+  // away from its favorite URL goes back there; the tile is all icon.
+  protected onTileDblclick_(e: Event) {
+    const id = (e.currentTarget as HTMLElement).dataset['nodeId']!;
+    const node = this.nodes_.get(id);
+    if (node && this.isTileAway_(node)) {
+      this.browserProxy_.handler.backToSavedUrl(id);
+    }
+  }
+
+  protected onTileAudioDblclick_(e: Event) {
+    // Quick clicks on the speaker don't send the favorite back.
+    e.stopPropagation();
   }
 
   // As on a tab's row (node.ts).
@@ -902,6 +1098,65 @@ export class CompassSidebarAppElement extends CrLitElement {
     return this.shadowRoot.querySelector<HTMLElement>('#sections')!;
   }
 
+  // A tab opened or switched to off the list's edges, a new tab most of all,
+  // scrolls into sight. After the frame's FLIP has measured where the rows
+  // went, so the scroll doesn't play as every row gliding.
+  private onActiveNodeChanged_(id: string|null) {
+    if (id === this.activeId_) {
+      return;
+    }
+    this.activeId_ = id;
+    if (!id) {
+      return;
+    }
+    this.updateComplete.then(() => requestAnimationFrame(() => {
+      if (this.activeId_ === id && !this.slide_ && !this.swipe_ &&
+          !this.pendingScroll_) {
+        this.revealRow_(id);
+      }
+    }));
+  }
+
+  // Scrolls the entries just enough to show |id|'s row, if it's among them.
+  private revealRow_(id: string) {
+    const sections = this.getSections_();
+    const row = sections.querySelector<HTMLElement>(
+        `.tab[data-node-id="${id}"], .folder-row[data-node-id="${id}"]`);
+    if (!row) {
+      return;
+    }
+    const rect = row.getBoundingClientRect();
+    if (rect.height === 0) {
+      return;
+    }
+    // Where the row ends up, not where its fade-in or glide (FLIP) has it
+    // this frame.
+    let shift = 0;
+    for (let el: HTMLElement|null = row; el && el !== sections;
+         el = el.parentElement) {
+      const transform = getComputedStyle(el).transform;
+      if (transform !== 'none') {
+        shift += new DOMMatrixReadOnly(transform).m42;
+      }
+    }
+    const top = rect.top - shift;
+    const bottom = rect.bottom - shift;
+    const view = sections.getBoundingClientRect();
+    let delta = 0;
+    if (top < view.top) {
+      delta = top - view.top;
+    } else if (bottom > view.bottom) {
+      delta = Math.min(bottom - view.bottom, top - view.top);
+    }
+    if (Math.abs(delta) < 1) {
+      return;
+    }
+    sections.scrollBy({
+      top: delta,
+      behavior: this.motionAllowed_() ? 'smooth' : 'instant',
+    });
+  }
+
   // Tabbing into the sidebar lands on the active entry. While a row or a
   // tile has the focus, the list itself leaves the tab order, so Shift+Tab
   // leaves too.
@@ -999,6 +1254,11 @@ export class CompassSidebarAppElement extends CrLitElement {
     if (target.tagName === 'INPUT') {
       return;
     }
+    if (e.key === 'Escape' && this.selectedIds_.size > 0) {
+      this.clearSelection_();
+      e.preventDefault();
+      return;
+    }
     const rows = this.getFocusableRows_();
     if (target === e.currentTarget && e.key.startsWith('Arrow')) {
       // The list itself has the focus: go to the active entry.
@@ -1073,6 +1333,13 @@ export class CompassSidebarAppElement extends CrLitElement {
         break;
       case 'Delete':
       case 'Backspace':
+        // On a selected entry: the whole selection, as one step for Cmd+Z.
+        if (this.inSelection_(id)) {
+          const ids = this.getOrderedSelection_();
+          this.clearSelection_();
+          this.browserProxy_.handler.closeNodes(ids);
+          break;
+        }
         if (isFolder) {
           return;
         }
@@ -1142,9 +1409,18 @@ export class CompassSidebarAppElement extends CrLitElement {
     const rect = row.getBoundingClientRect();
     const onRow = e.clientX >= rect.left && e.clientX <= rect.right &&
         e.clientY >= rect.top && e.clientY <= rect.bottom;
-    this.browserProxy_.handler.showContextMenu(
-        row.dataset['nodeId']!, Math.round(onRow ? e.clientX : rect.left),
-        Math.round(onRow ? e.clientY : rect.bottom));
+    const x = Math.round(onRow ? e.clientX : rect.left);
+    const y = Math.round(onRow ? e.clientY : rect.bottom);
+    // On a selected entry, the selection's menu; on another, that entry's,
+    // and the selection ends.
+    const id = row.dataset['nodeId']!;
+    if (this.inSelection_(id)) {
+      this.browserProxy_.handler.showSelectionMenu(
+          this.getOrderedSelection_(), x, y);
+      return;
+    }
+    this.clearSelection_();
+    this.browserProxy_.handler.showContextMenu(id, x, y);
   }
 
   // The page's own menu (Back, Reload, Inspect) doesn't belong in the
@@ -1958,6 +2234,11 @@ export class CompassSidebarAppElement extends CrLitElement {
     }
     // A tab tree's head drags its tree.
     this.draggingId_ = row.dataset['dragId'] ?? row.dataset['nodeId']!;
+    // A selected entry drags the selection with it, in order.
+    const nodeId = row.dataset['nodeId'];
+    this.draggingIds_ = nodeId && this.inSelection_(nodeId) ?
+        this.getOrderedSelection_() :
+        [];
     this.dragActive_ = true;
     e.dataTransfer.effectAllowed = 'move';
     e.dataTransfer.setData('text/plain', this.draggingId_);
@@ -2007,7 +2288,14 @@ export class CompassSidebarAppElement extends CrLitElement {
   protected onDrop_(e: DragEvent) {
     e.preventDefault();
     const drop = this.dropTarget_;
-    if (drop && this.draggingId_ && drop.position.startsWith('split-')) {
+    if (drop && this.draggingIds_.length > 1) {
+      // Several go into the list (not into a split, which findDropTarget_
+      // doesn't offer them).
+      if (!drop.position.startsWith('split-')) {
+        this.browserProxy_.handler.moveNodes(
+            this.draggingIds_, drop.parent.id, drop.index);
+      }
+    } else if (drop && this.draggingId_ && drop.position.startsWith('split-')) {
       this.browserProxy_.handler.splitNode(
           this.draggingId_, drop.parent.id, drop.position === 'split-left');
     } else if (drop && this.draggingId_) {
@@ -2029,7 +2317,8 @@ export class CompassSidebarAppElement extends CrLitElement {
   // may have been dropped outside every window: the browser checks where the
   // pointer is and opens it in a little window there.
   protected onDragend_(e: DragEvent) {
-    if (this.draggingId_ && e.dataTransfer?.dropEffect === 'none') {
+    if (this.draggingId_ && this.draggingIds_.length < 2 &&
+        e.dataTransfer?.dropEffect === 'none') {
       this.browserProxy_.handler.dropNodeOutside(this.draggingId_);
     }
     this.endDrag_();
@@ -2041,6 +2330,7 @@ export class CompassSidebarAppElement extends CrLitElement {
     this.shadowRoot.querySelector('.space[drop]')?.removeAttribute('drop');
     this.clearSpaceDrop_();
     this.draggingId_ = null;
+    this.draggingIds_ = [];
     this.draggingSpaceId_ = null;
     this.dragActive_ = false;
   }
@@ -2105,7 +2395,9 @@ export class CompassSidebarAppElement extends CrLitElement {
       const paneElement = element.closest<HTMLElement>('.pane');
       const pane =
           paneElement && this.nodes_.get(paneElement.dataset['nodeId']!);
-      if (dragged && pane && paneElement &&
+      // Several selected entries don't split: they go before or after.
+      const several = this.draggingIds_.length > 1;
+      if (dragged && !several && pane && paneElement &&
           this.canJoinSplit_(dragged, node) && y > 1 / 4 && y < 3 / 4) {
         const paneRect = paneElement.getBoundingClientRect();
         const rtl = getComputedStyle(row).direction === 'rtl';
@@ -2120,7 +2412,7 @@ export class CompassSidebarAppElement extends CrLitElement {
       }
       // A tab on another tab's middle half: side by side, on the side it's
       // dropped on.
-      if (dragged && this.canSplit_(dragged, node) && y > 1 / 4 &&
+      if (dragged && !several && this.canSplit_(dragged, node) && y > 1 / 4 &&
           y < 3 / 4) {
         const rtl = getComputedStyle(row).direction === 'rtl';
         const left = (e.clientX - rect.left < rect.width / 2) !== rtl;
@@ -2362,7 +2654,8 @@ export class CompassSidebarAppElement extends CrLitElement {
 
   private onNodeChanged_(
       id: string, title: string, customTitle: string, url: string,
-      collapsed: boolean, tabTree: boolean) {
+      collapsed: boolean, tabTree: boolean, savedUrl: string,
+      offSavedSite: boolean) {
     const node = this.nodes_.get(id);
     if (!node) {
       return;
@@ -2377,6 +2670,8 @@ export class CompassSidebarAppElement extends CrLitElement {
     node.url = url;
     node.collapsed = collapsed;
     node.tabTree = tabTree;
+    node.savedUrl = savedUrl;
+    node.offSavedSite = offSavedSite;
     this.requestUpdate();
   }
 

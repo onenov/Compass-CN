@@ -8,6 +8,7 @@
 #include "base/callback_list.h"
 #include "base/memory/raw_ptr.h"
 #include "base/scoped_observation.h"
+#include "components/prefs/pref_change_registrar.h"
 #include "components/tabs/public/tab_interface.h"
 #include "compass/browser/sidebar/space_list.h"
 #include "compass/browser/ui/webui/sidebar/sidebar.mojom.h"
@@ -45,7 +46,7 @@ class CompassEmptyUI : public ui::MojoWebUIController,
       mojo::PendingReceiver<sidebar::mojom::EmptyPageHandler> receiver);
 
   // sidebar::mojom::EmptyPageHandler:
-  void ShowCommandBar() override;
+  void ShowCommandBar(bool clicked) override;
   void SetPage(
       mojo::PendingRemote<sidebar::mojom::EmptyPage> page) override;
 
@@ -61,6 +62,13 @@ class CompassEmptyUI : public ui::MojoWebUIController,
   void OnTabWillDetach(tabs::TabInterface* tab,
                        tabs::TabInterface::DetachReason reason);
   void SendTint();
+  // The page's hint: prefs::kShowToolbar.
+  void SendToolbarShown();
+  // The start page: whether the tab is a New Tab entry, and the picture.
+  void SendStartPage();
+  // Whether the tab is a New Tab entry ("New Tab opens a tab"): an empty tab
+  // with an entry in the sidebar.
+  bool IsEntry();
 
   mojo::Receiver<sidebar::mojom::EmptyPageHandler> receiver_{this};
   mojo::Remote<sidebar::mojom::EmptyPage> page_;
@@ -71,6 +79,7 @@ class CompassEmptyUI : public ui::MojoWebUIController,
       space_list_observation_{this};
   base::CallbackListSubscription did_insert_subscription_;
   base::CallbackListSubscription will_detach_subscription_;
+  PrefChangeRegistrar pref_change_registrar_;
 
   WEB_UI_CONTROLLER_TYPE_DECL();
 };

@@ -1,3 +1,2 @@
-- Space icons: pick one of the desktop's 28 symbols or any emoji, with a searchable emoji picker, in Edit Theme.
-- On tablets: the command bar floats over the page, a sidebar button in the bar hides and shows the sidebar with an animation, and a thin line in the space's color separates the sidebar from the page.
-- Settings slide in and out, and between their pages.
+- Downloading an APK or another file that might be harmful: the download now waits for your OK instead of sitting at 100% or disappearing. Its notification says "Waiting for your OK"; tap it, or Review in Downloads, to answer.
+- Tapping a download notification opens Compass's Downloads.

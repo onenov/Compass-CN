@@ -43,6 +43,7 @@
 #include "compass/browser/ui/views/command_bar/command_bar.h"
 #include "compass/browser/window_sync/space_directory.h"
 #include "compass/browser/window_sync/space_service.h"
+#include "compass/browser/window_sync/pin_tab.h"
 #include "compass/browser/window_sync/undo_close.h"
 #include "compass/browser/window_sync/window_features.h"
 #include "compass/test/compass_browser_window_test.h"
@@ -64,6 +65,7 @@ using ::testing::AllOf;
 using ::testing::Contains;
 using ::testing::ElementsAre;
 using ::testing::IsEmpty;
+using ::testing::IsSupersetOf;
 using ::testing::Not;
 
 using Command = SidebarPageHandler::MenuCommand;
@@ -118,8 +120,12 @@ class FakePage : public sidebar::mojom::Page {
                    const std::string& custom_title,
                    const GURL& url,
                    bool collapsed,
-                   bool tab_tree) override {
+                   bool tab_tree,
+                   const GURL& saved_url,
+                   bool off_saved_site) override {
     hosts_[id] = std::string(url.host());
+    saved_urls_[id] = saved_url;
+    off_saved_site_[id] = off_saved_site;
     // Folders have no host: their title, and whether they're collapsed.
     events_.push_back("changed " +
                       (url.is_empty() ? title + (collapsed ? " collapsed" : "") +
@@ -207,6 +213,8 @@ class FakePage : public sidebar::mojom::Page {
   bool synced() const { return synced_; }
   bool tidy_available() const { return tidy_available_; }
   std::string short_title(const std::string& id) { return short_titles_[id]; }
+  GURL saved_url(const std::string& id) { return saved_urls_[id]; }
+  bool off_saved_site(const std::string& id) { return off_saved_site_[id]; }
   bool tidy_busy() const { return tidy_busy_; }
   std::vector<std::string> TakeToasts() { return std::move(toasts_); }
   int32_t last_undo_tidy_id() const { return last_undo_tidy_id_; }
@@ -227,6 +235,8 @@ class FakePage : public sidebar::mojom::Page {
   std::map<std::string, std::string> hosts_;
   // Short titles by node id (NodeShortTitleChanged()).
   std::map<std::string, std::string> short_titles_;
+  std::map<std::string, GURL> saved_urls_;
+  std::map<std::string, bool> off_saved_site_;
   std::vector<std::string> events_;
   std::string spaces_;
   uint32_t archive_after_hours_ = 0;
@@ -331,6 +341,46 @@ class SidebarPageHandlerTest : public CompassBrowserWindowTest {
     ASSERT_TRUE(index) << "No command " << command;
     menu->ActivatedAt(*index);
     Settle();
+  }
+
+  // The commands of the selection menu of |ids|, separators left out.
+  std::vector<int> SelectionCommands(const std::vector<std::string>& ids) {
+    std::vector<int> commands;
+    std::unique_ptr<ui::SimpleMenuModel> menu =
+        handler_->CreateSelectionMenu(ids);
+    for (size_t i = 0; menu && i < menu->GetItemCount(); ++i) {
+      if (menu->GetTypeAt(i) != ui::MenuModel::TYPE_SEPARATOR) {
+        commands.push_back(menu->GetCommandIdAt(i));
+      }
+    }
+    return commands;
+  }
+
+  // Chooses |command| in the selection menu of |ids|.
+  void ChooseForSelection(const std::vector<std::string>& ids, int command) {
+    std::unique_ptr<ui::SimpleMenuModel> menu =
+        handler_->CreateSelectionMenu(ids);
+    ASSERT_TRUE(menu);
+    std::optional<size_t> index = menu->GetIndexOfCommandId(command);
+    ASSERT_TRUE(index) << "No command " << command;
+    menu->ActivatedAt(*index);
+    Settle();
+  }
+
+  // Today's entries' IDs, top to bottom.
+  std::vector<std::string> TodayIds() {
+    std::vector<std::string> ids;
+    for (const auto& entry : space_model().today_root()->children()) {
+      ids.push_back(entry->id().AsLowercaseString());
+    }
+    return ids;
+  }
+  std::vector<std::string> PinnedIds() {
+    std::vector<std::string> ids;
+    for (const auto& entry : space_model().pinned_root()->children()) {
+      ids.push_back(entry->id().AsLowercaseString());
+    }
+    return ids;
   }
 
   // Delivers Mojo messages and runs Browser's coalesced UI updates.
@@ -1311,6 +1361,152 @@ TEST_F(SidebarPageHandlerTest, ChangesThePinnedUrlFromTheMenu) {
   Settle();
   EXPECT_EQ(node->url(), GURL("https://z.test/"));
   EXPECT_NE(pinned_url, node->saved_url());
+}
+
+// A pinned row shows its pinned URL's icon, so the page gets the pinned URL,
+// which navigating never changes; double-clicking the favicon while the tab
+// is away from it goes back (issue #15). On another site, a favorite's tile
+// shows that site's icon in its corner.
+TEST_F(SidebarPageHandlerTest, GoesBackToThePinnedUrlFromTheFavicon) {
+  const std::string b = TodayId(1);
+  Choose(b, Command::kPin);
+  SidebarNode* node = space_model().pinned_root()->children()[0].get();
+  const GURL pinned_url = node->url();
+  EXPECT_EQ(GetTree()->pinned->children[0]->saved_url, pinned_url);
+
+  content::WebContents* contents =
+      tab_strip_model()->GetTabAtIndex(0)->GetContents();
+  NavigateAndCommit(contents, GURL("https://z.test/"));
+  Settle();
+  EXPECT_EQ(node->saved_url(), pinned_url);
+  EXPECT_EQ(page_.saved_url(b), pinned_url);
+  EXPECT_EQ(GetTree()->pinned->children[0]->url, GURL("https://z.test/"));
+  EXPECT_EQ(GetTree()->pinned->children[0]->saved_url, pinned_url);
+  // On another site: a favorite's tile marks it.
+  EXPECT_TRUE(page_.off_saved_site(b));
+  EXPECT_TRUE(GetTree()->pinned->children[0]->off_saved_site);
+  // Another page of its own site isn't.
+  NavigateAndCommit(contents, pinned_url.Resolve("/other"));
+  Settle();
+  EXPECT_NE(node->url(), pinned_url);
+  EXPECT_FALSE(page_.off_saved_site(b));
+
+  handler_->BackToSavedUrl(b);
+  CommitPendingLoad(&contents->GetController());
+  Settle();
+  EXPECT_EQ(node->url(), pinned_url);
+  EXPECT_EQ(node->saved_url(), pinned_url);
+
+  // Unloaded, the entry points back at it.
+  NavigateAndCommit(contents, GURL("https://y.test/"));
+  Settle();
+  Choose(b, Command::kCloseTab);
+  Settle();
+  space_model().SetUrl(node, GURL("https://x.test/"));
+  Settle();
+  EXPECT_EQ(page_.saved_url(b), pinned_url);
+  handler_->BackToSavedUrl(b);
+  Settle();
+  EXPECT_EQ(node->url(), pinned_url);
+
+  // Only the user changes it, and the page hears of it.
+  space_model().SetUrl(node, GURL("https://w.test/"));
+  Choose(b, Command::kSetSavedUrl);
+  Settle();
+  EXPECT_EQ(page_.saved_url(b), GURL("https://w.test/"));
+
+  // Today's tabs have none.
+  const std::string a = TodayId(0);
+  EXPECT_TRUE(GetTree()->today->children[0]->saved_url.is_empty());
+  handler_->BackToSavedUrl(a);
+  EXPECT_NE(space_model().today_root()->children()[0]->url(), pinned_url);
+}
+
+// Several selected entries (docs/design/sidebar.md, "Selecting several
+// entries", issue #14): their menu pins, unpins, mutes and puts them in a
+// new folder, all in their order.
+TEST_F(SidebarPageHandlerTest, SelectionMenu) {
+  const std::string a = TodayId(0);
+  const std::string b = TodayId(1);
+  // One entry has no selection menu.
+  EXPECT_FALSE(handler_->CreateSelectionMenu({a}));
+  EXPECT_THAT(SelectionCommands({a, b}),
+              IsSupersetOf({Command::kPin, Command::kMute, Command::kNewFolder,
+                            Command::kCloseTab}));
+
+  ChooseForSelection({a, b}, Command::kPin);
+  EXPECT_THAT(PinnedIds(), ElementsAre(a, b));
+  EXPECT_THAT(SelectionCommands({a, b}), Contains(Command::kUnpin));
+  ChooseForSelection({a, b}, Command::kUnpin);
+  EXPECT_THAT(TodayIds(), ElementsAre(a, b));
+
+  ChooseForSelection({a, b}, Command::kMute);
+  for (int i = 0; i < tab_strip_model()->count(); ++i) {
+    EXPECT_TRUE(tab_strip_model()->GetTabAtIndex(i)->GetContents()->IsAudioMuted());
+  }
+  EXPECT_THAT(SelectionCommands({a, b}), Contains(Command::kUnmute));
+  ChooseForSelection({a, b}, Command::kUnmute);
+  EXPECT_FALSE(tab_strip_model()->GetTabAtIndex(0)->GetContents()->IsAudioMuted());
+
+  page_.TakeEvents();
+  ChooseForSelection({a, b}, Command::kNewFolder);
+  ASSERT_EQ(space_model().today_root()->children().size(), 1u);
+  const SidebarNode* folder = space_model().today_root()->children()[0].get();
+  ASSERT_EQ(folder->type(), SidebarNode::Type::kFolder);
+  ASSERT_EQ(folder->children().size(), 2u);
+  EXPECT_EQ(folder->children()[0]->id().AsLowercaseString(), a);
+  EXPECT_EQ(folder->children()[1]->id().AsLowercaseString(), b);
+  EXPECT_THAT(page_.TakeEvents(),
+              Contains("rename " + folder->id().AsLowercaseString()));
+}
+
+// Closing several entries is one step for Cmd+Z.
+TEST_F(SidebarPageHandlerTest, ClosesSeveralAsOneStep) {
+  AddTab(browser(), GURL("https://c.test/"));
+  Settle();
+  const std::vector<std::string> today = TodayIds();
+  ASSERT_EQ(today.size(), 3u);
+  handler_remote_->CloseNodes({today[0], today[2]});
+  Settle();
+  EXPECT_THAT(TodayIds(), ElementsAre(today[1]));
+  ASSERT_TRUE(UndoClose(browser()));
+  Settle();
+  EXPECT_EQ(space_model().today_root()->children().size(), 3u);
+}
+
+// Dragged together, they land in their order where they're dropped.
+TEST_F(SidebarPageHandlerTest, MovesSeveralInOrder) {
+  AddTab(browser(), GURL("https://c.test/"));
+  Settle();
+  const std::vector<std::string> today = TodayIds();
+  ASSERT_EQ(today.size(), 3u);
+  // The first two to Today's end, after the third.
+  handler_remote_->MoveNodes({today[0], today[1]}, TodayRootId(), 3);
+  Settle();
+  EXPECT_THAT(TodayIds(), ElementsAre(today[2], today[0], today[1]));
+  // Into Pinned, in the order given.
+  handler_remote_->MoveNodes({today[1], today[2]}, PinnedId(), 0);
+  Settle();
+  EXPECT_THAT(PinnedIds(), ElementsAre(today[1], today[2]));
+  EXPECT_THAT(TodayIds(), ElementsAre(today[0]));
+}
+
+// Cmd+D pins the selection, not only the active tab.
+TEST_F(SidebarPageHandlerTest, PinShortcutTakesTheSelection) {
+  AddTab(browser(), GURL("https://c.test/"));
+  Settle();
+  const std::vector<std::string> today = TodayIds();
+  handler_remote_->SetSelection({today[1], today[2]});
+  Settle();
+  EXPECT_TRUE(TogglePinActiveEntry(browser()));
+  EXPECT_THAT(PinnedIds(), ElementsAre(today[1], today[2]));
+  EXPECT_TRUE(TogglePinActiveEntry(browser()));
+  EXPECT_TRUE(PinnedIds().empty());
+  // No selection: the active entry alone.
+  handler_remote_->SetSelection({});
+  Settle();
+  EXPECT_TRUE(TogglePinActiveEntry(browser()));
+  EXPECT_EQ(PinnedIds().size(), 1u);
 }
 
 TEST_F(SidebarPageHandlerTest, RemovesPinnedEntriesFromTheMenu) {

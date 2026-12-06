@@ -1,3 +1,2 @@
-- Icone degli spazi: scegli uno dei 28 simboli del desktop o un'emoji qualsiasi, con un selettore di emoji con ricerca, in Modifica tema.
-- Sui tablet: la barra dei comandi fluttua sopra la pagina, un pulsante nella barra nasconde e mostra la barra laterale con un'animazione, e una linea sottile nel colore dello spazio separa la barra laterale dalla pagina.
-- Le Impostazioni scorrono in entrata e in uscita, e tra le loro pagine.
+- Scaricare un APK o un altro file che potrebbe essere dannoso: il download ora attende la tua conferma invece di restare al 100% o sparire. La notifica dice "In attesa della tua conferma"; toccala, o tocca Rivedi in Download, per rispondere.
+- Toccare la notifica di un download apre i Download di Compass.

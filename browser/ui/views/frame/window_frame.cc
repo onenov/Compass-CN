@@ -12,10 +12,13 @@
 #include "build/build_config.h"
 #include "chrome/browser/ui/tabs/vertical_tab_strip_state_controller.h"
 #include "chrome/browser/ui/view_ids.h"
+#include "chrome/browser/ui/views/frame/browser_view.h"
+#include "chrome/browser/ui/views/toolbar/toolbar_view.h"
 #include "compass/browser/ui/views/find_bar/find_bar.h"
 #include "compass/browser/ui/views/frame/content_frame.h"
 #include "compass/browser/ui/views/frame/load_bar.h"
 #include "compass/browser/ui/views/frame/space_fade.h"
+#include "compass/browser/ui/views/sidebar/sidebar_header.h"
 #include "compass/browser/ui/views/sidebar/sidebar_tint.h"
 #include "ui/base/class_property.h"
 #include "ui/gfx/geometry/point.h"
@@ -108,6 +111,17 @@ void WindowFrame::OnViewIsDeleting(views::View* observed_view) {
   region_ = nullptr;
 }
 
+void WindowFrame::RelayoutCaptionButtons() {
+  views::Widget* widget = region_ ? region_->GetWidget() : nullptr;
+  if (!widget) {
+    return;
+  }
+  // The toolbar's middle, where it is now.
+  widget->LayoutRootViewIfNecessary();
+  UpdateCaptionButtons();
+  compass::RelayoutCaptionButtons(widget);
+}
+
 void WindowFrame::UpdateCaptionButtons() {
   views::Widget* widget = region_ ? region_->GetWidget() : nullptr;
   if (!widget) {
@@ -130,7 +144,7 @@ void WindowFrame::UpdateCaptionButtons() {
   // (empty, it's yet to be laid out). In between, it's opening or closing.
   float opacity = 1.f;
   if (region_->GetVisible() && region_->width() > 0 &&
-      !widget->IsFullscreen()) {
+      !widget->IsFullscreen() && !HasToolbarInCard(region_->parent())) {
     const tabs::VerticalTabStripStateController* controller =
         tabs::VerticalTabStripStateController::From(browser_);
     const int range =
@@ -142,6 +156,13 @@ void WindowFrame::UpdateCaptionButtons() {
                                      0.f, 1.f)
                         : (region_->width() <= kCollapsedSidebarWidth ? 0.f
                                                                        : 1.f);
+  }
+  // On the toolbar, clear of the card's edge (GetCaptionButtonsShift()).
+  const int shift = GetCaptionButtonsShift(region_->parent());
+  if (shift != caption_buttons_shift_) {
+    caption_buttons_shift_ = shift;
+    SetCaptionButtonsShift(widget, shift);
+    region_->parent()->InvalidateLayout();
   }
   if (opacity == caption_buttons_opacity_) {
     return;
@@ -181,6 +202,14 @@ std::optional<int> GetWindowTitlebarHeight(views::View* browser_view) {
       !HasWindowFrame(browser_view)) {
     return std::nullopt;
   }
+  // With the toolbar shown ("Show the toolbar"), on its middle, as the
+  // sidebar header's row.
+  if (HasToolbarInCard(browser_view)) {
+    if (auto* view = views::AsViewClass<BrowserView>(browser_view);
+        view && view->toolbar()) {
+      return 2 * GetToolbarCenterYInWidget(view->toolbar());
+    }
+  }
   return 2 * kCaptionButtonsCenterY;
 }
 
@@ -218,7 +247,46 @@ bool IsOnWindowFrame(views::View* browser_view, const gfx::Point& point) {
 
 #if !BUILDFLAG(IS_MAC)
 void SetCaptionButtonsOpacity(views::Widget* widget, float opacity) {}
+void SetCaptionButtonsShift(views::Widget* widget, int shift) {}
+void RelayoutCaptionButtons(views::Widget* widget) {}
+int GetSystemCaptionButtonsInset() {
+  return 0;
+}
 #endif
+
+int GetCaptionButtonsShift(const views::View* browser_view) {
+#if BUILDFLAG(IS_MAC)
+  const auto* view = views::AsViewClass<BrowserView>(browser_view);
+  if (!view || !HasToolbarInCard(browser_view)) {
+    return 0;
+  }
+  if (!view->GetWidget() || view->GetWidget()->IsFullscreen()) {
+    return 0;
+  }
+  // The buttons are centered on the toolbar's middle
+  // (GetWindowTitlebarHeight()); their top is that far from the card's.
+  constexpr int kCaptionButtonRadius = 7;
+  ToolbarView* toolbar = const_cast<BrowserView*>(view)->toolbar();
+  const int height = toolbar && toolbar->height() > 0
+                         ? toolbar->height()
+                         : toolbar ? toolbar->GetPreferredSize().height() : 0;
+  const int from_top = height / 2 - kCaptionButtonRadius;
+  return std::max(
+      0, kContentFrameInset + from_top - GetSystemCaptionButtonsInset());
+#else
+  return 0;
+#endif
+}
+
+int GetCaptionButtonsTrailingEdge(const views::View* browser_view) {
+#if BUILDFLAG(IS_MAC)
+  // 12 + 62 from macOS 26, 20 + 54 before.
+  constexpr int kCaptionButtonsRight = 74;
+  return kCaptionButtonsRight + GetCaptionButtonsShift(browser_view);
+#else
+  return 0;
+#endif
+}
 
 bool IsFrameTranslucent(const views::View* browser_view) {
   return browser_view && browser_view->GetProperty(kFrameTranslucentKey) &&

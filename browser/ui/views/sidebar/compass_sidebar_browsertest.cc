@@ -303,6 +303,32 @@ IN_PROC_BROWSER_TEST_F(CompassSidebarBrowserTest, LongPinnedScrollsWithToday) {
 
 // Each space's entries keep their scroll position: the new space's showed
 // the old one's, and jumped to it as its preview made way.
+// Cmd+D (Ctrl+D) and the Tab menu's Pin Tab pin the active tab in the
+// sidebar, and unpin it to the top of Today (issue #13). Upstream's own
+// pinned flag stays off.
+IN_PROC_BROWSER_TEST_F(CompassSidebarBrowserTest, PinTabCommandPinsAndUnpins) {
+  ASSERT_TRUE(ui_test_utils::NavigateToURL(
+      browser(), GURL("data:text/html,<title>Pin me</title>")));
+  WindowFeatures* features = WindowFeatures::From(browser());
+  SpaceModel& model = features->space_model();
+  tabs::TabInterface* tab = browser()->tab_strip_model()->GetActiveTab();
+  SidebarNode* node = features->tab_strip_bridge().GetShownNode(tab);
+  ASSERT_TRUE(node);
+  ASSERT_TRUE(model.today_root()->Contains(node));
+
+  chrome::ExecuteCommand(browser(), IDC_WINDOW_PIN_TAB);
+  EXPECT_TRUE(model.pinned_root()->Contains(node));
+  EXPECT_EQ(model.pinned_root()->children().back().get(), node);
+  EXPECT_EQ(browser()->tab_strip_model()->GetActiveTab(), tab);
+  EXPECT_FALSE(browser()->tab_strip_model()->IsTabPinned(
+      browser()->tab_strip_model()->active_index()));
+
+  chrome::ExecuteCommand(browser(), IDC_WINDOW_PIN_TAB);
+  EXPECT_FALSE(model.pinned_root()->Contains(node));
+  EXPECT_EQ(model.today_root()->children().front().get(), node);
+  EXPECT_EQ(browser()->tab_strip_model()->GetActiveTab(), tab);
+}
+
 IN_PROC_BROWSER_TEST_F(CompassSidebarBrowserTest, SpacesKeepTheirScroll) {
   WindowFeatures* features = WindowFeatures::From(browser());
   SpaceModel* home = &features->space_model();
@@ -350,6 +376,65 @@ IN_PROC_BROWSER_TEST_F(CompassSidebarBrowserTest, SpacesKeepTheirScroll) {
   features->SwitchToSpace(*home);
   EXPECT_EQ(content::EvalJs(contents, content::JsReplace(kShown, "next")),
             base::ListValue().Append("Home").Append(300).Append(0));
+}
+
+// A new tab opened below the list's edge scrolls into sight.
+IN_PROC_BROWSER_TEST_F(CompassSidebarBrowserTest, NewTabScrollsIntoSight) {
+  SpaceModel& model = WindowFeatures::From(browser())->space_model();
+  for (int i = 0; i < 60; ++i) {
+    model.AddTab(model.pinned_root(), model.pinned_root()->children().size(),
+                 GURL("https://pinned" + base::NumberToString(i) + ".test/"),
+                 u"Pinned " + base::NumberToString16(i));
+  }
+  content::WebContents* contents = sidebar_contents();
+  // Whether the row with |title| is within the entries' view, once the list
+  // has 60 pinned rows and that row; false if it doesn't show up in 5s.
+  constexpr char kInSight[] = R"(
+    (async (title) => {
+      const app = document.querySelector('compass-sidebar-app');
+      const r = app.shadowRoot;
+      const sections = r.querySelector('#sections');
+      const row = () => Array.from(r.querySelectorAll('#today .tab'))
+          .find(tab => tab.textContent.includes(title));
+      const inSight = () => {
+        const view = sections.getBoundingClientRect();
+        const rect = row().getBoundingClientRect();
+        return rect.top >= view.top - 1 && rect.bottom <= view.bottom + 1;
+      };
+      const end = performance.now() + 5000;
+      while (r.querySelectorAll('#pinned .tab').length !== 60 || !row() ||
+             !inSight()) {
+        if (row() && performance.now() > end) {
+          return false;
+        }
+        await new Promise(resolve => setTimeout(resolve, 20));
+      }
+      return true;
+    })($1))";
+  // The first tab's row starts below the pinned ones, out of sight.
+  ASSERT_TRUE(content::ExecJs(contents, R"(
+    (async () => {
+      const r = document.querySelector('compass-sidebar-app').shadowRoot;
+      while (r.querySelectorAll('#pinned .tab').length !== 60) {
+        await new Promise(resolve => setTimeout(resolve, 20));
+      }
+      r.querySelector('#sections').scrollTop = 0;
+    })())"));
+  EXPECT_EQ(content::EvalJs(contents, R"(
+    (() => {
+      const r = document.querySelector('compass-sidebar-app').shadowRoot;
+      const sections = r.querySelector('#sections');
+      return r.querySelector('#today').getBoundingClientRect().top >
+          sections.getBoundingClientRect().bottom;
+    })())"),
+            true);
+
+  ASSERT_TRUE(ui_test_utils::NavigateToURLWithDisposition(
+      browser(), GURL("data:text/html,<title>Brand new</title>"),
+      WindowOpenDisposition::kNewForegroundTab,
+      ui_test_utils::BROWSER_TEST_WAIT_FOR_LOAD_STOP));
+  EXPECT_EQ(content::EvalJs(contents, content::JsReplace(kInSight, "Brand new")),
+            true);
 }
 
 // An empty Today takes no room: New Tab sits right under its header. It left
@@ -1121,6 +1206,86 @@ IN_PROC_BROWSER_TEST_F(CompassSidebarBrowserTest, ClickingATabActivatesIt) {
         .querySelectorAll('.tab')[0].click();)"));
 
   EXPECT_TRUE(base::test::RunUntil([&] { return model->active_index() == 0; }));
+}
+
+// Cmd+click (Ctrl+click) and Shift+click select entries without showing
+// them; the browser hears of the selection, Esc ends it, and Delete closes
+// the selected entries (docs/design/sidebar.md, "Selecting several
+// entries", issue #14).
+IN_PROC_BROWSER_TEST_F(CompassSidebarBrowserTest, SelectsSeveralEntries) {
+  for (int i = 0; i < 3; ++i) {
+    ASSERT_TRUE(ui_test_utils::NavigateToURLWithDisposition(
+        browser(), GURL("about:blank"),
+        WindowOpenDisposition::kNewForegroundTab,
+        ui_test_utils::BROWSER_TEST_WAIT_FOR_LOAD_STOP));
+  }
+  TabStripModel* model = browser()->tab_strip_model();
+  ASSERT_EQ(model->count(), 4);
+  const int active = model->active_index();
+  content::WebContents* contents = sidebar_contents();
+  ASSERT_TRUE(
+      content::ExecJs(contents, content::JsReplace(kWaitForTabRows, 4)));
+  WindowFeatures* features = WindowFeatures::From(browser());
+
+  // Clicks row |i| of the list with |modifier|: 'cmd' (Ctrl off macOS) or
+  // 'shift'. Returns how many rows are selected.
+  constexpr char kClick[] = R"(
+    (async (i, modifier) => {
+      const app = document.querySelector('compass-sidebar-app');
+      const row = app.shadowRoot.querySelectorAll('#sections .tab')[i];
+      const mac = navigator.userAgent.includes('Mac OS X');
+      row.dispatchEvent(new MouseEvent('click', {
+        bubbles: true, composed: true,
+        metaKey: modifier === 'cmd' && mac,
+        ctrlKey: modifier === 'cmd' && !mac,
+        shiftKey: modifier === 'shift',
+      }));
+      await app.updateComplete;
+      return app.shadowRoot.querySelectorAll('#sections .tab[selected]').length;
+    }))";
+  // New tabs go to the top: row 0 is the active one. Cmd+click row 1:
+  // with the active one, two are selected.
+  EXPECT_EQ(content::EvalJs(contents,
+                            content::JsReplace(std::string(kClick) + "($1, $2)",
+                                               1, "cmd")),
+            2);
+  // Shift+click row 3: from row 1, the last clicked, to it.
+  EXPECT_EQ(content::EvalJs(contents,
+                            content::JsReplace(std::string(kClick) + "($1, $2)",
+                                               3, "shift")),
+            3);
+  EXPECT_EQ(model->active_index(), active);
+  EXPECT_TRUE(base::test::RunUntil(
+      [&] { return features->sidebar_selection().size() == 3u; }));
+
+  // Esc ends it.
+  EXPECT_EQ(content::EvalJs(contents, R"(
+    (async () => {
+      const app = document.querySelector('compass-sidebar-app');
+      const row = app.shadowRoot.querySelectorAll('#sections .tab')[0];
+      row.focus();
+      row.dispatchEvent(new KeyboardEvent(
+          'keydown', {key: 'Escape', bubbles: true, composed: true}));
+      await app.updateComplete;
+      return app.shadowRoot.querySelectorAll('#sections .tab[selected]').length;
+    })())"),
+            0);
+  EXPECT_TRUE(base::test::RunUntil(
+      [&] { return features->sidebar_selection().empty(); }));
+
+  // Two selected again (the active one and row 1); Delete on row 1 closes
+  // both.
+  ASSERT_EQ(content::EvalJs(contents, content::JsReplace(
+      std::string(kClick) + "($1, $2)", 1, "cmd")), 2);
+  ASSERT_TRUE(content::ExecJs(contents, R"(
+    (() => {
+      const app = document.querySelector('compass-sidebar-app');
+      const row = app.shadowRoot.querySelectorAll('#sections .tab')[1];
+      row.focus();
+      row.dispatchEvent(new KeyboardEvent(
+          'keydown', {key: 'Delete', bubbles: true, composed: true}));
+    })())"));
+  EXPECT_TRUE(base::test::RunUntil([&] { return model->count() == 2; }));
 }
 
 IN_PROC_BROWSER_TEST_F(CompassSidebarBrowserTest,
@@ -3693,6 +3858,39 @@ IN_PROC_BROWSER_TEST_F(CompassWindowSyncBrowserTest,
   }));
   // Now the second window keeps showing One, as a placeholder.
   EXPECT_EQ(second->GetTabStripModel()->count(), 2);
+}
+
+// With the toolbar shown ("Show the toolbar"), the load bar runs along the
+// toolbar's bottom edge, the page's full width, right above it.
+IN_PROC_BROWSER_TEST_F(CompassSidebarBrowserTest, LoadBarAlongToolbar) {
+  net::test_server::ControllableHttpResponse response(embedded_test_server(),
+                                                      "/slow");
+  ASSERT_TRUE(embedded_test_server()->Start());
+  browser()->GetProfile()->GetPrefs()->SetBoolean(prefs::kShowToolbar, true);
+  LoadBar* bar = FindDescendant<LoadBar>(browser_view());
+  ASSERT_TRUE(bar);
+  content::WebContents* contents =
+      browser()->tab_strip_model()->GetActiveWebContents();
+  ASSERT_TRUE(content::WaitForLoadStop(contents));
+  ASSERT_TRUE(base::test::RunUntil([&] { return !bar->IsShownForTesting(); }));
+
+  contents->GetController().LoadURL(embedded_test_server()->GetURL("/slow"),
+                                    content::Referrer(),
+                                    ui::PAGE_TRANSITION_TYPED, std::string());
+  response.WaitForRequest();
+  ASSERT_TRUE(base::test::RunUntil([&] { return bar->IsShownForTesting(); }));
+
+  views::View* card =
+      BrowserView::GetBrowserViewForBrowser(browser())->multi_contents_view();
+  const gfx::Rect card_bounds = views::View::ConvertRectToTarget(
+      card, browser_view(), card->GetLocalBounds());
+  EXPECT_EQ(bar->bounds().x(), card_bounds.x());
+  EXPECT_EQ(bar->bounds().width(), card_bounds.width());
+  EXPECT_EQ(bar->bounds().bottom(), card_bounds.y());
+
+  response.Send("HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n\r\n");
+  response.Done();
+  ASSERT_TRUE(content::WaitForLoadStop(contents));
 }
 
 // The load bar sits in the frame's gap above the page: sweeping while the

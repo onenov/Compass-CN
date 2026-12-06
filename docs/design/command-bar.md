@@ -108,6 +108,9 @@ Compass has no new tab page; the command bar is how a page opens.
   `chrome://new-tab-page`, upstream's NTP, for its search box, and Cmd+Option+N
   opens that directly.
 
+With "New Tab opens a tab" on, New Tab opens a start page instead ("Start
+page").
+
 Tests: `CommandBarBrowserTest.NewTabPageIsTheEmptyPage`,
 `ClosingTheLastTabKeepsTheWindow`, `ClosingTheEmptyTabClosesTheWindow`.
 
@@ -509,6 +512,94 @@ contents container) by default. General
 window instead, sidebar included, which puts it in the screen's middle when
 the window fills it (#12). `CommandBar::Show()` reads it each time it opens.
 
+## Toolbar on top
+
+General › Appearance › **Show the toolbar** (`compass.toolbar.show`,
+`prefs::kShowToolbar`, a profile pref, off; on Claude's settings catalog)
+keeps upstream's toolbar: back, forward, reload, the address field, the
+extensions, pinned actions and the app menu, across the top of the window
+beside the sidebar, as Chrome's vertical tabs have it. The sidebar keeps
+its tabs.
+
+- `SidebarHeader::ShouldHoldToolbarControls()` is vertical tab mode and not
+  this pref; `UpdateToolbarControls()` takes or returns the controls as for
+  the horizontal switch (Slice 3), live when the pref changes. Every hook
+  that redirects to the header (bubble anchors, page info, focus) already
+  asks `HoldsToolbarControls()`, so upstream's own behaviour comes back.
+- The header keeps upstream's top row only (traffic lights, the collapse
+  button), which upstream lines up with the toolbar's height
+  (`SetToolbarHeightForLayout()`): no back, forward, reload or pill.
+- Ctrl+L focuses the address field, as upstream (`HandleBrowserCommand()`
+  passes `IDC_FOCUS_LOCATION` on); New Tab still opens the command bar.
+- "Extensions and downloads in site info" is greyed out: the toolbar has
+  them.
+
+### Its look
+
+The toolbar is the top of the page's card (window-frame.md), in Compass's
+look rather than Chrome's (`SidebarHeader::StylesToolbar()`,
+`UpdateToolbarStyle()`):
+
+- The toolbar has the card's top corners (`kContentCornerRadius`), and the
+  page's are square, so the two are one card: upstream's tabbed layout asks
+  `compass::HasToolbarInCard()` (`content_frame.h`, patch) for the card's
+  radii, the toolbar's corners and the top container's behind them.
+- It takes the space's look, as Compass's bubbles (`ComputeBubbleLook()`,
+  bubble_look.h): `ToolbarLook`, the toolbar's first child (ignored by its
+  layout), paints the look's background with the card's top corners and
+  its hairline along the bottom, between the toolbar and the page;
+  upstream's background is off meanwhile. The address field is the look's
+  card color (`GetToolbarLocationBarColor()`, patch). A space switch
+  reseeds the window's theme, which repaints both.
+- The load bar runs along the toolbar's bottom edge, over the hairline,
+  full width (window-frame.md, "Load bar").
+- The empty pane opens no bar, neither as it comes into view (at startup,
+  say) nor on a click: the address field is where it opens. New Tab still
+  opens it, centered.
+  Its hint says "Search or enter a URL in the address bar above" instead
+  of "Click anywhere…" (`EmptyPage.SetToolbarShown()`, sent when the page
+  binds and when the pref changes).
+- Buttons hover as the header's: 8 DIP rounded rectangles as tall as its
+  pill (`GetSidebarHeaderButtonCornerRadius()`/`HighlightSize()`).
+- The address field is a rounded rectangle (8 DIP), as the header's pill,
+  not a capsule (`GetToolbarLocationBarBackground()`, patch in
+  `LocationBarView::RefreshBackground()`), with a matching focus ring; the
+  site chip ("Not secure") has 6 DIP corners, as the buttons inside the
+  pill.
+- No profile button (the sidebar's ⋯ menu has the profile) and no dividers
+  after the extensions or the pinned actions.
+- The sidebar's top row and macOS's traffic lights are centered on the
+  toolbar's middle (`GetToolbarCenterYInWidget()`; `GetWindowTitlebarHeight()`).
+- It is as wide as the card. Upstream keeps the toolbar clear of the
+  caption buttons (`GetBoundsWithExclusion()`), which left a gap on
+  Windows, where they sit above the card, and, with the sidebar collapsed
+  on macOS, a strip of the top container's color beside the traffic
+  lights. In the card, the toolbar takes the card's width, the top
+  container isn't widened over the collapsed sidebar, and caption buttons
+  beside it go in its leading inset (`SetToolbarLeadingInset()`, patches
+  in the tabbed layout and `ToolbarView::LayoutCommon()`), on its look.
+- There, macOS's traffic lights would sit 13 DIPs from the window's edge,
+  only 5 from the card's: they move right until they're as far from the
+  card's edge as from its top (`GetCaptionButtonsShift()`), gliding with
+  the sidebar's collapse (the card's leading edge, so not as it shows on
+  hover). `SetCaptionButtonsShift()` moves the buttons at once, and
+  upstream's frame adds the shift to their inset
+  (`-_minXTitlebarWidgetInset`, patch) so AppKit's own layouts agree; the
+  toolbar's leading inset grows by as much.
+- With the sidebar collapsed, a button at the toolbar's start (after the
+  traffic lights) expands it. It takes over from the header's collapse
+  button where that one is, centered on it (`RecordToggleCenter()`): it
+  shows once the card's edge has passed under it as the sidebar collapses
+  and hides as it passes back, and meanwhile back and the rest already
+  sit where they'll be beside it (`GetToolbarExpandButtonInset()`), so
+  neither the toggle nor the toolbar jumps. It has the collapse button's
+  icon and tooltip (`UpdateToolbarExpandButton()`, upstream's
+  `kActionToggleCollapseVertical`).
+
+Switching back gives each of these upstream's again.
+
+Tests: `SidebarHeaderBrowserTest.ShowToolbar`, `ToolbarSpansTheCard`.
+
 ## Compact
 
 General › Appearance › **Compact command bar** (`compass.command_bar.compact`,
@@ -522,6 +613,45 @@ a `compact` attribute on its host, which `app.css` styles. Placement (above)
 centers its tallest, 533 instead of 556 (`kCompactMaxHeight`).
 
 Test: `CommandBarBrowserTest.Compact`.
+
+## Start page
+
+Off by default: New Tab opens the command bar alone, and a tab exists once a
+result is picked ("No new tab page"). General › Appearance › "New Tab opens a
+tab" (`compass.new_tab.opens_tab`) turns on a start page, as Compass had
+before the command bar.
+
+- **New Tab opens a tab.** `IDC_NEW_TAB` and the sidebar's New Tab button go
+  to `OpenStartPage()` (`ui/new_tab/new_tab_page.h`) first.
+  `TabStripBridge::OpenNewTabEntry()` opens `chrome://newtab` in the
+  foreground and gives the empty tab a Today entry, titled New Tab
+  (`IDS_NEW_TAB_TITLE`) with no URL, that keeps both until the tab shows a
+  page. Unlike the window's own empty tab, it stays when the window shows
+  another tab, and a window's own empty tab goes when one opens. Being
+  today's and having no restorable URL, it isn't saved.
+- **The bar over it**, as over a fresh window: in current-entry mode (at the
+  address field with the toolbar shown), so what's picked loads in that tab
+  and the entry takes its page. Coming back to it opens nothing; a click
+  does (`EmptyPageHandler.ShowCommandBar(clicked)`).
+- **What it shows** (`compass.new_tab.page`, `NewTabPage`), a menu under the
+  switch:
+  - *Empty*: the empty page, with the space's tint.
+  - *Picture*: "Choose…" copies the file (JPEG, PNG, WebP, GIF, AVIF, up to
+    32 MB) into the profile's folder under a new name
+    (`compass.new_tab.image`, read only to Claude) and deletes the previous
+    one. `chrome://compass-start-page/<file>` serves only the current one,
+    with its MIME type; the empty page covers itself with it instead of the
+    tint, the hint on a dark pill at the bottom. A window's own empty page
+    shows it too.
+  - *Website*: the field takes what's typed as `FixupNewTabURL()` reads it
+    ("example.com" is https://example.com/; http(s) only) into
+    `compass.new_tab.url`. New Tab loads it in a new foreground tab, a
+    Today entry like any other, with no bar.
+- **The page knows** through `EmptyPage.SetStartPage(entry, image_url)`:
+  the entry's tab title, and the picture.
+
+Tests: `CommandBarBrowserTest.StartPageNewTabOpensAnEntry`,
+`StartPageEntryReplacesTheEmptyTab`, `StartPageImage`, `StartPageWebsite`.
 
 ## Toolbar actions in site info
 
