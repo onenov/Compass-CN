@@ -19,7 +19,7 @@
 // updater uses them; macOS has Sparkle (docs/design/updates.md).
 namespace compass::updates {
 
-inline constexpr char kUpdateServer[] = "https://browser-update.orevx.com";
+inline constexpr char kUpdateServer[] = "https://io.orevx.com";
 
 // The manifest |channel| ("stable", "beta" or "canary") reads.
 GURL ChannelManifestUrl(std::string_view channel);

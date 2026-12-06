@@ -12,7 +12,7 @@ from typing import Dict, List, Tuple
 
 from . import linux_package, release
 
-SITE_URL = release.BASE_URL + '/flatpak/'
+SITE_URL = release.PUBLIC_URL + '/compass/flatpak/'
 # What `flatpak remote-add` and the bundles get. Flatpak appends
 # index/static.
 REMOTE_URL = 'oci+' + SITE_URL

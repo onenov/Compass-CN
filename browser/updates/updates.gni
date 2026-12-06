@@ -10,7 +10,7 @@ declare_args() {
   compass_version = ""
 
   # The Sparkle feed (macOS), e.g.
-  # "https://browser-update.orevx.com/compass/mac/appcast.xml". Empty: no updater.
+  # "https://io.orevx.com/update/Browser/Compass/current/mac/appcast.xml". Empty: no updater.
   compass_update_feed_url = ""
 
   # Sparkle's EdDSA public key (base64), which the feed's archives are

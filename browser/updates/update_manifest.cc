@@ -18,7 +18,7 @@
 namespace compass::updates {
 
 GURL ChannelManifestUrl(std::string_view channel) {
-  return GURL(std::string(kUpdateServer) + "/compass/" + std::string(channel) +
+  return GURL(std::string(kUpdateServer) + "/update/Browser/Compass/current/" + std::string(channel) +
               ".json");
 }
 
@@ -50,7 +50,7 @@ std::optional<ManifestEntry> ParseChannelManifest(std::string_view json,
   out.sha256 = base::ToLowerASCII(*sha256);
   out.ed_signature = *signature;
   if (out.url.DeprecatedGetOriginAsURL() != GURL(kUpdateServer) ||
-      !out.url.path().starts_with("/downloads/compass/")) {
+      !out.url.path().starts_with("/update/Browser/Compass/" + out.version + "/")) {
     return std::nullopt;
   }
   if (!base::Version(out.version).IsValid() || out.sha256.size() != 64) {

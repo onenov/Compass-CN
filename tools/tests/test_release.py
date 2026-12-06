@@ -173,7 +173,7 @@ class ReleaseTest(unittest.TestCase):
                                       win_build=1)
       self.assertEqual(1, added['win']['build'])
       self.assertIs(added, release.find(manifest, '20261103.0215'))
-      self.assertEqual('downloads/compass/20261103.0215/CompassSetup-20261103.0215.exe',
+      self.assertEqual('20261103.0215/CompassSetup-20261103.0215.exe',
                        added['win']['file'])
       self.assertEqual(12, added['win']['size'])
       with self.assertRaises(release.ReleaseError):
@@ -614,8 +614,8 @@ class MacJoinsReleaseTest(unittest.TestCase):
     self.assertEqual(len(manifest['releases']), 1)
     self.assertIs(added, manifest['releases'][0])
     self.assertIn('win', added)
-    self.assertEqual(added['mac']['file'], 'downloads/compass/20261121.1035/Compass-20261121.1035.dmg')
-    self.assertEqual(added['mac']['url'], release.PUBLIC_URL + '/' + added['mac']['file'])
+    self.assertEqual(added['mac']['file'], '20261121.1035/Compass-20261121.1035.dmg')
+    self.assertEqual(added['mac']['url'], release.DESKTOP_URL + '/' + added['mac']['file'])
     self.assertEqual([p.name for p in release.mac_release_files(added)],
                      ['Compass-20261121.1035.dmg'])
 
@@ -624,8 +624,8 @@ class MacJoinsReleaseTest(unittest.TestCase):
     manifest = self.windows_first()
     entry = self.add(manifest)
     mac = entry['mac']
-    path = 'downloads/compass/20261121.1035/from.delta'
-    delta = {'file': path, 'url': release.PUBLIC_URL + '/' + path,
+    path = '20261121.1035/from.delta'
+    delta = {'file': path, 'url': release.DESKTOP_URL + '/' + path,
              'from': '20261120.1000', 'ed_signature': 'sig', 'size': 5}
     mac['deltas'].append(delta)
     entry.pop('win')
@@ -633,13 +633,13 @@ class MacJoinsReleaseTest(unittest.TestCase):
     with tempfile.TemporaryDirectory() as folder:
       public = Path(folder)
       with mock.patch.object(release, 'PUBLIC_DIR', public), \
-          mock.patch.object(release, 'upload_site') as upload:
+          mock.patch.object(release, 'publish_desktop') as upload:
         release.stage_desktop(manifest, upload=True)
-      feed = public / 'compass/mac/appcast.xml'
-      upload.assert_called_once_with(
-          [public / mac['file'], public / delta['file'],
-           public / 'compass/releases.json',
-           *(public / 'compass' / (ch + '.json') for ch in release.CHANNELS), feed], public)
+      folder = public / entry['version']
+      feed = folder / 'mac/appcast.xml'
+      upload.assert_called_once_with(folder)
+      for name in ('releases.json', 'stable.json', 'beta.json', 'canary.json'):
+        self.assertTrue((folder / name).is_file())
       xml = ET.parse(feed)
       self.assertEqual(release.MAC_FEED, xml.findtext('./channel/link'))
       self.assertEqual([mac['url'], delta['url']],
