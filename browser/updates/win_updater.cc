@@ -66,7 +66,7 @@ constexpr net::NetworkTrafficAnnotationTag kTrafficAnnotation =
             "changes, and when the About page opens."
           data: "None: a plain GET of the channel's manifest or installer."
           destination: OTHER
-          destination_other: "browser-update.orevx.com (update feeds and installers)."
+          destination_other: "io.orevx.com (update feeds and installers)."
         }
         policy {
           cookies_allowed: NO

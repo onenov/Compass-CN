@@ -45,7 +45,7 @@ CASK_PATH = 'Casks/compass.rb'
 CASK_TOKEN = 'compass'
 # Sparkle's feed names the newest release of every channel; canary.json the
 # newest canary one, which the cask follows (as winget does).
-FEED_URL = 'https://browser-update.orevx.com/compass/canary.json'
+FEED_URL = 'https://io.orevx.com/update/Browser/Compass/current/canary.json'
 # macOS releases' names in the cask's `depends_on macos:`, from the oldest
 # Compass supports (LSMinimumSystemVersion, 13.0).
 MACOS_NAMES = {
@@ -109,7 +109,7 @@ cask "%(token)s" do
   version "%(version)s"
   sha256 "%(sha256)s"
 
-  url "https://browser-update.orevx.com/downloads/compass/#{version}/Compass-#{version}.dmg"
+  url "https://io.orevx.com/update/Browser/Compass/#{version}/Compass-#{version}.dmg"
   name "Compass"
   name "Compass Browser"
   desc "%(desc)s"

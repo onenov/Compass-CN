@@ -31,7 +31,7 @@ constexpr char kManifest[] = R"({
     "chromium": "156.0.8078.48",
     "commit": "abc1234",
     "date": "2026-11-03T01:15:00Z",
-    "url": "https://browser-update.orevx.com/downloads/compass/20261103.0215/CompassSetup-20261103.0215.exe",
+    "url": "https://io.orevx.com/update/Browser/Compass/20261103.0215/CompassSetup-20261103.0215.exe",
     "size": 20,
     "sha256": "3744BB5784DC8CE83045A2A7C6144270BB6616E15C12423C24E5B88E7216DD72",
     "ed_signature": "sig"
@@ -52,7 +52,7 @@ base::span<const uint8_t> Bytes(std::string_view text) {
 }
 
 TEST(UpdateManifestTest, ChannelUrls) {
-  EXPECT_EQ("https://browser-update.orevx.com/compass/beta.json",
+  EXPECT_EQ("https://io.orevx.com/update/Browser/Compass/current/beta.json",
             ChannelManifestUrl("beta").spec());
 }
 
@@ -70,8 +70,8 @@ TEST(UpdateManifestTest, ParsesThePlatformsEntry) {
 TEST(UpdateManifestTest, InstallersComeOnlyFromTheUpdateServer) {
   std::string json(kManifest);
   std::string other = json;
-  other.replace(other.find("https://browser-update.orevx.com"),
-                strlen("https://browser-update.orevx.com"),
+  other.replace(other.find("https://io.orevx.com"),
+                strlen("https://io.orevx.com"),
                 "https://example.com");
   EXPECT_FALSE(ParseChannelManifest(other, "win"));
   std::string http = json;
@@ -80,7 +80,7 @@ TEST(UpdateManifestTest, InstallersComeOnlyFromTheUpdateServer) {
 }
 
 TEST(UpdateManifestTest, RejectsOutsideDownloadDirectory) {
-  const std::string server = "https://browser-update.orevx.com/downloads/compass/20261103.0215/";
+  const std::string server = "https://io.orevx.com/update/Browser/Compass/20261103.0215/";
   auto with_url_prefix = [&](const std::string& prefix) {
     std::string json(kManifest);
     json.replace(json.find(server), server.size(), prefix);
@@ -89,7 +89,7 @@ TEST(UpdateManifestTest, RejectsOutsideDownloadDirectory) {
   EXPECT_FALSE(with_url_prefix(
       "https://github.com/Compass-Browser/Compass/releases/download/v1/"));
   EXPECT_FALSE(with_url_prefix(
-      "https://browser-update.orevx.com/downloads/search/"));
+      "https://io.orevx.com/update/Browser/Search/"));
   EXPECT_FALSE(with_url_prefix(
       "https://github.com/someone/Compass/releases/download/v1/"));
   EXPECT_FALSE(with_url_prefix(

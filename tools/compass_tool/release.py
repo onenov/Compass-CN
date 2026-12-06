@@ -2,7 +2,7 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 """Build release archives and feeds for the Compass-CN update site.
-The local public/ mirror shares the server's compass/ and downloads/ layout.
+Desktop feeds and archives are staged by version for the Orevx NAS.
 Archives are uploaded before the feeds that refer to them.
 """
 
@@ -23,7 +23,8 @@ from typing import Dict, List, Optional
 from xml.sax.saxutils import escape, quoteattr
 
 PUBLIC_URL = 'https://browser-update.orevx.com'
-BASE_URL = PUBLIC_URL + '/compass'
+DESKTOP_URL = 'https://io.orevx.com/update/Browser/Compass'
+BASE_URL = DESKTOP_URL + '/current'
 # Where release archives are published (`gh release`).
 GITHUB_REPO = 'Compass-Browser/Compass'
 # From the most to the least tested. Each channel also gets the releases of
@@ -35,7 +36,7 @@ DELTA_COUNT = 3
 
 RELEASE_DIR = Path.home() / 'Library' / 'Application Support' / \
     'Compass Release'
-MAC_FEED = PUBLIC_URL + '/compass/mac/appcast.xml'
+MAC_FEED = BASE_URL + '/mac/appcast.xml'
 FORK_RELEASE_DIR = RELEASE_DIR.with_name('Compass-CN Release')
 PUBLIC_DIR = FORK_RELEASE_DIR / 'public'
 SIGNING_KEY = Path(os.environ.get('COMPASS_SPARKLE_KEY_FILE',
@@ -226,7 +227,7 @@ def check_server(manifest: Dict) -> None:
   import urllib.request
   from xml.etree import ElementTree
   try:
-    remote = fetch_manifest(PUBLIC_URL + '/compass')
+    remote = fetch_manifest()
   except urllib.error.HTTPError as error:
     if error.code != 404:
       raise
@@ -273,22 +274,46 @@ def download_info(asset: Path, version: str, platform: str, channel: str,
 
 def stage_desktop(manifest: Dict, upload: bool) -> None:
   feeds = write_site_feeds(manifest, PUBLIC_DIR)
+  if not manifest['releases']:
+    return
+  version = max((entry['version'] for entry in manifest['releases']),
+                key=version_key)
+  folder = PUBLIC_DIR / version
+  folder.mkdir(parents=True, exist_ok=True)
+  for feed in feeds:
+    target = folder / feed.relative_to(PUBLIC_DIR / 'compass')
+    target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(feed, target)
   if upload:
-    # Also supports retrying a staged release with "release feeds". Transfer
-    # every referenced file before switching the public feed; rsync skips
-    # files already present on the server.
-    archives = []
-    for entry in manifest['releases']:
-      mac = entry.get('mac')
-      if mac:
-        archives.extend(PUBLIC_DIR / asset['file']
-                        for asset in [mac] + mac.get('deltas', []))
-      win = entry.get('win')
-      if win:
-        archives.append(PUBLIC_DIR / win['file'])
-        if win.get('installer'):
-          archives.append(PUBLIC_DIR / win['installer']['file'])
-    upload_site(archives + feeds, PUBLIC_DIR)
+    publish_desktop(folder)
+
+
+def publish_desktop(folder: Path) -> None:
+  """Run the shared publisher on the NAS after a private LAN transfer."""
+  import shlex
+  version = folder.name
+  if not re.fullmatch(r'[0-9]+(?:\.[0-9]+)*', version):
+    raise ReleaseError('invalid version directory')
+  host, ssh = upload_target(FORK_RELEASE_DIR / 'nas-upload.json')
+  # The NAS administrator installs the publisher outside the public mount.
+  program = '/vol2/1000/Orevx/.browser-release/nas_release.py'
+  run = shlex.split(ssh) + [host]
+  remote = subprocess.check_output(
+      run + ['mktemp -d /vol2/1000/Orevx/.browser-release/stage.XXXXXXXX'],
+      text=True).strip()
+  if not re.fullmatch(r'/vol2/1000/Orevx/\.browser-release/stage\.[A-Za-z0-9]+', remote):
+    raise ReleaseError('unexpected NAS staging path')
+  with tempfile.TemporaryDirectory() as temp:
+    sums = Path(temp) / 'SHA256SUMS'
+    sums.write_text(''.join(
+        f'{sha256(p)}  Compass/{version}/{p.relative_to(folder).as_posix()}\n'
+        for p in sorted(folder.rglob('*')) if p.is_file()))
+    subprocess.run(['rsync', '-rt', '-e', ssh, str(folder), str(sums),
+                    host + ':' + remote + '/'], check=True)
+    subprocess.run(run + ['python3', program, 'Compass', version,
+                          '--source', remote + '/' + version,
+                          '--checksums', remote + '/SHA256SUMS'], check=True)
+    subprocess.run(run + ['rm', '-r', remote], check=True)
 
 
 def _timestamp(iso: str) -> float:
@@ -396,14 +421,14 @@ def add_mac_release(manifest: Dict, dmg: Path, channel: str, commit: str,
 
   if not re.fullmatch(r'[0-9]+(?:\.[0-9]+)+', version):
     raise ReleaseError('invalid CompassVersion: %s' % version)
-  mac_dir = site / 'downloads' / 'compass' / version
+  mac_dir = site / version
   mac_dir.mkdir(parents=True, exist_ok=True)
   archive = mac_dir / ('Compass-%s.dmg' % version)
   shutil.copyfile(dmg, archive)
   sign_update = tools / 'sign_update'
   mac = {
       'file': archive.relative_to(site).as_posix(),
-      'url': PUBLIC_URL + '/' + archive.relative_to(site).as_posix(),
+      'url': DESKTOP_URL + '/' + archive.relative_to(site).as_posix(),
       'size': archive.stat().st_size,
       'sha256': sha256(archive),
       'ed_signature': ed_sign(sign_update, archive, SIGNING_KEY),
@@ -521,13 +546,13 @@ def add_win_release(manifest: Dict, installer: Path, version: str,
         'date': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
         'notes': '',
     }
-  win_dir = site / 'downloads' / 'compass' / version
+  win_dir = site / version
   win_dir.mkdir(parents=True, exist_ok=True)
   archive = win_dir / ('CompassSetup-%s.exe' % version)
   shutil.copyfile(installer, archive)
   win = {
       'file': archive.relative_to(site).as_posix(),
-      'url': PUBLIC_URL + '/' + archive.relative_to(site).as_posix(),
+      'url': DESKTOP_URL + '/' + archive.relative_to(site).as_posix(),
       'size': archive.stat().st_size,
       'sha256': sha256(archive),
       'ed_signature': ed_sign(tools / 'sign_update', archive),
@@ -538,7 +563,7 @@ def add_win_release(manifest: Dict, installer: Path, version: str,
     shutil.copyfile(windowed, copy)
     win['installer'] = {
         'file': copy.relative_to(site).as_posix(),
-        'url': PUBLIC_URL + '/' + copy.relative_to(site).as_posix(),
+        'url': DESKTOP_URL + '/' + copy.relative_to(site).as_posix(),
         'size': copy.stat().st_size,
         'sha256': sha256(copy),
     }
@@ -567,7 +592,7 @@ def make_deltas(manifest: Dict, archive: Path, version: str, tools: Path,
       deltas.append({
           'from': release['version'],
           'file': delta.relative_to(site).as_posix(),
-          'url': PUBLIC_URL + '/' + delta.relative_to(site).as_posix(),
+          'url': DESKTOP_URL + '/' + delta.relative_to(site).as_posix(),
           'size': delta.stat().st_size,
           'ed_signature': ed_sign(tools / 'sign_update', delta, SIGNING_KEY),
       })

@@ -119,8 +119,8 @@ Compass 是独立项目，与 Arc 的开发商 The Browser Company 及 Google �
 
 ### macOS 自建更新源
 
-正式版的 Sparkle 清单位于 `https://browser-update.orevx.com/compass/mac/appcast.xml`。稳定版、测试版和每日构建共用该清单，完整安装包和差分包位于 `/downloads/compass/<版本>/`。
+正式版的 Sparkle 清单位于 `https://io.orevx.com/update/Browser/Compass/current/mac/appcast.xml`。稳定版、测试版和每日构建共用该清单，完整安装包和差分包位于 `/update/Browser/Compass/<版本>/`。
 
-`compass release publish --no-upload` 在本地准备签名后的安装包和清单，站点目录为 `~/Library/Application Support/Compass-CN Release/public/`。通过 `COMPASS_SPARKLE_KEY_FILE` 指定私钥。正式发布时可在同级的 `Compass-CN Release/upload.json` 配置 rsync 的 `host`、可选的 `port` 和 `key`，去掉 `--no-upload` 即可先传安装包，再更新服务器 `/opt/browser-update/public/` 中的清单。
+`compass release publish --no-upload` 在本地准备签名后的安装包和清单，站点目录为 `~/Library/Application Support/Compass-CN Release/public/`。通过 `COMPASS_SPARKLE_KEY_FILE` 指定私钥。桌面版上传使用 `Compass-CN Release/nas-upload.json`，其中配置 NAS 的 `host`、可选的 `port` 和 `key`。首次使用新的本地发布目录时，将 NAS 的 `current/releases.json` 保存到 `public/compass/releases.json` 以承接已有版本。去掉 `--no-upload` 会通过内网暂存文件，并调用 NAS 的 `/vol2/1000/Orevx/.browser-release/nas_release.py` 校验和切换清单。
 
 Windows 用 `tools/compass release publish-win` 生成三个渠道清单，与 macOS 共用签名密钥。Linux 用 `publish-linux` 暂存 tar.xz、Flatpak 包及 OCI 仓库。Android 用 `publish-android` 暂存签名 APK。三者都支持 `--no-upload`，适合在 macOS 或 Linux/WSL 的本地文件系统准备站点文件。首次安装自建 Flatpak 源后可用 `flatpak update` 获取后续版本。
