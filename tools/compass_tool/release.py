@@ -157,7 +157,31 @@ def channel_manifest(manifest: Dict, channel: str,
           'size': windowed['size'],
           'sha256': windowed['sha256'],
       }
+  # The arm64 build's mini_installer, which arm64 Compass (and x64 Compass on
+  # an ARM PC) updates with: the newest release that has one.
+  arm64 = latest_win_arm64(manifest, channel)
+  if arm64:
+    entry = arm64['win']['arm64']
+    out['win-arm64'] = {
+        'version': arm64['version'],
+        'chromium': arm64['chromium'],
+        'commit': arm64['commit'],
+        'date': arm64['date'],
+        'url': archive_url(entry, base_url),
+        'size': entry['size'],
+        'sha256': entry['sha256'],
+        'ed_signature': entry['ed_signature'],
+    }
   return out
+
+
+def latest_win_arm64(manifest: Dict, channel: str) -> Optional[Dict]:
+  """The newest release with an arm64 Windows build a |channel| user gets."""
+  eligible = [
+      r for r in manifest['releases']
+      if (r.get('win') or {}).get('arm64') and gets(channel, r['channel'])
+  ]
+  return max(eligible, key=lambda r: version_key(r['version']), default=None)
 
 
 def appcast(manifest: Dict, base_url: str = BASE_URL) -> str:
@@ -483,8 +507,13 @@ def fetch_manifest(base_url: str = BASE_URL) -> Dict:
 def win_installer_name(version: str) -> str:
   """The installer with a window (installer/win) that the website offers;
   CompassSetup-<version>.exe is Chromium's mini_installer, which the Windows
-  updater runs."""
+  updater runs. A universal one installs the arm64 build on ARM PCs."""
   return 'CompassInstaller-%s.exe' % version
+
+
+def win_arm64_setup_name(version: str) -> str:
+  """The arm64 build's mini_installer, which its updater runs."""
+  return 'CompassSetup-%s-arm64.exe' % version
 
 
 def check_against_server(local: Dict, server: Dict) -> None:
@@ -510,12 +539,14 @@ def check_against_server(local: Dict, server: Dict) -> None:
 def add_win_release(manifest: Dict, installer: Path, version: str,
                     chromium: str, channel: str, commit: str, tools: Path,
                     site: Path = SITE_DIR, win_build: int = 0,
-                    windowed: Optional[Path] = None) -> Dict:
+                    windowed: Optional[Path] = None,
+                    arm64: Optional[Path] = None) -> Dict:
   """Adds a Windows installer (Chromium's mini_installer.exe, built on a
   Windows machine with compass_win_build = |win_build|) to release
   |version|, or makes that release. The Windows updater checks its size,
   SHA-256 and Ed25519 signature (browser/updates/update_manifest.cc) before
-  running it."""
+  running it. |arm64| is the arm64 build's, with the same number (`release
+  build-win --universal`)."""
   if not re.fullmatch(r'\d+(\.\d+)*', version):
     raise ReleaseError('bad version %r' % version)
   if win_build < 1:
@@ -566,6 +597,16 @@ def add_win_release(manifest: Dict, installer: Path, version: str,
         'url': DESKTOP_URL + '/' + copy.relative_to(site).as_posix(),
         'size': copy.stat().st_size,
         'sha256': sha256(copy),
+    }
+  if arm64:
+    copy = win_dir / win_arm64_setup_name(version)
+    shutil.copyfile(arm64, copy)
+    win['arm64'] = {
+        'file': copy.relative_to(site).as_posix(),
+        'url': DESKTOP_URL + '/' + copy.relative_to(site).as_posix(),
+        'size': copy.stat().st_size,
+        'sha256': sha256(copy),
+        'ed_signature': ed_sign(tools / 'sign_update', copy),
     }
   if not existing:
     manifest['releases'].append(release)
@@ -650,12 +691,14 @@ def mac_release_files(release: Dict) -> List[Path]:
 
 
 def win_release_files(release: Dict) -> List[Path]:
-  """|release|'s Windows files in the site mirror: mini_installer, and the
-  installer with a window when there is one."""
+  """|release|'s Windows files in the site mirror: mini_installer, the
+  installer with a window and the arm64 mini_installer when there are
+  ones."""
   win = release.get('win') or {}
   files = [win['file']] if win else []
-  if win.get('installer'):
-    files.append(win['installer']['file'])
+  for extra in ('installer', 'arm64'):
+    if win.get(extra):
+      files.append(win[extra]['file'])
   return [SITE_DIR / f for f in files]
 
 

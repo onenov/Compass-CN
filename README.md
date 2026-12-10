@@ -13,6 +13,7 @@
   <a href="https://compassbrowser.org">官方网站</a> ·
   <a href="https://compassbrowser.org/#download">下载上游发行版</a> ·
   <a href="https://github.com/Compass-Browser/Compass/issues">上游问题反馈</a> ·
+  <a href="https://discord.gg/FGdqyTYhpP">Discord</a> ·
   <a href="ARCHITECTURE.md">架构说明</a> ·
   <a href="CONTRIBUTING.md">贡献指南</a>
 </p>

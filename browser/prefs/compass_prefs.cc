@@ -31,8 +31,11 @@ void RegisterCompassProfilePrefs(PrefRegistrySimple* registry) {
   registry->RegisterBooleanPref(prefs::kCtrlTabRecent, true);
   registry->RegisterBooleanPref(prefs::kBrowserShortcutsFirst, false);
   registry->RegisterBooleanPref(prefs::kAutoHideTitleBar, false);
+  // compass::kDefaultContentFrameInset, which this target can't include.
+  registry->RegisterIntegerPref(prefs::kFrameWidth, 8);
   registry->RegisterBooleanPref(prefs::kToolbarActionsInSiteInfo, true);
   registry->RegisterBooleanPref(prefs::kShowToolbar, false);
+  registry->RegisterBooleanPref(prefs::kSidebarOnRight, false);
   registry->RegisterIntegerPref(
       prefs::kCommandBarCentering,
       static_cast<int>(prefs::CommandBarCentering::kPage));
@@ -62,6 +65,8 @@ void RegisterCompassLocalStatePrefs(PrefRegistrySimple* registry) {
   // translation.md, "Asking first"). By name, as above.
   registry->RegisterBooleanPref("compass.translate.model_downloads_allowed",
                                 false);
+  // The first-run onboarding was finished or skipped.
+  registry->RegisterBooleanPref(prefs::kOnboardingDone, false);
 }
 
 void MigrateCompassProfilePrefs(PrefService* prefs) {

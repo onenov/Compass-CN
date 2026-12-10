@@ -5,10 +5,10 @@
 #include "compass/browser/ui/views/frame/window_frame.h"
 
 #include <algorithm>
-
 #include <memory>
 
 #include "base/check.h"
+#include "base/functional/bind.h"
 #include "build/build_config.h"
 #include "chrome/browser/ui/tabs/vertical_tab_strip_state_controller.h"
 #include "chrome/browser/ui/view_ids.h"
@@ -17,17 +17,20 @@
 #include "chrome/browser/ui/views/toolbar/toolbar_view.h"
 #include "compass/browser/ui/views/find_bar/find_bar.h"
 #include "compass/browser/ui/views/frame/content_frame.h"
+#include "compass/browser/ui/views/frame/frame_width.h"
 #include "compass/browser/ui/views/frame/load_bar.h"
+#include "compass/browser/ui/views/frame/sidebar_side.h"
 #include "compass/browser/ui/views/frame/space_fade.h"
 #include "compass/browser/ui/views/sidebar/sidebar_header.h"
 #include "compass/browser/ui/views/sidebar/sidebar_tint.h"
 #include "ui/base/class_property.h"
 #include "ui/gfx/geometry/point.h"
+#include "ui/gfx/geometry/rect.h"
 #include "ui/views/widget/widget.h"
 #include "ui/views/window/non_client_view.h"
 
-#if BUILDFLAG(IS_WIN)
-#include "compass/browser/ui/views/frame/title_bar_auto_hide_win.h"
+#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
+#include "compass/browser/ui/views/frame/title_bar_auto_hide.h"
 #endif
 
 DEFINE_UI_CLASS_PROPERTY_TYPE(compass::WindowFrame*)
@@ -89,7 +92,19 @@ WindowFrame::WindowFrame(views::View* region, BrowserWindowInterface* browser)
   FindBar::Install(region->parent(), browser);
   // The pages fade from one space to the next.
   space_fade_ = std::make_unique<SpaceFade>(region->parent(), browser);
-#if BUILDFLAG(IS_WIN)
+  // The caption buttons' shift follows the card's top (macOS, with the
+  // toolbar shown).
+  frame_width_ = std::make_unique<FrameWidth>(
+      region, browser,
+      base::BindRepeating(&WindowFrame::RelayoutCaptionButtons,
+                          base::Unretained(this)));
+  // The caption buttons stay visible with the sidebar on the other side
+  // (macOS).
+  sidebar_side_ = std::make_unique<SidebarSide>(
+      region, browser,
+      base::BindRepeating(&WindowFrame::RelayoutCaptionButtons,
+                          base::Unretained(this)));
+#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
   title_bar_auto_hide_ = std::make_unique<TitleBarAutoHide>(region, browser);
 #endif
   region_observation_.Observe(region);
@@ -123,6 +138,11 @@ void WindowFrame::RelayoutCaptionButtons() {
   compass::RelayoutCaptionButtons(widget);
 }
 
+void WindowFrame::ResetCaptionButtonsOpacity() {
+  caption_buttons_opacity_ = -1.f;
+  UpdateCaptionButtons();
+}
+
 void WindowFrame::UpdateCaptionButtons() {
   views::Widget* widget = region_ ? region_->GetWidget() : nullptr;
   if (!widget) {
@@ -137,6 +157,8 @@ void WindowFrame::UpdateCaptionButtons() {
       InvalidateCaptionButtons(widget->non_client_view()->frame_view());
     }
   }
+#endif
+#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
   if (title_bar_auto_hide_) {
     title_bar_auto_hide_->UpdateContainer();
   }
@@ -144,8 +166,11 @@ void WindowFrame::UpdateCaptionButtons() {
   // The region is laid out this narrow only collapsed and not shown on hover
   // (empty, it's yet to be laid out). In between, it's opening or closing.
   float opacity = 1.f;
+  // With the sidebar on the other side, they're over the card's top instead
+  // (BrowserViewLayoutDelegateImpl::GetBrowserLayoutParams(), patch).
   if (region_->GetVisible() && region_->width() > 0 &&
-      !widget->IsFullscreen() && !HasToolbarInCard(region_->parent())) {
+      !widget->IsFullscreen() && !HasToolbarInCard(region_->parent()) &&
+      !IsSidebarOnOtherSide(region_)) {
     const tabs::VerticalTabStripStateController* controller =
         tabs::VerticalTabStripStateController::From(browser_);
     const int range =
@@ -165,6 +190,14 @@ void WindowFrame::UpdateCaptionButtons() {
     SetCaptionButtonsShift(widget, shift);
     region_->parent()->InvalidateLayout();
   }
+#if BUILDFLAG(IS_MAC)
+  // Auto-hidden, they're the auto-hide's to show; set again once they
+  // aren't.
+  if (title_bar_auto_hide_ && title_bar_auto_hide_->IsEnabled()) {
+    caption_buttons_opacity_ = -1.f;
+    return;
+  }
+#endif
   if (opacity == caption_buttons_opacity_) {
     return;
   }
@@ -181,7 +214,7 @@ bool HasWindowFrame(views::View* browser_view) {
   });
 }
 
-#if BUILDFLAG(IS_WIN)
+#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
 TitleBarAutoHide *GetTitleBarAutoHide(const views::View *browser_view) {
   if (!browser_view) {
     return nullptr;
@@ -223,7 +256,7 @@ std::optional<gfx::Size> GetCompactCaptionButtonSize(
 }
 
 bool IsTitleBarAutoHidden(const views::View *browser_view) {
-#if BUILDFLAG(IS_WIN)
+#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
   TitleBarAutoHide *auto_hide = GetTitleBarAutoHide(browser_view);
   return auto_hide && auto_hide->IsEnabled();
 #else
@@ -232,7 +265,7 @@ bool IsTitleBarAutoHidden(const views::View *browser_view) {
 }
 
 bool AreCaptionButtonsShown(const views::View *browser_view) {
-#if BUILDFLAG(IS_WIN)
+#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
   TitleBarAutoHide *auto_hide = GetTitleBarAutoHide(browser_view);
   return !auto_hide || auto_hide->AreCaptionButtonsShown();
 #else
@@ -254,8 +287,8 @@ bool IsOnWindowFrame(views::View* browser_view, const gfx::Point& point) {
   // toolbar or a bar), below the frame above it. Never in
   // fullscreen, where there's no frame.
   views::Widget* widget = browser_view->GetWidget();
-  if (point.y() >= kContentFrameInset + kPageDragBandHeight || !widget ||
-      widget->IsFullscreen()) {
+  if (point.y() >= GetContentFrameInset(browser_view) + kPageDragBandHeight ||
+      !widget || widget->IsFullscreen()) {
     return false;
   }
   for (views::View* view = target; view && view != browser_view;
@@ -271,6 +304,12 @@ bool IsOnWindowFrame(views::View* browser_view, const gfx::Point& point) {
 #if !BUILDFLAG(IS_MAC)
 void SetCaptionButtonsOpacity(views::Widget* widget, float opacity) {}
 void SetCaptionButtonsShift(views::Widget* widget, int shift) {}
+void FadeCaptionButtons(views::Widget* widget,
+                        float opacity,
+                        base::TimeDelta duration) {}
+gfx::Rect GetCaptionButtonsBounds(views::Widget* widget) {
+  return gfx::Rect();
+}
 void RelayoutCaptionButtons(views::Widget* widget) {}
 int GetSystemCaptionButtonsInset() {
   return 0;
@@ -294,8 +333,8 @@ int GetCaptionButtonsShift(const views::View* browser_view) {
                          ? toolbar->height()
                          : toolbar ? toolbar->GetPreferredSize().height() : 0;
   const int from_top = height / 2 - kCaptionButtonRadius;
-  return std::max(
-      0, kContentFrameInset + from_top - GetSystemCaptionButtonsInset());
+  return std::max(0, GetContentFrameInset(browser_view) + from_top -
+                         GetSystemCaptionButtonsInset());
 #else
   return 0;
 #endif

@@ -251,6 +251,33 @@ IN_PROC_BROWSER_TEST_F(LittleWindowBrowserTest, OpenInAnotherSpace) {
   EXPECT_TRUE(base::test::RunUntil([&] { return !FindLittleWindow(); }));
 }
 
+// Closing the window (its close button, Cmd+W's window close) closes it.
+IN_PROC_BROWSER_TEST_F(LittleWindowBrowserTest, Closes) {
+  BrowserWindowInterface* little = OpenLittleWindow(
+      browser()->GetProfile(), embedded_test_server()->GetURL("/title1.html"));
+  ASSERT_TRUE(little);
+  ASSERT_TRUE(content::WaitForLoadStop(PageOf(little)));
+  BrowserView::GetBrowserViewForBrowser(little)->GetWidget()->Close();
+  EXPECT_TRUE(base::test::RunUntil([&] { return !FindLittleWindow(); }));
+  EXPECT_EQ(browser()->tab_strip_model()->count(), 1);
+}
+
+// A page with beforeunload and unload handlers (that don't ask to stay)
+// closes too: the window waits for them, then closes.
+IN_PROC_BROWSER_TEST_F(LittleWindowBrowserTest, ClosesWithUnloadHandlers) {
+  BrowserWindowInterface* little = OpenLittleWindow(
+      browser()->GetProfile(), embedded_test_server()->GetURL("/title1.html"));
+  ASSERT_TRUE(little);
+  ASSERT_TRUE(content::WaitForLoadStop(PageOf(little)));
+  ASSERT_TRUE(content::ExecJs(PageOf(little), R"(
+    addEventListener('beforeunload', () => {});
+    addEventListener('unload', () => {});
+    addEventListener('pagehide', () => {});
+  )"));
+  BrowserView::GetBrowserViewForBrowser(little)->GetWidget()->Close();
+  EXPECT_TRUE(base::test::RunUntil([&] { return !FindLittleWindow(); }));
+}
+
 // The page is a card inside the frame, as in the main window.
 IN_PROC_BROWSER_TEST_F(LittleWindowBrowserTest, PageSitsInTheFrame) {
   BrowserWindowInterface* little = OpenLittleWindow(
@@ -259,9 +286,9 @@ IN_PROC_BROWSER_TEST_F(LittleWindowBrowserTest, PageSitsInTheFrame) {
   BrowserView* browser_view = BrowserView::GetBrowserViewForBrowser(little);
   browser_view->GetWidget()->LayoutRootViewIfNecessary();
   const gfx::Rect page = browser_view->multi_contents_view()->bounds();
-  EXPECT_EQ(page.x(), kContentFrameInset);
-  EXPECT_EQ(browser_view->width() - page.right(), kContentFrameInset);
-  EXPECT_EQ(browser_view->height() - page.bottom(), kContentFrameInset);
+  EXPECT_EQ(page.x(), kDefaultContentFrameInset);
+  EXPECT_EQ(browser_view->width() - page.right(), kDefaultContentFrameInset);
+  EXPECT_EQ(browser_view->height() - page.bottom(), kDefaultContentFrameInset);
   // Other popups keep upstream's layout.
   EXPECT_TRUE(GetPopupContentFrameInsets(
                   BrowserView::GetBrowserViewForBrowser(browser()))

@@ -90,6 +90,12 @@ inline constexpr char kBrowserShortcutsFirst[] =
 inline constexpr char kToolbarActionsInSiteInfo[] =
     "compass.sidebar.toolbar_actions_in_site_info";
 
+// Whether the sidebar is on the window's right instead of its left (#25;
+// docs/design/window-frame.md, "Sidebar on the right"): the other side from
+// the UI's leading edge, so the right in left-to-right languages. The page's
+// card, the side panel and the macOS caption buttons go with it. Default off.
+inline constexpr char kSidebarOnRight[] = "compass.sidebar.on_right";
+
 // Whether the window keeps upstream's toolbar (back, forward, reload, the
 // address field, extensions, the app menu) across the top beside the
 // sidebar, instead of the sidebar header holding them under the pill
@@ -139,6 +145,12 @@ enum class CommandBarCentering {
 inline constexpr char kAutoHideTitleBar[] =
     "compass.window.auto_hide_title_bar";
 
+// How far the page's card is from the window's edges, in DIP: one of
+// compass::kContentFrameInsets (0, 2, 4, 8, 12; content_frame.h), others read
+// as the default, 8. General › Appearance › "Page frame"
+// (docs/design/window-frame.md, "Frame width").
+inline constexpr char kFrameWidth[] = "compass.window.frame_width";
+
 // Whether sidebar hover cards show plugins' tab previews
 // (docs/design/live-folders.md, "Tab previews"). Default on.
 inline constexpr char kTabPreviewsEnabled[] = "compass.tab_previews.enabled";
@@ -149,6 +161,11 @@ inline constexpr char kTabPreviewsEnabled[] = "compass.tab_previews.enabled";
 // grant is for the related hosts it lists, so an update adding hosts asks
 // again. Not synced: the grant is for this device's sessions.
 inline constexpr char kTabPreviewPlugins[] = "compass.tab_previews.plugins";
+
+// Local State: the first-run onboarding (compass://welcome,
+// docs/design/onboarding.md) was finished or skipped, so it never opens
+// again. Only a first run opens it at all.
+inline constexpr char kOnboardingDone[] = "compass.onboarding.done";
 
 }  // namespace prefs
 

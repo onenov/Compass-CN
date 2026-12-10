@@ -44,7 +44,7 @@ The fork serves update metadata from `https://browser-update.orevx.com/compass/`
 | Path under `/compass/` | Contents |
 |---|---|
 | `releases.json` | Desktop releases and their platform-specific archives and signatures. |
-| `stable.json`, `beta.json`, `canary.json` | Desktop channel metadata, consumed by the Windows updater. |
+| `stable.json`, `beta.json`, `canary.json` | Desktop channel metadata, including the latest eligible Windows ARM64 installer under `win-arm64`. |
 | `mac/appcast.xml` | Sparkle feed for all macOS channels. |
 | `flatpak/index/static` | Linux Flatpak OCI repository index. |
 | `linux/<channel>.json`, `android/<channel>.json` | Manual tarball and APK downloads. |
@@ -100,8 +100,8 @@ the binaries, but the next build overwrites them, so `publish` keeps the
 ones of what ships (not tests or build tools) in the release folder's
 `symbols/<version>/`: `arm64.tar.gz` and `x64.tar.gz`, plus `uuids.txt`
 (`dwarfdump --uuid`, to match a report's binary images). `release
-build-win` does the same with the shipped binaries' PDBs (`x64.tar.gz`) on
-the Windows build machine. They're never published. The newest 20 versions
+build-win` does the same with the shipped binaries' PDBs (`x64.tar.gz`, and
+`arm64.tar.gz` with `--universal`) on the Windows build machine. They're never published. The newest 20 versions
 are kept (about 1.3 GB each for a universal Mac release), and any older one
 a channel still offers.
 
@@ -203,6 +203,12 @@ browser decides when to run it.
   against a signature from Sparkle's own `sign_update`), and runs it with
   `--do-not-launch-chrome`. The About page goes through
   `version_updater_basic.cc` (patch).
+- **arm64** (`PickWindowsUpdate()`): arm64 builds read only `win-arm64`,
+  never falling back to x64. An x64 build on an ARM PC
+  (`OSInfo::IsRunningEmulatedOnArm64()`) takes `win-arm64` when that's
+  newer, so the next release moves it to the arm64 build; else `win` as
+  before. setup.exe installs arm64 over x64 in place (same folder, a higher
+  version).
 - **Installer versions:** setup.exe only updates in place when Chromium's
   version goes up; with the same version it "repairs" the install, which
   stages nothing. Two Compass releases often share a Chromium version, so
@@ -228,6 +234,11 @@ browser decides when to run it.
   `out/Release/args.gn`, builds `chrome mini_installer compass_installer`,
   and leaves `CompassSetup-<version>.exe`, `CompassInstaller-<version>.exe`
   and a `.json` (version, Chromium, N, commit, installer) in the out dir.
+  With `--universal` (what the farm's `win-release-build` runs) it first
+  builds `chrome mini_installer` for arm64 in `out/Release-arm64` (same
+  version and N), leaves `CompassSetup-<version>-arm64.exe` too (named as
+  `arm64` in the `.json`), and the x64 `compass_installer` carries arm64's
+  mini_installer (`compass_installer_arm64_mini_installer`, below).
   Copy them to the release machine and run `compass release publish-win
   --installer CompassSetup-<version>.exe` (it joins the Mac release's
   channel, or makes a canary release when there's none). A Mac can build it
@@ -247,6 +258,13 @@ browser decides when to run it.
   the rest and names it in its `.json`; `publish-win` uploads it next to
   CompassSetup and lists it as `win.installer` in the feeds, which the
   website's Windows links use. The updater keeps running mini_installer.
+  - **Universal.** Windows has no fat binaries (ARM64X runs only on ARM64
+    Windows, and Chromium doesn't build it), so the universal part is the
+    download: the installer is x64 and carries both builds' mini_installer
+    (`IDR_MINI_INSTALLER`, `IDR_MINI_INSTALLER_ARM64`), and installs arm64's
+    when `IsWow64Process2` says the PC is ARM64 (it runs emulated there).
+    About twice the download; updates stay one CPU's. Windows 10 on ARM
+    can't run x64 programs, so it isn't served.
 - **After an update:** the installer stages `new_compass.exe` and sets the
   registry's `pv`; the About page offers Relaunch at once. The app menu's
   "Relaunch to update" comes at upstream's first notification stage, an
@@ -275,6 +293,8 @@ browser decides when to run it.
     `publish-win` hashes the files it's given, so the feeds match the signed
     ones.
 - **Not done:** no differential updates (mini_installer is about 130 MB).
+  The mini_installers inside CompassInstaller aren't signed themselves (the
+  binaries they pack are), for arm64 as for x64.
 
 ### Windows: compass.exe
 

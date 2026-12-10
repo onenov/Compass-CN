@@ -45,7 +45,7 @@
 #include "compass/browser/ui/webui/sidebar/sidebar_page_handler.h"
 #include "ui/base/page_transition_types.h"
 #include "compass/browser/sidebar/space_list.h"
-#include "compass/browser/ui/arc_import/arc_importer.h"
+#include "compass/browser/ui/onboarding/onboarding.h"
 #include "compass/browser/ui/views/frame/window_frame.h"
 #include "compass/browser/ui/views/sidebar/sidebar_context_menu.h"
 #include "compass/browser/ui/views/sidebar/sidebar_hover_card.h"
@@ -180,9 +180,17 @@ void LeaveTrailingEdgeToResizeArea(views::WebView* web_view) {
     return;
   }
   auto targeter = std::make_unique<aura::WindowTargeter>();
-  // Insets shrink the rect. The window's bounds aren't mirrored: in RTL the
-  // trailing edge is its left.
-  targeter->SetInsets(base::i18n::IsRTL()
+  // Insets shrink the rect. The window's bounds aren't mirrored: where the
+  // region is (in RTL, or with the sidebar on the other side, SidebarSide)
+  // the resize area is at its left.
+  bool mirrored = base::i18n::IsRTL();
+  for (views::View* view = web_view; view; view = view->parent()) {
+    if (views::IsViewClass<VerticalTabStripRegionView>(view)) {
+      mirrored = view->GetMirrored();
+      break;
+    }
+  }
+  targeter->SetInsets(mirrored
                           ? gfx::Insets::TLBR(0, kSidebarResizeAreaWidth, 0, 0)
                           : gfx::Insets::TLBR(0, 0, 0, kSidebarResizeAreaWidth));
   window->SetEventTargeter(std::move(targeter));
@@ -222,16 +230,24 @@ CompassSidebarView::CompassSidebarView(BrowserWindowInterface* browser)
   // The other profiles' windows, built ahead once this one has settled, so
   // the first switch to one of their spaces builds nothing.
   ScheduleStandbyPrebuild(browser);
-  // On the first run, the import from Arc; once the window is built (its
-  // WindowFeatures too).
+  // On the first run, the onboarding (compass://welcome); once the window
+  // is built (its WindowFeatures too).
   base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
       FROM_HERE, base::BindOnce(
                      [](base::WeakPtr<BrowserWindowInterface> browser) {
                        if (browser) {
-                         arc::MaybeOfferImportOnFirstRun(browser.get());
+                         onboarding::MaybeOpenOnboarding(browser.get());
                        }
                      },
                      browser->GetWeakPtr()));
+}
+
+void CompassSidebarView::UpdateResizeEdge() {
+#if defined(USE_AURA)
+  if (holder()->native_view()) {
+    LeaveTrailingEdgeToResizeArea(this);
+  }
+#endif
 }
 
 CompassSidebarView::~CompassSidebarView() {

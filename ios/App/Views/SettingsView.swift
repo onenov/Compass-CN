@@ -14,6 +14,8 @@ import SwiftUI
 struct SettingsView: View {
   @Environment(AppModel.self) private var app
   @Environment(\.dismiss) private var dismiss
+  /// A section to scroll to on opening: "sync" (the onboarding's sync step).
+  var scrollTo: String? = nil
   /// The sheet Settings shows (SettingsSheet).
   @State private var presented: SettingsSheet?
   @State private var confirmLeave = false
@@ -202,6 +204,8 @@ struct SettingsView: View {
           NavigationLink { ThirdPartyLicensesView() } label: {
             SettingsLabel("Third-Party Licenses", "doc.text.fill", .gray)
           }
+        } footer: {
+          SocialLinks()
         }
       }
       .navigationTitle("Settings")
@@ -262,6 +266,11 @@ struct SettingsView: View {
       ) { _ in
         Button("OK", role: .cancel) {}
       } message: { Text($0) }
+      .task {
+        guard let scrollTo else { return }
+        try? await Task.sleep(for: .milliseconds(300))
+        withAnimation { scroller.scrollTo(scrollTo, anchor: .top) }
+      }
       #if DEBUG
         // With -CompassSettings YES, simulator checks of the sync screens:
         //   -CompassSyncScreen start: "Start Sync" (on -CompassServer's server);
@@ -995,6 +1004,35 @@ struct PasswordsView: View {
 
 /// A row's label in Settings: a white glyph on a colored square, then the
 /// title.
+/// Compass's accounts, as their logos (the website's footer has the same):
+/// the logos are Simple Icons' (CC0) in Assets.xcassets, Social<Name>.
+struct SocialLinks: View {
+  private static let accounts: [(name: String, url: String)] = [
+    ("GitHub", "https://github.com/Compass-Browser/Compass"),
+    ("Instagram", "https://www.instagram.com/compassbrowser/"),
+    ("Mastodon", "https://fosstodon.org/@compassbrowser"),
+    ("Reddit", "https://www.reddit.com/r/compassbrowser/"),
+    ("Discord", "https://discord.gg/FGdqyTYhpP"),
+  ]
+
+  var body: some View {
+    HStack(spacing: 28) {
+      ForEach(Self.accounts, id: \.name) { account in
+        Link(destination: URL(string: account.url)!) {
+          Image("Social\(account.name)")
+            .resizable()
+            .scaledToFit()
+            .frame(width: 22, height: 22)
+            .accessibilityLabel(Text(verbatim: account.name))
+        }
+      }
+    }
+    .foregroundStyle(.secondary)
+    .frame(maxWidth: .infinity)
+    .padding(.top, 12)
+  }
+}
+
 struct SettingsLabel: View {
   let title: LocalizedStringKey
   let symbol: String

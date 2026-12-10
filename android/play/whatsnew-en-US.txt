@@ -1,2 +1,4 @@
-- Downloading an APK or another file that might be harmful: the download now waits for your OK instead of sitting at 100% or disappearing. Its notification says "Waiting for your OK"; tap it, or Review in Downloads, to answer.
-- Tapping a download notification opens Compass's Downloads.
+- Reader's Listen keeps reading with the screen off or in another app, with pause and stop in the notification and on the lock screen.
+- New installs open with a welcome: default browser, your first space, sync, ad blocking and AI.
+- Settings links to Compass's accounts: GitHub, Instagram, Mastodon, Reddit and Discord.
+- Chrome's prompts to make it the default browser no longer show.

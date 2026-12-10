@@ -162,6 +162,15 @@ tools/compass universal --build -j 6   # out/Release-universal/Compass.app
 Without `--build`, `universal` only merges the two existing apps. Each CPU is a
 full build (on a 10-core, 16 GB M4 at `-j 6`, several hours each).
 
+### Windows arm64
+
+An x64 Windows machine builds arm64 Compass too: `tools\compass.bat gen
+release --cpu arm64` (`out\Release-arm64`). `tools\compass.bat release
+build-win --universal` builds arm64, then x64 with an installer that carries
+both (docs/design/updates.md, "Windows"). To try a build, copy the
+`mini_installer.exe` or `compass_installer.exe` to a Windows 11 on ARM PC or
+VM (Parallels on an Apple Silicon Mac).
+
 ### Signing and notarization (macOS)
 
 ```sh
@@ -347,11 +356,11 @@ tools/compass play prepare --version $version    # the versionCode, in args.gn
 tools/compass build -c release --cpu android-arm64 compass_bundle compass_apk
 # update android/play/whatsnew-en-US.txt and whatsnew-it-IT.txt, then:
 
-# A canary build: Play's internal testing, and a self-hosted APK.
+# A canary build: Play's closed testing, and a self-hosted APK.
 tools/compass play upload --version $version
 tools/compass release publish-android $version
 
-# Up a channel later, without uploading again: beta is closed testing.
+# Up a channel later, without uploading again: beta is open testing.
 tools/compass play promote --version $version --channel beta
 
 # A stable release: Play's production track, and the stable APK.
@@ -362,10 +371,12 @@ tools/compass play status    # every track and its releases
 ```
 
 - **Channels and tracks.** Compass's channels are Play's tracks
-  (`play.CHANNEL_TRACKS`): **canary** is internal testing (the maintainer's
-  email list: instant, no review), **beta** closed testing (`alpha`, open to
-  anyone in its Google Group, which the website's Android card links to),
-  **stable** production. `play upload --channel` picks the track (canary by
+  (`play.CHANNEL_TRACKS`): **canary** is closed testing (`alpha`, for the
+  members of its Google Group), **beta** open testing (`beta`, anyone who
+  joins from its Play page, which the website's Android card links to),
+  **stable** production. Internal testing (`internal`, the maintainer's
+  email list: instant, no review) is for a build to try first, by
+  `--track internal`. `play upload --channel` picks the track (canary by
   default); `play promote --version V --channel C` puts a build Play has
   already on another track. Play uploads and promotions are separate from the fork's hosted APK.
 - **Signed APK.** `release publish-android <version> --channel <channel>` checks the versionCode and signing certificate, stages the APK under `downloads/compass/<version>/` and writes `compass/android/<channel>.json`. Use `--no-upload` to stage locally. Installing a newer APK over an existing copy requires a compatible package ID and signing identity.
@@ -409,9 +420,9 @@ tools/compass play status    # every track and its releases
   `edits.tracks.update` (one release named after the version, with the
   release notes) and `edits.commit`. It signs the service account's token
   request (RS256) with `openssl`; nothing beyond Python's standard library.
-  - `--track`: `beta` (open testing, the default), `alpha` (closed
-    testing), `internal`, `production`, or a closed testing track's own
-    name.
+  - `--track`: `alpha` (closed testing, canary's, the default), `beta`
+    (open testing), `internal`, `production`, or a closed testing track's
+    own name.
   - `--status completed` (the default) rolls the release out to the
     track's testers. An app that has never been published only takes
     `--status draft`; roll that one out in Play Console.

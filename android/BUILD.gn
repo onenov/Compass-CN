@@ -66,8 +66,8 @@ generate_jni("jni_headers") {
   ]
 }
 
-# The services the system binds by their class: the Quick Settings tile and
-# the autofill service. In the app bundle they have to be in the base module,
+# The services the system binds by their class: the Quick Settings tile, the
+# autofill service and Reader's read aloud. In the app bundle they have to be in the base module,
 # not the "chrome" split with the rest (b/169196314, create_app_bundle.py's
 # service check), so they use only Android's classes and name the activities
 # they start.
@@ -76,9 +76,11 @@ android_library("base_java") {
     "java/src/it/cipi1965/compass/autofill/CompassAutofillService.java",
     "java/src/it/cipi1965/compass/extras/CompassIntents.java",
     "java/src/it/cipi1965/compass/extras/NewTabTileService.java",
+    "java/src/it/cipi1965/compass/extras/ReadAloudService.java",
   ]
   deps = [
     ":strings_resources",
+    ":symbols_resources",
     "//build/android:build_java",
   ]
 
@@ -113,6 +115,7 @@ android_library("java") {
     "java/src/it/cipi1965/compass/shell/CompassSettings.java",
     "java/src/it/cipi1965/compass/shell/CompassSettingsUi.kt",
     "java/src/it/cipi1965/compass/shell/CompassStyle.kt",
+    "java/src/it/cipi1965/compass/shell/DefaultBrowser.java",
     "java/src/it/cipi1965/compass/shell/DevicesWidget.java",
     "java/src/it/cipi1965/compass/shell/DownloadsScreen.java",
     "java/src/it/cipi1965/compass/shell/DownloadsUi.kt",
@@ -139,6 +142,9 @@ android_library("java") {
     "java/src/it/cipi1965/compass/shell/MarkdownParser.kt",
     "java/src/it/cipi1965/compass/shell/LittleWindow.java",
     "java/src/it/cipi1965/compass/shell/OnLaunch.java",
+    "java/src/it/cipi1965/compass/shell/Onboarding.kt",
+    "java/src/it/cipi1965/compass/shell/OnboardingScreen.java",
+    "java/src/it/cipi1965/compass/shell/OnboardingUi.kt",
     "java/src/it/cipi1965/compass/shell/EmojiData.kt",
     "java/src/it/cipi1965/compass/shell/PageMenu.java",
     "java/src/it/cipi1965/compass/shell/PageMenuState.kt",
@@ -331,6 +337,11 @@ android_resources("symbols_resources") {
     "res_symbols/drawable/compass_space_video.xml",
     "res_symbols/drawable/compass_space_wallet.xml",
     "res_symbols/drawable/compass_space_work.xml",
+    "res_symbols/drawable/compass_social_discord.xml",
+    "res_symbols/drawable/compass_social_github.xml",
+    "res_symbols/drawable/compass_social_instagram.xml",
+    "res_symbols/drawable/compass_social_mastodon.xml",
+    "res_symbols/drawable/compass_social_reddit.xml",
     "res_symbols/drawable/compass_sym_account_circle.xml",
     "res_symbols/drawable/compass_sym_add.xml",
     "res_symbols/drawable/compass_sym_archive.xml",
@@ -403,10 +414,12 @@ android_resources("symbols_resources") {
     "res_symbols/drawable/compass_sym_open_in_browser.xml",
     "res_symbols/drawable/compass_sym_open_in_new.xml",
     "res_symbols/drawable/compass_sym_palette.xml",
+    "res_symbols/drawable/compass_sym_pause_fill.xml",
     "res_symbols/drawable/compass_sym_person_add.xml",
     "res_symbols/drawable/compass_sym_photo_camera.xml",
     "res_symbols/drawable/compass_sym_piano.xml",
     "res_symbols/drawable/compass_sym_picture_in_picture.xml",
+    "res_symbols/drawable/compass_sym_play_arrow_fill.xml",
     "res_symbols/drawable/compass_sym_power.xml",
     "res_symbols/drawable/compass_sym_print.xml",
     "res_symbols/drawable/compass_sym_psychology.xml",
@@ -435,6 +448,7 @@ android_resources("symbols_resources") {
     "res_symbols/drawable/compass_sym_star.xml",
     "res_symbols/drawable/compass_sym_star_fill.xml",
     "res_symbols/drawable/compass_sym_stop.xml",
+    "res_symbols/drawable/compass_sym_stop_fill.xml",
     "res_symbols/drawable/compass_sym_sync.xml",
     "res_symbols/drawable/compass_sym_tab.xml",
     "res_symbols/drawable/compass_sym_text_fields.xml",
@@ -582,6 +596,7 @@ robolectric_binary("compass_junit_tests") {
     "junit/src/it/cipi1965/compass/shell/LittleWindowTest.java",
     "junit/src/it/cipi1965/compass/shell/MarkdownParserTest.java",
     "junit/src/it/cipi1965/compass/shell/OnLaunchTest.java",
+    "junit/src/it/cipi1965/compass/shell/OnboardingTest.java",
     "junit/src/it/cipi1965/compass/shell/SidebarStateTest.java",
     "junit/src/it/cipi1965/compass/shell/SyncScreenStateTest.java",
     "junit/src/it/cipi1965/compass/shell/WhatsNewTest.java",

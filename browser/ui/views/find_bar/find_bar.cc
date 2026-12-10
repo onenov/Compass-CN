@@ -46,8 +46,9 @@ namespace compass {
 namespace {
 
 // The bar's distance from the page's top and trailing edges, past its
-// shadow: the frame's inset, as the page's from the window.
-constexpr int kMargin = kContentFrameInset;
+// shadow: the default frame's inset, as the page's from the window (the
+// same with any frame width: it's inside the page).
+constexpr int kMargin = kDefaultContentFrameInset;
 // Around the bar the page draws, inside the view: room for its shadow
 // (find_bar/app.css, --shadow-room).
 constexpr int kShadowRoom = 12;
@@ -470,7 +471,9 @@ void FindBar::UpdateBounds() {
   // The bar's edge kMargin inside the page's; the view is larger by its
   // shadow's room.
   const int width = std::min(kWidth, card.width());
-  const int x = base::i18n::IsRTL()
+  // Over the card's top right (left in RTL): in a mirrored browser view
+  // (the sidebar on the right, SidebarSide), that's its leading corner.
+  const int x = parent()->GetMirrored()
                     ? card.x() + kMargin - kShadowRoom
                     : card.right() - kMargin + kShadowRoom - width;
   SetBoundsRect(

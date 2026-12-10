@@ -1,2 +1,4 @@
-- Scaricare un APK o un altro file che potrebbe essere dannoso: il download ora attende la tua conferma invece di restare al 100% o sparire. La notifica dice "In attesa della tua conferma"; toccala, o tocca Rivedi in Download, per rispondere.
-- Toccare la notifica di un download apre i Download di Compass.
+- In Lettura, l'ascolto dell'articolo continua anche a schermo spento o in un'altra app, con pausa e stop nella notifica e nella schermata di blocco.
+- Le nuove installazioni si aprono con un benvenuto: browser predefinito, il primo spazio, sincronizzazione, blocco degli annunci e AI.
+- Le Impostazioni portano agli account di Compass: GitHub, Instagram, Mastodon, Reddit e Discord.
+- Non compaiono più gli inviti di Chrome a sceglierlo come browser predefinito.

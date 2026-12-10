@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <limits>
 #include <utility>
 
 #include "base/functional/bind.h"
@@ -68,6 +69,7 @@
 #include "compass/browser/prefs/compass_prefs.h"
 #include "compass/browser/ui/views/command_bar/command_bar.h"
 #include "compass/browser/ui/views/frame/content_frame.h"
+#include "compass/browser/ui/views/frame/sidebar_side.h"
 #include "compass/browser/ui/views/frame/window_frame.h"
 #include "compass/browser/translate/translation_tab_state.h"
 #include "compass/browser/ui/views/reader/reader_mode.h"
@@ -258,7 +260,7 @@ class ToolbarLook : public views::View, public views::ViewObserver {
     const BubbleLook look =
         ComputeBubbleLook(provider, GetBubbleTint(browser_));
     const gfx::RectF bounds(GetLocalBounds());
-    const SkScalar r = kContentCornerRadius;
+    const SkScalar r = GetContentCornerRadius(this);
     const SkVector radii[4] = {{r, r}, {r, r}, {0, 0}, {0, 0}};
     SkRRect rrect;
     rrect.setRectRadii(gfx::RectFToSkRect(bounds), radii);
@@ -722,6 +724,22 @@ std::u16string SidebarHeader::GetPillText(const GURL& url) {
   return base::UTF8ToUTF16(ToCompassURL(url).spec());
 }
 
+int SidebarHeader::GetTrailingCaptionX() const {
+  const views::View* region = parent();
+  while (region && !views::IsViewClass<VerticalTabStripRegionView>(region)) {
+    region = region->parent();
+  }
+  const int caption_width = GetSidebarTrailingCaptionWidth(region);
+  if (!region || caption_width <= 0) {
+    return std::numeric_limits<int>::max();
+  }
+  // From the region's outer edge, its right: a view's own coordinates go
+  // left to right whether its parent mirrors it or not.
+  gfx::Point point(region->width() - caption_width, 0);
+  views::View::ConvertPointToTarget(region, this, &point);
+  return point.x();
+}
+
 views::ProposedLayout SidebarHeader::CalculateProposedLayout(
     const views::SizeBounds& size_bounds) const {
   views::ProposedLayout layout =
@@ -857,6 +875,11 @@ views::ProposedLayout SidebarHeader::CalculateProposedLayout(
   int center_y =
       collapse && collapse->visible ? collapse->bounds.CenterPoint().y()
                                     : bottom / 2;
+  // With the sidebar on the right (off macOS), the caption buttons are at
+  // the header's top right, over its row: the buttons end before them.
+  if (const int caption_x = GetTrailingCaptionX(); caption_x < right) {
+    right = std::min(right, caption_x - kButtonGap);
+  }
   if (right - left - 2 * kButtonGap < buttons_width) {
     // No room: a row of their own.
     right = column_end;
@@ -1143,12 +1166,12 @@ SidebarHeader::GetPageInfoAnchorConfiguration() {
   if (site_info_->IsDrawn()) {
     return bubble_anchor_util::AnchorConfiguration{
         views::BubbleAnchor(site_info_.get()), kSiteInfoButtonElementId,
-        views::BubbleBorder::TOP_LEFT};
+        GetArrowTowardPage(this, views::BubbleBorder::TOP_LEFT)};
   }
   if (pill_->IsDrawn()) {
     return bubble_anchor_util::AnchorConfiguration{
         views::BubbleAnchor(pill_.get()), std::nullopt,
-        views::BubbleBorder::TOP_LEFT};
+        GetArrowTowardPage(this, views::BubbleBorder::TOP_LEFT)};
   }
   return std::nullopt;
 }
@@ -1983,7 +2006,7 @@ void SidebarHeader::OnSiteInfoPressed() {
   views::BubbleDialogDelegateView* bubble =
       PageInfoBubbleView::CreatePageInfoBubble(builder.Build());
   bubble->SetHighlightedElement(kSiteInfoButtonElementId);
-  bubble->SetArrow(views::BubbleBorder::TOP_LEFT);
+  bubble->SetArrow(GetArrowTowardPage(this, views::BubbleBorder::TOP_LEFT));
   bubble->GetWidget()->Show();
 }
 
@@ -2078,7 +2101,7 @@ int GetToolbarCenterYInWidget(const views::View* toolbar) {
   gfx::Rect bounds = toolbar->bounds();
   if (bounds.IsEmpty()) {
     // Not laid out yet: where it will be, at the card's top.
-    bounds = gfx::Rect(gfx::Point(0, GetContentFrameInsets().top()),
+    bounds = gfx::Rect(gfx::Point(0, GetContentFrameInsets(toolbar).top()),
                        toolbar->GetPreferredSize());
   } else if (toolbar->parent()) {
     bounds = toolbar->parent()->ConvertRectToWidget(bounds);
@@ -2161,8 +2184,9 @@ views::BubbleAnchor GetToolbarBubbleAnchor(const views::BubbleAnchor& anchor) {
 views::BubbleBorder::Arrow GetToolbarBubbleArrow(
     const views::BubbleAnchor& anchor,
     views::BubbleBorder::Arrow arrow) {
-  return GetHeaderForToolbarAnchor(anchor) ? views::BubbleBorder::TOP_LEFT
-                                           : arrow;
+  SidebarHeader* header = GetHeaderForToolbarAnchor(anchor);
+  return header ? GetArrowTowardPage(header, views::BubbleBorder::TOP_LEFT)
+                : arrow;
 }
 
 void AdjustBubbleForSidebar(views::WidgetDelegate* delegate) {
@@ -2188,7 +2212,9 @@ void AdjustBubbleForSidebar(views::WidgetDelegate* delegate) {
   const views::BubbleBorder::Arrow arrow =
       base::i18n::IsRTL() ? views::BubbleBorder::horizontal_mirror(bubble->arrow())
                           : bubble->arrow();
-  const views::BubbleBorder::Arrow leading = GetLeadingArrow(arrow);
+  // From a sidebar on the right, the page is on the leading side instead.
+  const views::BubbleBorder::Arrow leading = GetArrowTowardPage(
+      bubble->GetAnchorView(), GetLeadingArrow(arrow));
   if (leading != arrow) {
     bubble->SetArrow(leading);
   }

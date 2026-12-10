@@ -3,9 +3,11 @@
 // found in the LICENSE file.
 
 #include <algorithm>
+#include <cstdlib>
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include "base/files/file_util.h"
@@ -45,6 +47,7 @@
 #include "chrome/browser/ui/views/frame/custom_corners_background.h"
 #include "chrome/browser/ui/views/frame/multi_contents_view.h"
 #include "chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h"
+#include "chrome/browser/ui/views/side_panel/side_panel.h"
 #include "chrome/browser/ui/views/tabs/common/tab_strip_view.h"
 #include "chrome/browser/ui/views/tabs/hovercard/fade_label_view.h"
 #include "chrome/browser/ui/views/tabs/hovercard/tab_hover_card_bubble_view.h"
@@ -60,8 +63,8 @@
 #include "third_party/blink/public/common/input/web_input_event.h"
 #include "third_party/blink/public/common/input/web_mouse_wheel_event.h"
 #include "third_party/blink/public/common/page/page_zoom.h"
-#if BUILDFLAG(IS_WIN)
-#include "compass/browser/ui/views/frame/title_bar_auto_hide_win.h"
+#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
+#include "compass/browser/ui/views/frame/title_bar_auto_hide.h"
 #endif
 #include "chrome/test/base/ui_test_utils.h"
 #include "ui/views/controls/button/button.h"
@@ -1009,6 +1012,65 @@ class CompassSidebarMotionBrowserTest : public CompassSidebarBrowserTest {
             gfx::Animation::RichAnimationRenderMode::FORCE_ENABLED) {}
 };
 
+// With a frame thinner than the collapsed sidebar, the card's edge follows
+// the sidebar through the whole slide to the frame's width, with no jump at
+// its end.
+IN_PROC_BROWSER_TEST_F(CompassSidebarMotionBrowserTest,
+                       ThinFrameSlidesWithoutJump) {
+  auto* region = FindDescendant<VerticalTabStripRegionView>(browser_view());
+  ASSERT_TRUE(region);
+  views::Widget* widget = browser_view()->GetWidget();
+  MultiContentsView* card =
+      BrowserView::GetBrowserViewForBrowser(browser())->multi_contents_view();
+  auto container = base::MakeRefCounted<gfx::AnimationContainer>();
+  auto* controller = BrowserAnimationController::From(browser());
+  controller->SetAnimationContainerForTesting(
+      TabStripAnimations::kVerticalTabStrip, container.get());
+  gfx::AnimationContainerTestApi test_api(container.get());
+  auto run = [&](bool collapse) {
+    region->RequestCollapse(collapse);
+    std::vector<std::pair<int, int>> steps;  // (region width, card x)
+    for (int step = 0; step < 200 && controller->IsAnimating(
+                                         TabStripAnimations::kVerticalTabStrip);
+         ++step) {
+      test_api.IncrementTime(base::Milliseconds(10));
+      widget->LayoutRootViewIfNecessary();
+      steps.emplace_back(region->width(), card->x());
+    }
+    widget->LayoutRootViewIfNecessary();
+    steps.emplace_back(region->width(), card->x());
+    return steps;
+  };
+
+  for (const int inset : {0, 4}) {
+    SCOPED_TRACE(testing::Message() << "frame " << inset);
+    browser()->GetProfile()->GetPrefs()->SetInteger(prefs::kFrameWidth, inset);
+    widget->LayoutRootViewIfNecessary();
+    ASSERT_GT(region->width(), kCollapsedSidebarWidth);
+    const int expanded_x = card->x();
+
+    for (const bool collapse : {true, false}) {
+      SCOPED_TRACE(collapse ? "closing" : "opening");
+      const auto steps = run(collapse);
+      ASSERT_GE(steps.size(), 3u);
+      for (size_t i = 1; i < steps.size(); ++i) {
+        SCOPED_TRACE(testing::Message() << "region width " << steps[i].first);
+        const int moved = std::abs(steps[i].second - steps[i - 1].second);
+        const int slid = std::abs(steps[i].first - steps[i - 1].first);
+        // At the sidebar's pace (a little faster, to make up the overlap),
+        // never a jump of its own.
+        EXPECT_LE(moved, slid + slid / 16 + 1);
+        if (collapse) {
+          EXPECT_LE(steps[i].second, steps[i - 1].second);
+        } else {
+          EXPECT_GE(steps[i].second, steps[i - 1].second);
+        }
+      }
+      EXPECT_EQ(steps.back().second, collapse ? inset : expanded_x);
+    }
+  }
+}
+
 IN_PROC_BROWSER_TEST_F(CompassSidebarMotionBrowserTest,
                        SlidesOutWithoutMovingDown) {
   auto* region = FindDescendant<VerticalTabStripRegionView>(browser_view());
@@ -1069,9 +1131,11 @@ IN_PROC_BROWSER_TEST_F(CompassSidebarBrowserTest, WindowFrame) {
 
   gfx::Rect bounds = layout();
   EXPECT_EQ(bounds.x(), region->bounds().right());
-  EXPECT_GE(bounds.y(), kContentFrameInset);
-  EXPECT_EQ(browser_view()->width() - bounds.right(), kContentFrameInset);
-  EXPECT_EQ(browser_view()->height() - bounds.bottom(), kContentFrameInset);
+  EXPECT_GE(bounds.y(), kDefaultContentFrameInset);
+  EXPECT_EQ(browser_view()->width() - bounds.right(),
+            kDefaultContentFrameInset);
+  EXPECT_EQ(browser_view()->height() - bounds.bottom(),
+            kDefaultContentFrameInset);
   EXPECT_EQ(card->GetBackgroundRadii(),
             gfx::RoundedCornersF(kContentCornerRadius));
 
@@ -1129,6 +1193,197 @@ IN_PROC_BROWSER_TEST_F(CompassSidebarBrowserTest, WindowFrame) {
   EXPECT_FALSE(frame->AreCaptionButtonsHiddenForTesting());
 }
 
+// "Sidebar position: Right" (#25): the sidebar at the window's right edge, the
+// card on its left, the resize handle at the sidebar's left edge (dragging it
+// left widens the sidebar), the side panel on the left, and on macOS the
+// caption buttons in the sidebar; and all back on the left.
+IN_PROC_BROWSER_TEST_F(CompassSidebarBrowserTest, SidebarOnTheRight) {
+  auto* region = FindDescendant<VerticalTabStripRegionView>(browser_view());
+  ASSERT_TRUE(region);
+  views::Widget* widget = browser_view()->GetWidget();
+  MultiContentsView* card =
+      BrowserView::GetBrowserViewForBrowser(browser())->multi_contents_view();
+  PrefService* prefs = browser()->GetProfile()->GetPrefs();
+  widget->LayoutRootViewIfNecessary();
+  const int width = region->width();
+  ASSERT_GT(width, kCollapsedSidebarWidth);
+
+  prefs->SetBoolean(prefs::kSidebarOnRight, true);
+  widget->LayoutRootViewIfNecessary();
+  EXPECT_TRUE(IsSidebarOnOtherSide(region));
+  const gfx::Rect window = browser_view()->GetBoundsInScreen();
+  gfx::Rect sidebar_bounds = region->GetBoundsInScreen();
+  gfx::Rect card_bounds = card->GetBoundsInScreen();
+  EXPECT_EQ(sidebar_bounds.width(), width);
+  EXPECT_EQ(sidebar_bounds.right(), window.right());
+  EXPECT_EQ(card_bounds.x() - window.x(), kDefaultContentFrameInset);
+  EXPECT_EQ(card_bounds.right(), sidebar_bounds.x());
+  // The page shows where its view is.
+  EXPECT_TRUE(sidebar_bounds.Contains(sidebar()->GetBoundsInScreen()));
+
+  // The handle at the sidebar's left edge, toward the page.
+  views::ResizeArea* handle = region->resize_area_for_testing();
+  ASSERT_TRUE(handle);
+  EXPECT_EQ(handle->GetBoundsInScreen().x(), sidebar_bounds.x());
+  // Dragged 40 DIP left, the sidebar is 40 DIP wider.
+  const gfx::Point start(1, 10);
+  const gfx::Point end(start.x() - 40, start.y());
+  ui::MouseEvent press(ui::EventType::kMousePressed, start, start,
+                       ui::EventTimeForNow(), ui::EF_LEFT_MOUSE_BUTTON,
+                       ui::EF_LEFT_MOUSE_BUTTON);
+  ASSERT_TRUE(handle->OnMousePressed(press));
+  ui::MouseEvent drag(ui::EventType::kMouseDragged, end, end,
+                      ui::EventTimeForNow(), ui::EF_LEFT_MOUSE_BUTTON, 0);
+  handle->OnMouseDragged(drag);
+  ui::MouseEvent release(ui::EventType::kMouseReleased, end, end,
+                         ui::EventTimeForNow(), ui::EF_LEFT_MOUSE_BUTTON,
+                         ui::EF_LEFT_MOUSE_BUTTON);
+  handle->OnMouseReleased(release);
+  EXPECT_TRUE(base::test::RunUntil([&] {
+    widget->LayoutRootViewIfNecessary();
+    return region->width() == width + 40;
+  }));
+  sidebar_bounds = region->GetBoundsInScreen();
+  EXPECT_EQ(sidebar_bounds.right(), window.right());
+
+  // The side panel goes to the window's left, its handle toward the page.
+  SidePanel* side_panel =
+      BrowserView::GetBrowserViewForBrowser(browser())->side_panel();
+  ASSERT_TRUE(side_panel);
+  EXPECT_TRUE(side_panel->GetMirrored());
+
+#if BUILDFLAG(IS_MAC)
+  // The traffic lights stay at the window's top left, and the card starts
+  // below them.
+  const gfx::Rect buttons = GetCaptionButtonBoundsForTesting(widget);
+  EXPECT_LT(buttons.x(), 2 * GetSystemCaptionButtonsInset());
+  EXPECT_GE(card_bounds.y() - window.y(), buttons.bottom());
+#else
+  // The caption buttons stay at the window's top right, over the sidebar's
+  // header, which keeps its row clear of them.
+  EXPECT_GT(GetSidebarTrailingCaptionWidth(region), 0);
+#endif
+
+  // Collapsed, the sidebar is the frame's right edge.
+  region->RequestCollapse(true);
+  BrowserAnimationController::From(browser())->Reset(
+      TabStripAnimations::kVerticalTabStrip, TabStripAnimations::kCollapse);
+  ASSERT_TRUE(base::test::RunUntil([&] {
+    widget->LayoutRootViewIfNecessary();
+    return region->width() == kCollapsedSidebarWidth;
+  }));
+  EXPECT_EQ(region->GetBoundsInScreen().right(), window.right());
+  card_bounds = card->GetBoundsInScreen();
+  EXPECT_EQ(card_bounds.x() - window.x(), kDefaultContentFrameInset);
+  EXPECT_EQ(window.right() - card_bounds.right(), kDefaultContentFrameInset);
+  region->RequestCollapse(false);
+  BrowserAnimationController::From(browser())->Reset(
+      TabStripAnimations::kVerticalTabStrip, TabStripAnimations::kExpand);
+  ASSERT_TRUE(base::test::RunUntil([&] {
+    widget->LayoutRootViewIfNecessary();
+    return region->width() == width + 40;
+  }));
+
+  // Back on the left.
+  prefs->SetBoolean(prefs::kSidebarOnRight, false);
+  widget->LayoutRootViewIfNecessary();
+  EXPECT_FALSE(IsSidebarOnOtherSide(region));
+  EXPECT_FALSE(side_panel->GetMirrored());
+  EXPECT_EQ(region->GetBoundsInScreen().x(), window.x());
+  EXPECT_EQ(card->GetBoundsInScreen().x(), region->GetBoundsInScreen().right());
+  EXPECT_EQ(handle->GetBoundsInScreen().right(),
+            region->GetBoundsInScreen().right());
+#if BUILDFLAG(IS_MAC)
+  EXPECT_LT(GetCaptionButtonBoundsForTesting(widget).x(),
+            2 * GetSystemCaptionButtonsInset());
+#else
+  EXPECT_EQ(GetSidebarTrailingCaptionWidth(region), 0);
+#endif
+}
+
+// "Page frame": the frame's width around the card, the collapsed sidebar's
+// leading edge included, whose hover strip stays 8 DIP (a thinner frame's
+// card overlaps it, and it's clear).
+IN_PROC_BROWSER_TEST_F(CompassSidebarBrowserTest, FrameWidth) {
+  auto* region = FindDescendant<VerticalTabStripRegionView>(browser_view());
+  ASSERT_TRUE(region);
+  views::Widget* widget = browser_view()->GetWidget();
+  MultiContentsView* card =
+      BrowserView::GetBrowserViewForBrowser(browser())->multi_contents_view();
+  auto layout = [&] {
+    widget->LayoutRootViewIfNecessary();
+    return card->bounds();
+  };
+  PrefService* prefs = browser()->GetProfile()->GetPrefs();
+  auto region_opacity = [&] {
+    return region->background()
+        ->AsA<CustomCornersBackground>()
+        ->primary_color()
+        .opacity;
+  };
+  auto collapse = [&](bool collapse) {
+    region->RequestCollapse(collapse);
+    BrowserAnimationController::From(browser())->Reset(
+        TabStripAnimations::kVerticalTabStrip,
+        collapse ? TabStripAnimations::kCollapse : TabStripAnimations::kExpand);
+    widget->LayoutRootViewIfNecessary();
+  };
+
+  for (const int inset : kContentFrameInsets) {
+    SCOPED_TRACE(testing::Message() << "frame " << inset);
+    prefs->SetInteger(prefs::kFrameWidth, inset);
+    EXPECT_EQ(GetContentFrameInset(browser_view()), inset);
+
+    // Beside the open sidebar.
+    gfx::Rect bounds = layout();
+    EXPECT_EQ(bounds.x(), region->bounds().right());
+    EXPECT_GE(bounds.y(), inset);
+    EXPECT_EQ(browser_view()->width() - bounds.right(), inset);
+    EXPECT_EQ(browser_view()->height() - bounds.bottom(), inset);
+#if BUILDFLAG(IS_MAC)
+    // Concentric with the window's corners.
+    const float radius =
+        kDefaultContentFrameInset + kContentCornerRadius - inset;
+#else
+    const float radius = kContentCornerRadius;
+#endif
+    // Square with no frame: the window's own corners round it.
+    EXPECT_EQ(card->GetBackgroundRadii(),
+              gfx::RoundedCornersF(inset ? radius : 0.f));
+
+    // Collapsed: the leading edge is as wide, and the hover strip 8 DIP.
+    collapse(true);
+    ASSERT_TRUE(base::test::RunUntil([&] {
+      return region->width() == kCollapsedSidebarWidth && layout().x() == inset;
+    }));
+    EXPECT_EQ(browser_view()->width() - layout().right(), inset);
+    if (inset < kCollapsedSidebarWidth) {
+      EXPECT_EQ(region_opacity(), 0.f);
+    } else {
+      EXPECT_GT(region_opacity(), 0.f);
+    }
+    collapse(false);
+    ASSERT_TRUE(base::test::RunUntil([&] {
+      return !BrowserAnimationController::From(browser())->IsAnimating(
+                 TabStripAnimations::kVerticalTabStrip) &&
+             layout().x() > kCollapsedSidebarWidth;
+    }));
+    EXPECT_EQ(layout().x(), region->bounds().right());
+    // Clear open too with a thinner frame, so nothing changes as it closes.
+    if (inset < kCollapsedSidebarWidth) {
+      EXPECT_EQ(region_opacity(), 0.f);
+    } else {
+      EXPECT_GT(region_opacity(), 0.f);
+    }
+  }
+
+  // Not one of the choices: the default.
+  prefs->SetInteger(prefs::kFrameWidth, 5);
+  EXPECT_EQ(GetContentFrameInset(browser_view()), kDefaultContentFrameInset);
+  EXPECT_EQ(browser_view()->width() - layout().right(),
+            kDefaultContentFrameInset);
+}
+
 #if BUILDFLAG(IS_WIN)
 // "Auto-hide the title bar": the card goes up to the frame's edge and the
 // caption buttons hide; shown, they're over the card and take its clicks.
@@ -1156,7 +1411,7 @@ IN_PROC_BROWSER_TEST_F(CompassSidebarBrowserTest, AutoHidesTitleBar) {
   };
 
   // Off: the card starts below the buttons.
-  EXPECT_GT(layout().y(), kContentFrameInset);
+  EXPECT_GT(layout().y(), kDefaultContentFrameInset);
   EXPECT_FALSE(IsTitleBarAutoHidden(browser_view()));
   EXPECT_EQ(hit_test(close_point()), HTCLOSE);
 
@@ -1164,7 +1419,7 @@ IN_PROC_BROWSER_TEST_F(CompassSidebarBrowserTest, AutoHidesTitleBar) {
                                                   true);
   EXPECT_TRUE(IsTitleBarAutoHidden(browser_view()));
   EXPECT_FALSE(AreCaptionButtonsShown(browser_view()));
-  EXPECT_EQ(layout().y(), kContentFrameInset);
+  EXPECT_EQ(layout().y(), kDefaultContentFrameInset);
   // Hidden, where the close button was is the page.
   EXPECT_EQ(hit_test(close_point()), HTCLIENT);
 
@@ -1174,7 +1429,7 @@ IN_PROC_BROWSER_TEST_F(CompassSidebarBrowserTest, AutoHidesTitleBar) {
   auto_hide->SetRevealedForTesting(true);
   EXPECT_TRUE(AreCaptionButtonsShown(browser_view()));
   // Over the page, which keeps its place.
-  EXPECT_EQ(layout().y(), kContentFrameInset);
+  EXPECT_EQ(layout().y(), kDefaultContentFrameInset);
   EXPECT_EQ(hit_test(close_point()), HTCLOSE);
 
   auto_hide->SetRevealedForTesting(false);
@@ -1183,8 +1438,64 @@ IN_PROC_BROWSER_TEST_F(CompassSidebarBrowserTest, AutoHidesTitleBar) {
 
   browser()->GetProfile()->GetPrefs()->SetBoolean(prefs::kAutoHideTitleBar,
                                                   false);
-  EXPECT_GT(layout().y(), kContentFrameInset);
+  EXPECT_GT(layout().y(), kDefaultContentFrameInset);
   EXPECT_EQ(hit_test(close_point()), HTCLOSE);
+}
+#endif
+
+#if BUILDFLAG(IS_MAC)
+// "Auto-hide the title bar" on macOS: only with the sidebar on the right,
+// where the traffic lights are over the card; the card goes up to the frame's
+// edge and they hide, and shown, they're over it.
+IN_PROC_BROWSER_TEST_F(CompassSidebarBrowserTest, AutoHidesTrafficLights) {
+  auto* region = FindDescendant<VerticalTabStripRegionView>(browser_view());
+  ASSERT_TRUE(region);
+  views::Widget* widget = browser_view()->GetWidget();
+  MultiContentsView* card =
+      BrowserView::GetBrowserViewForBrowser(browser())->multi_contents_view();
+  PrefService* prefs = browser()->GetProfile()->GetPrefs();
+  auto layout = [&] {
+    widget->LayoutRootViewIfNecessary();
+    return card->bounds();
+  };
+
+  // With the sidebar on the left, the setting doesn't apply.
+  prefs->SetBoolean(prefs::kAutoHideTitleBar, true);
+  layout();
+  EXPECT_FALSE(IsTitleBarAutoHidden(browser_view()));
+  EXPECT_TRUE(AreCaptionButtonsShown(browser_view()));
+
+  prefs->SetBoolean(prefs::kSidebarOnRight, true);
+  EXPECT_EQ(layout().y(), kDefaultContentFrameInset);
+  EXPECT_TRUE(IsTitleBarAutoHidden(browser_view()));
+  EXPECT_FALSE(AreCaptionButtonsShown(browser_view()));
+  // Still at the window's top left, hidden.
+  EXPECT_LT(GetCaptionButtonBoundsForTesting(widget).x(),
+            2 * GetSystemCaptionButtonsInset());
+
+  TitleBarAutoHide* auto_hide =
+      WindowFrame::FromRegion(region)->title_bar_auto_hide();
+  ASSERT_TRUE(auto_hide);
+  auto_hide->SetRevealedForTesting(true);
+  EXPECT_TRUE(AreCaptionButtonsShown(browser_view()));
+  // Over the page, which keeps its place.
+  EXPECT_EQ(layout().y(), kDefaultContentFrameInset);
+  auto_hide->SetRevealedForTesting(false);
+  EXPECT_FALSE(AreCaptionButtonsShown(browser_view()));
+
+  // Off: the card starts below them again.
+  prefs->SetBoolean(prefs::kAutoHideTitleBar, false);
+  EXPECT_GE(layout().y() + browser_view()->GetBoundsInScreen().y() -
+                widget->GetWindowBoundsInScreen().y(),
+            GetCaptionButtonBoundsForTesting(widget).bottom());
+  EXPECT_FALSE(IsTitleBarAutoHidden(browser_view()));
+
+  // Back on the left, on or off, they're the sidebar's.
+  prefs->SetBoolean(prefs::kAutoHideTitleBar, true);
+  prefs->SetBoolean(prefs::kSidebarOnRight, false);
+  layout();
+  EXPECT_FALSE(IsTitleBarAutoHidden(browser_view()));
+  EXPECT_TRUE(AreCaptionButtonsShown(browser_view()));
 }
 #endif
 
