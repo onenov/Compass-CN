@@ -716,6 +716,7 @@
   },
   "patches/chrome-browser-ui-views-frame-layout-browser_view_layout_delegate_impl.cc.patch": {
     "tests": [
+      "CompassSidebarBrowserTest.AutoHidesTrafficLights",
       "CompassSidebarBrowserTest.SidebarOnTheRight"
     ]
   },
@@ -829,7 +830,7 @@
     ]
   },
   "patches/chrome-browser-ui-views-side_panel-side_panel_resize_area.cc.patch": {
-    "manual": "With the sidebar on the right, focus the left panel divider and check that the arrow keys resize in the direction pressed."
+    "gap": "CompassSidebarBrowserTest.SidebarOnTheRight: with the side panel on the window's left, Left arrow on its focused resize handle widens it and Right narrows it."
   },
   "patches/chrome-browser-ui-views-side_panel-side_panel_toolbar_pinning_controller.cc.patch": {
     "tests": [
