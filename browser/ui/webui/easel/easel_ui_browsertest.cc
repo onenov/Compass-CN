@@ -2,10 +2,13 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+#include <cmath>
 #include <string>
 
 #include "base/base64.h"
 #include "base/run_loop.h"
+#include "base/test/bind.h"
+#include "base/test/run_until.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
 #include "chrome/browser/ui/tabs/tab_strip_model.h"
@@ -17,6 +20,10 @@
 #include "content/public/test/browser_test.h"
 #include "content/public/test/browser_test_utils.h"
 #include "testing/gtest/include/gtest/gtest.h"
+#include "third_party/blink/public/common/input/web_mouse_event.h"
+#include "ui/base/clipboard/clipboard.h"
+#include "ui/base/clipboard/test/test_clipboard.h"
+#include "ui/gfx/geometry/point.h"
 #include "url/gurl.h"
 
 namespace compass::easel {
@@ -125,6 +132,186 @@ IN_PROC_BROWSER_TEST_F(EaselUIBrowserTest, WheelZoomsInSteps) {
   EXPECT_NEAR(wheel(100), 0.905, 0.01);
   EXPECT_NEAR(wheel(-100), 1.105, 0.01);
   EXPECT_NEAR(wheel(-4), 1.041, 0.005);
+}
+
+// An image turns: Rotate Right in its menu a quarter turn, and the rotate
+// handle by as far as it's dragged around the image's center (issue #20).
+// The turn is saved on the object.
+IN_PROC_BROWSER_TEST_F(EaselUIBrowserTest, RotatesImages) {
+  ASSERT_TRUE(store());
+  base::expected<sync_pb::CompassEasel, std::string> easel =
+      store()->CreateEasel("Turns");
+  ASSERT_TRUE(easel.has_value()) << easel.error();
+  std::string png;
+  ASSERT_TRUE(base::Base64Decode(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGA"
+      "hKmMIQAAAABJRU5ErkJggg==",
+      &png));
+  base::expected<std::string, std::string> sha256 =
+      store()->AddAsset(png, "image/png");
+  ASSERT_TRUE(sha256.has_value()) << sha256.error();
+  sync_pb::CompassEaselObject object;
+  object.set_easel_uuid(easel->uuid());
+  object.set_x(40);
+  object.set_y(60);
+  object.set_width(200);
+  object.set_height(100);
+  object.mutable_image()->set_asset(*sha256);
+  object.mutable_image()->set_pixel_width(1);
+  object.mutable_image()->set_pixel_height(1);
+  base::expected<sync_pb::CompassEaselObject, std::string> saved =
+      store()->SaveObject(object);
+  ASSERT_TRUE(saved.has_value()) << saved.error();
+  const std::string uuid = saved->uuid();
+  auto rotation = [&] { return store()->FindObject(uuid)->rotation(); };
+
+  ASSERT_TRUE(ui_test_utils::NavigateToURL(
+      browser(), GURL("chrome://easel/" + easel->uuid())));
+  const std::string element =
+      "document.querySelector('[data-uuid=\"" + uuid + "\"]')";
+  ASSERT_EQ(true, WaitFor("!!" + element + "?.querySelector('img')"));
+
+  // The menu, opened on the image, and its Rotate Right.
+  const std::string rotate_right = R"(
+    (() => {
+      const image = )" + element + R"(;
+      const r = image.getBoundingClientRect();
+      image.dispatchEvent(new MouseEvent('contextmenu', {
+        bubbles: true, cancelable: true,
+        clientX: r.left + r.width / 2, clientY: r.top + r.height / 2}));
+      const item = [...document.querySelectorAll('.menu-item')].find(
+          b => b.textContent === 'Rotate Right');
+      if (!item) {
+        return false;
+      }
+      item.click();
+      return true;
+    })())";
+  ASSERT_EQ(true, content::EvalJs(contents(), rotate_right));
+  ASSERT_TRUE(base::test::RunUntil([&] { return rotation() == 90; }));
+  EXPECT_EQ(true,
+            WaitFor(element + ".style.transform.includes('rotate(90deg)')"));
+
+  // The handle dragged 30° further around the center: 120°, not snapped.
+  constexpr char kDrag[] = R"(
+    (() => {
+      const handle = document.querySelector('.rotate-handle');
+      const box = document.querySelector('.selection-box');
+      if (!handle || !box) {
+        return 'no handle';
+      }
+      const h = handle.getBoundingClientRect();
+      const b = box.getBoundingClientRect();
+      const center = {x: b.left + b.width / 2, y: b.top + b.height / 2};
+      const from = {x: h.left + h.width / 2, y: h.top + h.height / 2};
+      const angle = Math.atan2(from.y - center.y, from.x - center.x) +
+          30 * Math.PI / 180;
+      const radius = Math.hypot(from.x - center.x, from.y - center.y);
+      const to = {x: center.x + radius * Math.cos(angle),
+                  y: center.y + radius * Math.sin(angle)};
+      const viewport = document.querySelector('.world').parentElement;
+      const event = (type, target, p) => target.dispatchEvent(
+          new PointerEvent(type, {
+            bubbles: true, cancelable: true, pointerId: 1,
+            pointerType: 'mouse', isPrimary: true, button: 0,
+            buttons: type === 'pointerup' ? 0 : 1,
+            clientX: p.x, clientY: p.y}));
+      event('pointerdown', handle, from);
+      event('pointermove', viewport, to);
+      event('pointerup', viewport, to);
+      return 'ok';
+    })())";
+  ASSERT_EQ("ok", content::EvalJs(contents(), kDrag));
+  ASSERT_TRUE(base::test::RunUntil(
+      [&] { return std::abs(rotation() - 120) < 0.5; }))
+      << rotation();
+}
+
+// A capture (Capture to Easel's picture of a page) turns as an image does,
+// and Copy Image puts its picture on the clipboard (issue #31).
+IN_PROC_BROWSER_TEST_F(EaselUIBrowserTest, CapturesTurnAndCopy) {
+  // Not the user's clipboard.
+  ui::TestClipboard::CreateForCurrentThread();
+  ASSERT_TRUE(store());
+  base::expected<sync_pb::CompassEasel, std::string> easel =
+      store()->CreateEasel("Captures");
+  ASSERT_TRUE(easel.has_value()) << easel.error();
+  std::string png;
+  ASSERT_TRUE(base::Base64Decode(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGA"
+      "hKmMIQAAAABJRU5ErkJggg==",
+      &png));
+  base::expected<std::string, std::string> sha256 =
+      store()->AddAsset(png, "image/png");
+  ASSERT_TRUE(sha256.has_value()) << sha256.error();
+  sync_pb::CompassEaselObject object;
+  object.set_easel_uuid(easel->uuid());
+  object.set_x(40);
+  object.set_y(60);
+  object.set_width(200);
+  object.set_height(100);
+  object.mutable_capture()->set_url("https://example.com/");
+  object.mutable_capture()->set_title("Example");
+  object.mutable_capture()->set_image_asset(*sha256);
+  base::expected<sync_pb::CompassEaselObject, std::string> saved =
+      store()->SaveObject(object);
+  ASSERT_TRUE(saved.has_value()) << saved.error();
+  const std::string uuid = saved->uuid();
+
+  ASSERT_TRUE(ui_test_utils::NavigateToURL(
+      browser(), GURL("chrome://easel/" + easel->uuid())));
+  const std::string element =
+      "document.querySelector('[data-uuid=\"" + uuid + "\"]')";
+  ASSERT_EQ(true, WaitFor("!!" + element + "?.querySelector('img')"));
+
+  // Opens the menu on the capture and gives the center of its item |label|,
+  // or null.
+  auto menu_item = [&](const std::string& label) {
+    constexpr char kOpen[] = R"(
+      (() => {
+        const capture = document.querySelector('[data-uuid="' + $1 + '"]');
+        const r = capture.getBoundingClientRect();
+        capture.dispatchEvent(new MouseEvent('contextmenu', {
+          bubbles: true, cancelable: true,
+          clientX: r.left + r.width / 2, clientY: r.top + r.height / 2}));
+        const item = [...document.querySelectorAll('.menu-item')].find(
+            b => b.textContent === $2);
+        if (!item) {
+          return null;
+        }
+        const box = item.getBoundingClientRect();
+        return [Math.round(box.left + box.width / 2),
+                Math.round(box.top + box.height / 2)];
+      })())";
+    return content::EvalJs(contents(), content::JsReplace(kOpen, uuid, label));
+  };
+  auto click = [&](const content::EvalJsResult& at) {
+    const base::ListValue& point = at.ExtractList();
+    content::SimulateMouseClickAt(
+        contents(), 0, blink::WebMouseEvent::Button::kLeft,
+        gfx::Point(point[0].GetInt(), point[1].GetInt()));
+  };
+
+  content::EvalJsResult rotate = menu_item("Rotate Right");
+  ASSERT_TRUE(rotate.is_list());
+  click(rotate);
+  ASSERT_TRUE(base::test::RunUntil(
+      [&] { return store()->FindObject(uuid)->rotation() == 90; }));
+
+  content::EvalJsResult copy = menu_item("Copy Image");
+  ASSERT_TRUE(copy.is_list());
+  click(copy);
+  ui::Clipboard* clipboard = ui::Clipboard::GetForCurrentThread();
+  ASSERT_TRUE(base::test::RunUntil([&] {
+    bool png = false;
+    clipboard->ReadPng(ui::ClipboardBuffer::kCopyPaste, std::nullopt,
+                       base::BindLambdaForTesting(
+                           [&](const std::vector<uint8_t>& data) {
+                             png = !data.empty();
+                           }));
+    return png;
+  }));
+  ui::Clipboard::DestroyClipboardForCurrentThread();
 }
 
 // chrome://easel/ lists the boards.

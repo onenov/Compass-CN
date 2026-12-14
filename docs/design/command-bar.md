@@ -256,6 +256,105 @@ window in the background.
   New Tab action item directly (upstream's app menu redesign, if enabled)
   still opens a plain new tab.
 
+### Bangs
+
+`!yt cute cats` (or `cute cats !yt`) searches YouTube for "cute cats",
+whatever the default search engine (Discord idea "Bangs as a feature", after
+DuckDuckGo's and Helium's). A bang alone (`!gh`) opens the site's front
+page.
+
+- **Where**: `compass::BangProvider` (`components/omnibox/bang_provider.h`)
+  is an autocomplete provider, so the command bar, the toolbar's address
+  field and Android's all have it. It's built into
+  `//components/omnibox/browser` (BUILD.gn patch) and created with the
+  builtin provider, under its type (`autocomplete_controller.cc` patch): no
+  new provider type, which would mean changing upstream's metrics enums.
+- **The match**: the default one, at 1600 (above an exact keyword's 1500),
+  a suggested URL (`kNavsuggest`) with the query as its contents and the
+  site as its description, so the command bar shows "cute cats · Wikipedia"
+  with the site's icon; a bang alone shows the front page's URL. Not a
+  search type: those need a search engine's keyword, and the controller
+  replaces their description with the engine's name.
+- **Parsing** (`compass::bangs::ParseBang()`, `bangs.h`): the first word or
+  the last starting with "!" and something after it, ASCII, case ignored.
+  "wow! cats" and "! cats" aren't bangs.
+- **The list**: about 100 of Compass's own (`kBangs`, `bangs.cc`: search
+  engines, Wikipedia in five languages, YouTube, Reddit, GitHub, Stack
+  Overflow, MDN, package registries, shops, maps, dictionaries). Written
+  here rather than taken from DuckDuckGo's or Helium's lists, whose terms
+  don't suit a BSD project. In the query or the fragment a space is "+",
+  in the path "%20".
+- **The user's own**: a trigger that isn't built in is looked up among the
+  search engines and site search shortcuts (Settings › General › Manage
+  search engines and site search): `!wiki tea` uses the shortcut "wiki".
+- **Off**: Settings › General › Bangs (`compass.search.bangs`, on by
+  default). Off, "!yt cats" is an ordinary search again.
+- **Help**: the help center's Bangs page (`help/.../guide/bangs.md`) lists
+  every one. `tools/website/help_bangs.py` writes it from `kBangs`; run it
+  after changing the list (`tools/tests/test_help_bangs.py` fails while the
+  page is behind).
+
+Tests: `BangsTest.*` (the list is sorted, every bang makes an https URL,
+parsing, escaping), `BangProviderTest.*` (the default match, a bang alone,
+site search shortcuts, what isn't a bang).
+
+### Searching a site
+
+As Arc's Tab to search: type the start of a site's name ("yout"), and the
+field's end says "Search YouTube [Tab]". Tab puts the site's chip before the
+field, empties it ("Search YouTube" as its placeholder), and the bar glows in
+the site's color for a moment; what's typed next searches the site, and
+Enter goes there. Backspace in the empty field takes the chip away and puts
+back what was typed before Tab. Desktop command bar only.
+
+- **Which sites** (`compass::site_search::SiteSearchService`,
+  `browser/site_search/`, per profile, its own off the record):
+  - the bangs' sites (one per host, the shortest name: "Google", not
+    "Google Maps"; `bangs::FillSearchURL()` fills their URLs);
+  - the profile's search engines and site search shortcuts, whose keyword
+    also gives the engine's suggestions (the scoped query runs in keyword
+    mode). One Chromium added by itself from a page's search form counts
+    only while the site is in history;
+  - **sites searched before**: a results page in history ("…?q=cats",
+    "#!/search?query=cats" in an app's fragment; `LearnSearch()`: a
+    parameter named as search fields are, whose value reads as words, not a
+    number or an id; tracking and paging parameters dropped) makes that
+    page's URL, with "{q}" for the query, the site's search. Named by its
+    domain ("app.plex.tv" is "Plex"). Not off the record.
+- **Nothing is stored.** The service reads every URL in history once
+  (a `HistoryDBTask`), follows new visits, and reads it again a second after
+  any deletion: a site whose results pages are gone from history is
+  forgotten with them, and deleting all history forgets them all.
+- **Which site a name offers**: one word, the start of the site's name,
+  host or domain. Among several: the first the omnibox's results lead to,
+  else the most visited, else the shortest name. Not for a question (Tab
+  asks there).
+- **In the site**: the search itself first, then the engine's suggestions,
+  then what was searched there before (from history; with nothing typed,
+  only those). A stale or empty Enter searches the typed text, or opens the
+  site's front page.
+- **Its color**: the site's icon's (`CalculateKMeanColorOfPNG()` of its
+  favicon), if bright and saturated enough; else the window's accent. The
+  chip, the glow and the selected row take it (`--site-color`, black or
+  white text by luminance). No glow with reduced motion.
+- **Tab** now: the Ask row asks; else an offered site is taken; else the
+  completion, as before.
+- **Off**: Settings › General › "Search sites with Tab"
+  (`compass.search.site_scopes`, on by default).
+- **Mojo**: `Query(text, prevent_inline_autocomplete, site_id)`;
+  `SetResults(text, site_id, results, inline_autocompletion, site)`, `site`
+  being the one searched or, if none, the one Tab would take.
+
+Not yet: the toolbar's address field and Android's (upstream's keyword mode
+covers search engines there); removing one learned site other than by
+deleting its pages from history.
+
+Tests: `SiteSearchLearnerTest.*`, `SiteSearchServiceTest.*` (built-in
+sites, ranking, learning from history and forgetting with it, off),
+`CommandBarPageHandlerTest.OffersASiteForItsName`, `SearchesASite`,
+`CommandBarBrowserTest.TabSearchesASite` (hint, Tab, Backspace, Enter),
+`CommandBarSiteSearchBrowserTest.SiteFromHistory`.
+
 ## Slice 2: sidebar header
 
 ### Where it lives

@@ -236,7 +236,8 @@
   "patches/chrome-browser-chrome_content_browser_client.cc.patch": {
     "tests": [
       "SidebarHeaderBrowserTest.CompassSchemeOpensChromePages",
-      "PageColorSchemeBrowserTest.PagesFollowTheSystem"
+      "PageColorSchemeBrowserTest.PagesFollowTheSystem",
+      "DarkModeBrowserTest.DarkensTheSite"
     ]
   },
   "patches/chrome-browser-chrome_content_browser_client_navigation_throttles.cc.patch": {
@@ -273,6 +274,9 @@
   },
   "patches/chrome-browser-download-android-java-src-org-chromium-chrome-browser-download-DangerousDownloadDialogBridge.java.patch": {
     "manual": "On Android, Back on an APK's \"File might be harmful\" prompt keeps the download waiting: the prompt comes back when Compass returns and from the Downloads screen's Review."
+  },
+  "patches/chrome-browser-download-android-java-src-org-chromium-chrome-browser-download-dialogs-DangerousDownloadDialog.java.patch": {
+    "manual": "On Android, an APK's \"File might be harmful\" prompt stays over the Downloads screen when the download notification's tap opens it, and the screen's Review brings it back after Back (issue #28)."
   },
   "patches/chrome-browser-download-android-java-src-org-chromium-chrome-browser-download-items-OfflineContentAggregatorFactory.java.patch": {
     "manual": "Downloads home lists each window's profile's downloads."
@@ -495,6 +499,16 @@
       "FindBarBrowserTest.CommandsGoToTheCompassBar",
       "SidebarHeaderBrowserTest.CompassSchemeOpensChromePages",
       "CompassShortcutsBrowserTest.CopyLinkCopiesThePageURL"
+    ]
+  },
+  "patches/chrome-browser-ui-browser_element_identifiers.cc.patch": {
+    "tests": [
+      "CompassSidebarBrowserTest.ShownTabHasTheKeyboard"
+    ]
+  },
+  "patches/chrome-browser-ui-browser_element_identifiers.h.patch": {
+    "tests": [
+      "CompassSidebarBrowserTest.ShownTabHasTheKeyboard"
     ]
   },
   "patches/chrome-browser-ui-browser_web_contents_delegate-browser_web_contents_delegate.cc.patch": {
@@ -819,7 +833,7 @@
     ]
   },
   "patches/chrome-browser-ui-views-page_info-page_info_main_view.cc.patch": {
-    "gap": "SidebarHeaderBrowserTest.PageInfoHasAdBlockAndDevModeSwitches: open page info and find the ad blocker's and development mode's rows."
+    "gap": "SidebarHeaderBrowserTest.PageInfoHasAdBlockAndDevModeSwitches: open page info and find the ad blocker's, development mode's and dark mode's rows."
   },
   "patches/chrome-browser-ui-views-profiles-profile_menu_view.cc.patch": {
     "gap": "CompassRemovedFeaturesBrowserTest.ProfileMenuHasNoGoogleServicesButton: open the profile menu and expect no Google services settings button."
@@ -835,6 +849,11 @@
   "patches/chrome-browser-ui-views-side_panel-side_panel_toolbar_pinning_controller.cc.patch": {
     "tests": [
       "ClaudePanelBrowserTest.WithoutAKeyAsksForOne"
+    ]
+  },
+  "patches/chrome-browser-ui-views-tab_contents-chrome_web_contents_view_focus_helper.cc.patch": {
+    "tests": [
+      "CompassSidebarBrowserTest.ShownTabHasTheKeyboard"
     ]
   },
   "patches/chrome-browser-ui-views-tabs-hovercard-tab_hover_card_bubble_view.cc.patch": {
@@ -1042,11 +1061,36 @@
       "CompassHistoryDeleteDirectivesTest.RemoveVisitsWithoutLocalSync"
     ]
   },
+  "patches/components-history-core-browser-expire_history_backend.h.patch": {
+    "tests": [
+      "HistoryRetentionTest.ExpireThresholds",
+      "HistoryRetentionBrowserTest.KeepHistoryInPrivacy"
+    ]
+  },
+  "patches/components-history-core-browser-history_backend.cc.patch": {
+    "tests": [
+      "HistoryRetentionTest.ExpireThresholds",
+      "HistoryRetentionBrowserTest.KeepHistoryInPrivacy"
+    ]
+  },
+  "patches/components-history-core-browser-history_backend.h.patch": {
+    "tests": [
+      "HistoryRetentionTest.ExpireThresholds",
+      "HistoryRetentionBrowserTest.KeepHistoryInPrivacy"
+    ]
+  },
   "patches/components-history-core-browser-history_service.cc.patch": {
     "tests": [
       "CompassHistoryDeleteDirectivesTest.TimeRangeWithoutWebHistory",
       "CompassHistoryDeleteDirectivesTest.UrlWithoutWebHistory",
-      "CompassHistoryDeleteDirectivesTest.NothingWhenDirectivesDontSync"
+      "CompassHistoryDeleteDirectivesTest.NothingWhenDirectivesDontSync",
+      "HistoryRetentionBrowserTest.KeepHistoryInPrivacy"
+    ]
+  },
+  "patches/components-history-core-browser-history_service.h.patch": {
+    "tests": [
+      "HistoryRetentionTest.ExpireThresholds",
+      "HistoryRetentionBrowserTest.KeepHistoryInPrivacy"
     ]
   },
   "patches/components-history-core-browser-sync-delete_directive_handler.cc.patch": {
@@ -1086,6 +1130,18 @@
   },
   "patches/components-messages-android-java-src-org-chromium-components-messages-MessageContainer.java.patch": {
     "manual": "On Android, trigger a message (e.g. translate) and check it rises from the bottom above the bar and swipes correctly."
+  },
+  "patches/components-omnibox-browser-BUILD.gn.patch": {
+    "tests": [
+      "BangProviderTest.BuiltInBangIsTheDefaultMatch",
+      "CommandBarBrowserTest.BangSearchesTheSite"
+    ]
+  },
+  "patches/components-omnibox-browser-autocomplete_controller.cc.patch": {
+    "tests": [
+      "BangProviderTest.BuiltInBangIsTheDefaultMatch",
+      "CommandBarBrowserTest.BangSearchesTheSite"
+    ]
   },
   "patches/components-omnibox-browser-vector_icons-chrome_product.icon.patch": "build",
   "patches/components-omnibox-browser-vector_icons-product_chrome_refresh_old.icon.patch": "build",

@@ -105,11 +105,31 @@ export const PANES: Pane[] = [
         },
         {id: 'searchEngines', label: i18n('generalPaneManageSearchEngines')},
         {
+          id: 'bangs',
+          label: i18n('generalPaneBangs'),
+          keywords: 'bang ! shortcut youtube wikipedia site search',
+        },
+        {
+          id: 'darkModeSites',
+          label: i18n('generalPaneDarkModeSites'),
+          keywords: 'dark mode night theme websites pages invert',
+        },
+        {
+          id: 'siteSearch',
+          label: i18n('generalPaneSiteSearch'),
+          keywords: 'tab site search scope youtube history',
+        },
+        {
           id: 'downloads',
           label: i18n('settingsWindowSearchDownloadLocation'),
           keywords: 'folder'
         },
         {id: 'promptForDownload', label: i18n('generalPanePromptForDownload')},
+        {
+          id: 'downloadsOnHover',
+          label: i18n('generalPaneDownloadsOnHover'),
+          keywords: 'downloads hover drag',
+        },
         {
           id: 'fontSize',
           label: i18n('generalPaneFontSize'),
@@ -412,6 +432,11 @@ export const PANES: Pane[] = [
           id: 'clearBrowserData',
           label: i18n('privacyPaneClearBrowsingData'),
           keywords: 'delete history cache cookies'
+        },
+        {
+          id: 'keepHistory',
+          label: i18n('privacyPaneKeepHistory'),
+          keywords: 'history days expire retention forever 90'
         },
         {
           id: 'cookies',

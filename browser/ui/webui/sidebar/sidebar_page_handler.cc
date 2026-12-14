@@ -27,6 +27,8 @@
 #include "chrome/browser/profiles/profile_attributes_entry.h"
 #include "chrome/browser/profiles/profile_attributes_storage.h"
 #include "chrome/browser/profiles/profile_manager.h"
+#include "chrome/browser/resource_coordinator/lifecycle_unit_state.mojom.h"
+#include "chrome/browser/resource_coordinator/tab_lifecycle_unit_external.h"
 #include "chrome/browser/sync/send_tab_to_self_sync_service_factory.h"
 #include "chrome/browser/ui/browser_commands.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
@@ -38,10 +40,12 @@
 #include "chrome/browser/ui/tabs/tab_model.h"
 #include "chrome/browser/ui/tabs/tab_muted_utils.h"
 #include "chrome/browser/ui/tabs/tab_strip_model.h"
+#include "chrome/browser/ui/views/frame/browser_view.h"
 #include "compass/browser/claude/ai_provider.h"
 #include "compass/browser/claude/claude_prefs.h"
 #include "compass/browser/claude/claude_quick.h"
 #include "compass/browser/dev_mode/dev_mode.h"
+#include "compass/browser/easels/easel_store.h"
 #include "compass/browser/prefs/copy_link.h"
 #include "compass/browser/rooms/room_model.h"
 #include "compass/browser/rooms/room_service.h"
@@ -94,6 +98,8 @@
 #include "ui/display/screen.h"
 #include "ui/gfx/geometry/point.h"
 #include "ui/gfx/geometry/rect.h"
+#include "ui/views/controls/webview/webview.h"
+#include "ui/views/view_utils.h"
 
 namespace compass {
 
@@ -466,6 +472,27 @@ void SidebarPageHandler::ActivateNode(const std::string& id) {
   // Opening an unloaded node activates its new tab.
   if (tabs::TabInterface* tab = bridge().OpenNode(node)) {
     tab_strip_model()->ActivateTabAt(tab_strip_model()->GetIndexOfTab(tab));
+  }
+}
+
+void SidebarPageHandler::FocusSidebar() {
+  BrowserView* browser_view = BrowserView::GetBrowserViewForBrowser(browser_);
+  if (!browser_view || !page_contents_) {
+    return;
+  }
+  // The WebView showing this page (a little window has none).
+  std::vector<views::View*> views = {browser_view};
+  while (!views.empty()) {
+    views::View* view = views.back();
+    views.pop_back();
+    if (auto* web_view = views::AsViewClass<views::WebView>(view);
+        web_view && web_view->web_contents() == page_contents_) {
+      web_view->RequestFocus();
+      return;
+    }
+    for (views::View* child : view->children()) {
+      views.push_back(child);
+    }
   }
 }
 
@@ -935,6 +962,18 @@ void SidebarPageHandler::RenameTab(const std::string& id,
   }
   std::u16string title16;
   base::TrimWhitespace(base::UTF8ToUTF16(title), base::TRIM_ALL, &title16);
+  // An Easel's entry names the board: the Easel takes the name, so its page,
+  // its other entries and Capture to Easel's list show it too (issue #31).
+  // Its title follower then gives the entries the same title.
+  const std::string easel_uuid =
+      easels::EaselUuidFromUrl(node->url().spec());
+  if (!easel_uuid.empty() && !title16.empty()) {
+    easels::EaselStore* store =
+        easels::EaselStore::Get(browser_->GetProfile());
+    if (store && store->FindEasel(easel_uuid)) {
+      store->RenameEasel(easel_uuid, base::UTF16ToUTF8(title16));
+    }
+  }
   GetModelOf(node).SetCustomTitle(node, std::move(title16));
 }
 
@@ -1537,6 +1576,10 @@ std::unique_ptr<ui::SimpleMenuModel> SidebarPageHandler::CreateContextMenu(
         menu->AddItem(kMute, l10n_util::GetStringUTF16(
                                  IDS_COMPASS_SIDEBAR_MENU_MUTE_TAB));
       }
+      if (CanHibernate(node)) {
+        menu->AddItem(kHibernate, l10n_util::GetStringUTF16(
+                                      IDS_COMPASS_SIDEBAR_MENU_HIBERNATE_TAB));
+      }
     }
   }
   if (entry && !favorite) {
@@ -1606,6 +1649,7 @@ void SidebarPageHandler::ExecuteMenuCommand(const std::string& id,
     case kReload:
     case kMute:
     case kUnmute:
+    case kHibernate:
     case kCloseTab:
     case kOpenInSplit:
     case kSeparate:
@@ -1733,6 +1777,16 @@ void SidebarPageHandler::ExecuteMenuCommand(const std::string& id,
     case kMute:
     case kUnmute:
       SetNodeMuted(id, command == kMute);
+      break;
+    case kHibernate:
+      if (CanHibernate(node)) {
+        tabs::TabInterface* tab = registry().GetTab(node);
+        if (auto* unit =
+                resource_coordinator::TabLifecycleUnitExternal::FromWebContents(
+                    tab->GetContents())) {
+          unit->DiscardTab(::mojom::LifecycleUnitDiscardReason::EXTERNAL);
+        }
+      }
       break;
     case kSetSavedUrl:
       if (node->type() == SidebarNode::Type::kTab &&
@@ -2052,6 +2106,11 @@ void SidebarPageHandler::OnNodeAudioChanged(const SidebarNode& node) {
                           ToMojoAudio(registry().GetAudioState(&node)));
 }
 
+void SidebarPageHandler::OnNodeHibernatedChanged(const SidebarNode& node) {
+  page_->NodeHibernatedChanged(node.id().AsLowercaseString(),
+                               registry().IsHibernated(&node));
+}
+
 void SidebarPageHandler::OnNodeFaviconChanged(const SidebarNode& node) {
   page_->NodeFaviconChanged(node.id().AsLowercaseString());
 }
@@ -2219,6 +2278,7 @@ sidebar::mojom::NodePtr SidebarPageHandler::ToMojo(
   // Live in any window: activating it here moves it here.
   result->live = registry.GetTab(&node) != nullptr;
   result->audio = ToMojoAudio(registry.GetAudioState(&node));
+  result->hibernated = registry.IsHibernated(&node);
   const tabs::TabInterface* tab = registry.GetTab(&node);
   result->claude =
       tab && claude::ClaudeActivity::IsActing(tab->GetContents());
@@ -2321,6 +2381,18 @@ void SidebarPageHandler::DuplicateNode(SidebarNode* node) {
   if (tabs::TabInterface* live = bridge().OpenNode(copy)) {
     tab_strip_model()->ActivateTabAt(tab_strip_model()->GetIndexOfTab(live));
   }
+}
+
+bool SidebarPageHandler::CanHibernate(const SidebarNode* node) {
+  if (node->type() != SidebarNode::Type::kTab) {
+    return false;
+  }
+  tabs::TabInterface* tab = registry().GetTab(node);
+  content::WebContents* contents = tab ? tab->GetContents() : nullptr;
+  return contents && !tab->IsActivated() && !contents->WasDiscarded() &&
+         contents->GetVisibility() != content::Visibility::VISIBLE &&
+         resource_coordinator::TabLifecycleUnitExternal::FromWebContents(
+             contents);
 }
 
 void SidebarPageHandler::CloseTabNode(SidebarNode* tab_node, bool recorded) {

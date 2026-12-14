@@ -6,6 +6,7 @@
 <translation id="1012969236015189763">让这台电脑上的 Claude Code、Claude Desktop 以及其他 MCP 应用程序都能使用 Compass，并且以你的身份进行登录。每次有新的应用程序启动时，Compass 都会先询问你是否允许它使用这一功能。</translation>
 <translation id="1014035983260785513"><ph name="NAME"/>（你）</translation>
 <translation id="1016046436643183296">该插件的页面无法正常显示了</translation>
+<translation id="1018025475607002307">在命令栏输入网站名称，按 Tab 键即可在该网站搜索。只要浏览历史中还有记录，也可以搜索以前用过的网站。</translation>
 <translation id="1027552129769230351">当你将鼠标悬停在<ph name="HOSTS"/>的标签页上时，系统会显示这些页面的新内容，同时侧栏也会显示这些标签页的数量。该功能独立于页面本身运行，且无法将读取到的信息发送到任何其他地方。</translation>
 <translation id="102916930470544692">通行密钥</translation>
 <translation id="1031344055716119583">已复制</translation>
@@ -75,6 +76,7 @@
 <translation id="1323416653253391678">这个同步服务器不允许该浏览器进行共享操作。</translation>
 <translation id="1324575699922355222">开发模式</translation>
 <translation id="1330973493393228231">使用整个浏览器界面</translation>
+<translation id="1337065061812872140">搜索 <ph name="SITE"/></translation>
 <translation id="134002988701663217">聊天记录以及侧栏中发出的请求都会被发送到下方的服务器，而不是 Anthropic。</translation>
 <translation id="1343827368141308736">如果留空不填，就会使用 Claude Code 的安装程序放置在~/.local/bin 目录中的 Claude 程序（或者通过 Homebrew 安装的 Claude 程序）。只需在终端中运行 claude 命令进行一次登录即可。</translation>
 <translation id="1346748346194534595">右侧</translation>
@@ -145,6 +147,7 @@
 <translation id="1581962803218266616">在访达中显示</translation>
 <translation id="1585682912603379747">没有进口任何商品。</translation>
 <translation id="1603149561072820996">已自动找到</translation>
+<translation id="1605658421715042784">复制图片</translation>
 <translation id="1617978453340422212">{COUNT, plural, =1 {将添加 1 个新空间。Cookie、历史记录和密码将保留首次导入时的状态。} other {将添加 # 个新空间。Cookie、历史记录和密码将保留首次导入时的状态。}}</translation>
 <translation id="1620510694547887537">相机</translation>
 <translation id="1622758337054019046">AI 在侧栏中执行的这些小任务，每个任务都配有独立的开关和对应的模型。只有标签页的名称以及所对应的网站地址会被发送到上述终端，而永远不会包含页面的具体内容；隐身窗口中的操作同样如此。每小时最多只会自动发送 30 次请求。</translation>
@@ -160,10 +163,12 @@
 <translation id="1653319726851146466">未命名的设备</translation>
 <translation id="1654375383803038263">你受邀加入 <ph name="SERVER"/> 上的共享画板。邀请人决定你可以编辑还是只能查看。</translation>
 <translation id="1658140338857421958">无</translation>
+<translation id="1658834457013045127">永久</translation>
 <translation id="1662550410081243962">保存并填写支付方式信息</translation>
 <translation id="1662751967334337406">将缩放比例调整为 100%</translation>
 <translation id="1662892844679939432">读取请求<ph name="REQUEST"/></translation>
 <translation id="1664842021929727413">代码错误。请向另一台设备索取新的代码。</translation>
+<translation id="1674208087726384591">Compass 处于深色模式时对所有网站启用</translation>
 <translation id="1681100743313816078">检查元素</translation>
 <translation id="1681378339872928674">{COUNT, plural, =1 {已导入 1 个画板。} other {已导入 # 个画板。}}</translation>
 <translation id="1684235875663330787">从<ph name="STORE"/>中删除“<ph name="NAME"/>”</translation>
@@ -248,6 +253,8 @@
 <translation id="1990916714738683953">Cloudflare 拒绝搭建该服务器。</translation>
 <translation id="1993533557217563576">将 <ph name="BEGIN_DEVICE"/><ph name="END_DEVICE"/> 加入同步吗？</translation>
 <translation id="1995759641353982113">画板正在加载中，请稍后再试。</translation>
+<translation id="1998381054234508221">休眠标签页</translation>
+<translation id="200797120583171437">Compass 已将此网站的页面调暗</translation>
 <translation id="2011624535782086931">你的 ChatGPT 登录已结束，请在 Compass 的 AI 设置中重新登录。</translation>
 <translation id="2020136133686097253">只有问题被发送了</translation>
 <translation id="2025115093177348061">增强现实</translation>
@@ -265,6 +272,7 @@
 <translation id="2105857072994477303">{COUNT, plural, =1 {有 1 个文件夹正在使用} other {有 # 个文件夹正在使用}}</translation>
 <translation id="2111667253253405468">可以同时按下 Ctrl 键或 Alt 键来使用该功能。</translation>
 <translation id="2111698544734884454">这个人工智能无法使用这台电脑上的文件。</translation>
+<translation id="2112647754220864093">自动删除超过此期限的访问记录。</translation>
 <translation id="2113150052970693856">你已加入。</translation>
 <translation id="2117709249300211717">Compass Boost</translation>
 <translation id="212236741882030893">使用你的 ChatGPT 账户登录，即可直接使用你的 ChatGPT 订阅服务，而无需使用 API 密钥。这种方式会受到使用限制，且该密钥会与其他应用程序共享；你可以在 Compass 的设置中查看 ChatGPT 对该密钥的使用情况并设置使用上限。在你登录期间，下面的 API 密钥是不会被使用的。</translation>
@@ -340,6 +348,7 @@
 <translation id="2433507940547922241">外观</translation>
 <translation id="2435202688523773060">搜索表情符号</translation>
 <translation id="2437924896641693061">目前无法使用登录服务，请稍后再试。</translation>
+<translation id="2442022347220294381">历史记录保留时间</translation>
 <translation id="24458835378343047">给人工智能的信息</translation>
 <translation id="2446221595326742890">无法保存密钥。</translation>
 <translation id="2448450494989951910">在命令栏中输入的问题会显示在“询问”栏中（例如“询问 Claude”、“询问 GPT”等）；问题的简短答案会立即显示在那里，而点击“继续聊天”则会将用户带入聊天界面。只有问题本身会被显示，而当前标签页的标题和网站地址则会在点击“关于此页面”时才会显示出来。</translation>
@@ -441,6 +450,7 @@
 <translation id="2898045226053947078">这些画板中存储了 64MB 的图片文件，而这些文件已经被全部用完了。请先删除一些图片吧。</translation>
 <translation id="2903493209154104877">地址</translation>
 <translation id="2908600999065392802">macOS 会询问是否允许 Compass 使用此浏览器的“Safe Storage”密钥，以便导入密码和个人资料。请选择<ph name="BEGIN_BOLD"/>允许<ph name="END_BOLD"/>。</translation>
+<translation id="2910630698359570386">按 Tab 键搜索网站</translation>
 <translation id="2911448852837135910">在打开的标签页中登录。只有当页面显示此代码时，才允许继续操作。</translation>
 <translation id="2928491359542256228">列表 Boost</translation>
 <translation id="292931235831720341">保存端点信息</translation>
@@ -479,6 +489,7 @@
 <translation id="3088771486248127518">同步功能已经设置完成了。</translation>
 <translation id="3093004810561729002">有人</translation>
 <translation id="3094768441198570165">可以从 platform.openai.com 获取 OpenAI API 密钥，或者使用上方的 ChatGPT 进行登录。该密钥仅存储在本设备上，不会被同步到其他地方，也不会被任何页面看到。Compass 的提示信息及工具是专为 Claude 设计的；其他模型使用该浏览器时可能会遇到一些不便。</translation>
+<translation id="3095080292091853394">在搜索词中加入 !yt、!w、!gh 等指令即可在对应网站搜索。也可以在自定义的网站搜索快捷字前加上 !。</translation>
 <translation id="3095225658779956586">选择以侧栏旁的网页或整个窗口为中心。</translation>
 <translation id="3107366022726261753">书籍</translation>
 <translation id="3115949235686460402">画板</translation>
@@ -548,6 +559,7 @@
 <translation id="3469641531337589611">要退出这个共享画板吗？你会保留一份副本，但不会再收到更新。</translation>
 <translation id="3469883420924901622">目前还没有任何网站。</translation>
 <translation id="3474194546298224304">将此页面移至某个标签页中（按 Ctrl+O 键）</translation>
+<translation id="3485688841552136389">无法识别图片中的文本</translation>
 <translation id="3493935134779436761">正在寻找合适的浏览器…</translation>
 <translation id="3500789566361530026">圆形</translation>
 <translation id="3504489423755279894">与他人共享空间、文件夹和画板</translation>
@@ -557,6 +569,7 @@
 <translation id="3530897567848484208">让人工智能来开发插件吧</translation>
 <translation id="3538517678782606024">已经导入完成了。</translation>
 <translation id="3541404782076793939">向 AI 询问网页内容</translation>
+<translation id="3545628389616328826">即使网站没有深色主题，也能以深色显示</translation>
 <translation id="3547954654003013442">代理设置</translation>
 <translation id="3548542983669789793">恢复码</translation>
 <translation id="3551320343578183772">关闭标签页</translation>
@@ -684,6 +697,7 @@
 <translation id="4107552462144089482">example.com（包含 www.）、*.example.com（包含所有子域名）或某种路径形式，例如 github.com/settings</translation>
 <translation id="4108236103284306276">这个 Boost 太大，无法添加：共享 Boost 的大小最多为 512 KB。</translation>
 <translation id="4113227626642910119">“<ph name="TYPED"/>”并不是一个像“localhost”或“example.com”那样的网站。</translation>
+<translation id="4117637339509843559">深色模式</translation>
 <translation id="4120518207670637044">筛选已存密码</translation>
 <translation id="4123904912871771673">哪些网站可以默认使用这些功能：位置信息、摄像头、通知功能等等…</translation>
 <translation id="4135276452402444123">手机通知</translation>
@@ -754,6 +768,7 @@
 <translation id="4457425958553625672">打开插件文件夹</translation>
 <translation id="4469939456130480974">已使用<ph name="USER"/>身份登录。</translation>
 <translation id="4472575034687746823">开始设置</translation>
+<translation id="4480238441269352698">将指针停在下载按钮上即可打开列表，从中拖出文件。</translation>
 <translation id="4480997117535368737">将标签页拖到这里以固定</translation>
 <translation id="4487757107934827083">没有什么</translation>
 <translation id="4491109536499578614">图片</translation>
@@ -839,6 +854,7 @@
 <translation id="4902389902722737380">从文件夹中删除该插件：只需将包含该插件的文件夹删除即可将其彻底移除</translation>
 <translation id="4905602899512927174">默认对所有网站生效。要为某个网站关闭拦截，请打开网站信息，或在该网站的权限中更改“广告”设置。</translation>
 <translation id="491448776290667375">由 AI 生成</translation>
+<translation id="4918844574251943176">已复制图片</translation>
 <translation id="4922806180807147926">在 iPhone 上，可以使用摄像头扫描这个二维码，或者直接在 Compass 中输入下面的代码。</translation>
 <translation id="4930424917292931043">开始同步</translation>
 <translation id="4930447554870711875">开发者</translation>
@@ -901,6 +917,7 @@
 <translation id="5138778502390120702">你没有允许 Compass 使用 ChatGPT。</translation>
 <translation id="5140483179851619254">改用 API 令牌</translation>
 <translation id="5145727558623323581">正在加载版本说明…</translation>
+<translation id="514643774274252216">优先使用网站自带的深色主题，其余网站由 Compass 调暗。可在网站信息中单独调整。</translation>
 <translation id="5154917547274118687">记忆</translation>
 <translation id="5157232177709630894">在<ph name="POINT"/>处进行填充操作</translation>
 <translation id="5157901443819463728">读取扩展的控制台</translation>
@@ -923,6 +940,7 @@
 <translation id="5239685926753073108">抹去所有记忆</translation>
 <translation id="5245792669563792664">密码</translation>
 <translation id="5247698286603834316">删除<ph name="NAME"/>吗？</translation>
+<translation id="5254667126194567582">悬停时显示下载列表</translation>
 <translation id="5254796006868080580">要退出这个共享空间吗？你会保留一份副本，但不会再收到更新。</translation>
 <translation id="5255334428292855842">你保存的密码</translation>
 <translation id="526081135417232724">开始登录…</translation>
@@ -941,6 +959,7 @@
 <translation id="5337035808300170502">实际大小</translation>
 <translation id="534150898202214027">已关闭</translation>
 <translation id="5343789601014392900">要删除 AI 在所有设备上保存的关于你的记忆吗？</translation>
+<translation id="5353781333882815543">1 年</translation>
 <translation id="5354304169792802839">扩展及其设置</translation>
 <translation id="5362131260535812663">已退出 Compass。OpenAI 尚未确认是否已取消登录权限：你可以在 ChatGPT 的设置中断开与 Compass 的连接。</translation>
 <translation id="536402116569682202"><ph name="APP_NAME"/> 请求在完全控制模式下执行此操作。</translation>
@@ -1007,6 +1026,7 @@
 <translation id="5671279481592612157">已复制</translation>
 <translation id="5676728057842334490">沙子</translation>
 <translation id="5700820324282820431">{COUNT, plural, =1 {1 条通知} other {# 条通知}}</translation>
+<translation id="5711396396414720921">网站深色模式</translation>
 <translation id="5712913960202771320">尝试次数过多。请几分钟后再试一次。</translation>
 <translation id="5713631723570454188">编辑数据源…</translation>
 <translation id="5721659181579575326">生成邀请链接</translation>
@@ -1085,6 +1105,7 @@
 <translation id="6036724727856350822">网站会将 Compass 识别为支持 FairPlay 的 Safari。重新载入后生效。</translation>
 <translation id="6040143037577758943">关闭</translation>
 <translation id="6042308850641462728">更多</translation>
+<translation id="60456597590501509">感叹号搜索</translation>
 <translation id="6059925163896151826">USB 设备</translation>
 <translation id="6061202470694320643">Widevine 在此网站播放失败，因此网站会将 Compass 识别为支持 PlayReady 的 Edge</translation>
 <translation id="6062405040252994646">工具</translation>
@@ -1131,10 +1152,12 @@
 <translation id="6283928502629989406">下载内容（<ph name="PATH"/>）</translation>
 <translation id="6284652193729350524">愿意帮忙翻译<ph name="LANGUAGE"/></translation>
 <translation id="6293240046911486958">尚未下载语言包。</translation>
+<translation id="6295158916970320988">所有网站</translation>
 <translation id="6295613096702030863">你用于分享的名称</translation>
 <translation id="6302661287897119265">筛选器</translation>
 <translation id="6303333347968140940">扩展和下载内容</translation>
 <translation id="6303506280465011146">查找“<ph name="QUERY"/>”</translation>
+<translation id="6306169358918152043">为此网站开启深色模式</translation>
 <translation id="6307720725257444819">个人收藏</translation>
 <translation id="6309212483627290550">活动记录</translation>
 <translation id="6312084234782715237">没有 Cloudflare 账户？你可以在登录页面免费注册一个。Compass 仅使用该账户来配置服务器，而不会保留其中的数据。</translation>
@@ -1147,6 +1170,7 @@
 <translation id="6342069812937806050">刚才</translation>
 <translation id="6349678711452810642">设为默认浏览器</translation>
 <translation id="6351165371353848232">Compass 使用过滤列表拦截广告和跟踪器。你可以为任意网站单独关闭此功能。</translation>
+<translation id="6352136092526097708">向左旋转</translation>
 <translation id="6356238260391764092"><ph name="KEYS"/> 已分配给“<ph name="COMMAND"/>”。要改用于此操作吗？</translation>
 <translation id="6358996743953152932"><ph name="KEYWORD"/> · 默认设置</translation>
 <translation id="636707727606848255">要退出这个共享文件夹吗？你会保留一份副本，但不会再收到更新。</translation>
@@ -1218,6 +1242,7 @@
 <translation id="6654760502624435469">该 Boost 已被删除。</translation>
 <translation id="6655314035549304584">一个共享空间：你已被移除，但你的副本仍保留在此处。</translation>
 <translation id="6656995212632232113">列出扩展</translation>
+<translation id="6659594942844771486">Tab</translation>
 <translation id="6661180893660005058">另一台设备取消了操作。</translation>
 <translation id="6679998627602062653">那个房间消失了。</translation>
 <translation id="6684062237876733901">能源</translation>
@@ -1244,6 +1269,7 @@
 <translation id="6749473226660745022">照片</translation>
 <translation id="6757597426551950263">将这 12 个单词保存在安全的地方，比如密码管理工具中。只有当你丢失了所有进行数据同步的设备时，这些单词才会派上用场——如果没有它们，同步后的数据就会丢失。</translation>
 <translation id="6757874235760876625">允许 AI 列出、打开和操作你的其他标签页和窗口，并使用你当前的登录身份。</translation>
+<translation id="6774350394520543146">3 个月</translation>
 <translation id="677965093459947883">很小</translation>
 <translation id="677998517424783788">该页面无法加载。</translation>
 <translation id="6782656837469339439">有效期年份</translation>
@@ -1307,6 +1333,7 @@
 <translation id="6991907988182965217">服务器负载过重（<ph name="CODE"/>）。请稍后再试。</translation>
 <translation id="6992183190326957015">Cloudflare API 令牌</translation>
 <translation id="70108172336006022">Cloudflare 没有接受该令牌。请确认该令牌信息完整，且能够用于编辑 Workers 功能。</translation>
+<translation id="7016778492952015934">从图片中复制文本</translation>
 <translation id="7022476106034185850">无法整理“今天”中的标签页。</translation>
 <translation id="7029809446516969842">密码</translation>
 <translation id="7031228734827861886">该令牌不能使用任何 Cloudflare 账户。</translation>
@@ -1343,6 +1370,7 @@
 <translation id="7191279237095566522">AI 聊天等面板会在另一侧打开。</translation>
 <translation id="7195498039601481720">Compass 尚未设为默认浏览器。</translation>
 <translation id="7199775805030822672">无标题画板</translation>
+<translation id="7206553773030500953">仅所选网站</translation>
 <translation id="720711081406491594">Compass 在这台电脑上找到了其他浏览器。你可以导入其中的书签、打开的标签页、历史记录和密码。</translation>
 <translation id="7215893123789531173">该服务器需要使用<ph name="PROVIDER"/>进行登录。</translation>
 <translation id="7217255557533336121">阅读“<ph name="FILE"/>”</translation>
@@ -1404,9 +1432,11 @@
 <translation id="7445029764808004633">编辑文本</translation>
 <translation id="7448246423176001363">撤销重命名</translation>
 <translation id="7449434675539281867">无法复制该链接。</translation>
+<translation id="7450541714075000668">已复制文本</translation>
 <translation id="7454076025937897361">具有独立权限的网站</translation>
 <translation id="7461924472993315131">固定</translation>
 <translation id="7466250348252411476">经你允许，可使用你在 <ph name="SITE"/> 的登录会话</translation>
+<translation id="7467701961797595112">未在图片中找到文本</translation>
 <translation id="7470355939673458291">“<ph name="TYPED"/>”并不是像 github.com 那样的网站域名。</translation>
 <translation id="7471795923020738053">同步服务器拒绝了该个人资料（可能仅允许被邀请的用户使用）。请请求服务器所有者允许其使用该个人资料。</translation>
 <translation id="7472833984533529659">询问是否翻译网页</translation>
@@ -1556,6 +1586,7 @@
 <translation id="8063788318014544742">节能模式</translation>
 <translation id="8066924012267618490">输入“<ph name="TEXT"/>”</translation>
 <translation id="8076492880354921740">标签页</translation>
+<translation id="8079104328114104305">无法复制图片</translation>
 <translation id="8079918807287864209">搜索或输入网址…</translation>
 <translation id="8087351450667352040">未添加：另一台设备拒绝了该请求。</translation>
 <translation id="8100066750428135993">加入“<ph name="NAME"/>”</translation>
@@ -1668,6 +1699,7 @@
 <translation id="8586353611925512169">个人资料名称</translation>
 <translation id="8590646061339311678">聊天记录以及侧栏中发出的请求都会被发送到 Anthropic，或者说是“高级设置”选项下所指定的那个接口。</translation>
 <translation id="8598627376160226608">新建动态文件夹</translation>
+<translation id="8599620347995667236">向右旋转</translation>
 <translation id="8608958384383621626">选择这台 Mac 上其他个人资料的同步方式，然后点击“继续”。</translation>
 <translation id="8609465669617005112">向上移动</translation>
 <translation id="8610663643996535156">检查更新</translation>
@@ -1686,6 +1718,7 @@
 <translation id="868267321614495108">name@company.com</translation>
 <translation id="8687328751627386390">他们的名字（只有你能看到）</translation>
 <translation id="8688706170638369410">请稍等，<ph name="SECONDS"/>正在处理中</translation>
+<translation id="8701399662802177995">关闭此网站的深色模式</translation>
 <translation id="8703045067677613374">发送（按回车键）</translation>
 <translation id="8709247564481747770">没有存档记录。该空间已关闭自动存档功能。</translation>
 <translation id="8715548065732069095">将页面保存为</translation>

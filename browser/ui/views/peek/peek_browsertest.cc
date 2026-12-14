@@ -5,6 +5,8 @@
 #include "compass/browser/ui/views/peek/peek.h"
 
 #include "base/run_loop.h"
+#include "base/strings/utf_string_conversions.h"
+#include "base/test/bind.h"
 #include "base/test/run_until.h"
 #include "chrome/app/chrome_command_ids.h"
 #include "chrome/browser/pdf/pdf_extension_test_util.h"
@@ -30,6 +32,8 @@
 #include "testing/gtest/include/gtest/gtest.h"
 #include "third_party/blink/public/common/input/web_input_event.h"
 #include "third_party/blink/public/common/input/web_mouse_event.h"
+#include "ui/base/clipboard/clipboard.h"
+#include "ui/base/clipboard/test/test_clipboard.h"
 #include "ui/events/keycodes/keyboard_codes.h"
 #include "ui/gfx/animation/animation.h"
 #include "ui/gfx/animation/animation_test_api.h"
@@ -188,6 +192,71 @@ IN_PROC_BROWSER_TEST_F(PeekBrowserTest, OpenFileOpensItAsATab) {
   EXPECT_EQ(page->GetLastCommittedURL().path(), "/title2.html");
 }
 
+// Beside the card, as Arc's Peek (issue #32): Back and Forward follow the
+// page's history, Copy Link copies its link, Open in Split View puts it
+// beside the tab underneath.
+IN_PROC_BROWSER_TEST_F(PeekBrowserTest, BackAndForward) {
+  ASSERT_NO_FATAL_FAILURE(PeekAtLink());
+  content::WebContents* page = peek()->web_contents();
+  EXPECT_FALSE(peek()->CanGoBackForTesting());
+  EXPECT_FALSE(peek()->CanGoForwardForTesting());
+
+  ASSERT_TRUE(content::NavigateToURL(
+      page, embedded_test_server()->GetURL("a.test", "/title3.html")));
+  EXPECT_TRUE(peek()->CanGoBackForTesting());
+  EXPECT_FALSE(peek()->CanGoForwardForTesting());
+
+  peek()->GoBack();
+  ASSERT_TRUE(content::WaitForLoadStop(page));
+  EXPECT_EQ(page->GetLastCommittedURL().path(), "/title2.html");
+  ASSERT_TRUE(base::test::RunUntil([&] {
+    return !peek()->CanGoBackForTesting() && peek()->CanGoForwardForTesting();
+  }));
+
+  peek()->GoForward();
+  ASSERT_TRUE(content::WaitForLoadStop(page));
+  EXPECT_EQ(page->GetLastCommittedURL().path(), "/title3.html");
+  EXPECT_TRUE(peek()->IsShowing());
+}
+
+IN_PROC_BROWSER_TEST_F(PeekBrowserTest, CopyLink) {
+  // Not the user's clipboard.
+  ui::TestClipboard::CreateForCurrentThread();
+  ASSERT_NO_FATAL_FAILURE(PeekAtLink());
+  peek()->CopyLink();
+  std::u16string copied;
+  ui::Clipboard::GetForCurrentThread()->ReadText(
+      ui::ClipboardBuffer::kCopyPaste, std::nullopt,
+      base::BindLambdaForTesting(
+          [&](std::u16string result) { copied = std::move(result); }));
+  EXPECT_EQ(copied, base::UTF8ToUTF16(
+                        peek()->web_contents()->GetLastCommittedURL().spec()));
+  EXPECT_TRUE(peek()->IsShowing());
+  ui::Clipboard::DestroyClipboardForCurrentThread();
+}
+
+IN_PROC_BROWSER_TEST_F(PeekBrowserTest, OpenInSplitView) {
+  ASSERT_NO_FATAL_FAILURE(PeekAtLink());
+  content::WebContents* under = active_contents();
+  content::WebContents* page = peek()->web_contents();
+  peek()->OpenInSplit();
+  EXPECT_FALSE(peek()->IsShowing());
+  ASSERT_EQ(tabs()->count(), 2);
+  EXPECT_EQ(active_contents(), page);
+
+  // Their entries are a split's panes.
+  TabStripBridge& bridge =
+      WindowFeatures::From(browser())->tab_strip_bridge();
+  const SidebarNode* page_node =
+      bridge.GetNode(tabs::TabInterface::GetFromContents(page));
+  const SidebarNode* under_node =
+      bridge.GetNode(tabs::TabInterface::GetFromContents(under));
+  ASSERT_TRUE(page_node);
+  ASSERT_TRUE(under_node);
+  EXPECT_EQ(page_node->parent(), under_node->parent());
+  EXPECT_EQ(page_node->parent()->type(), SidebarNode::Type::kSplit);
+}
+
 IN_PROC_BROWSER_TEST_F(PeekBrowserTest, SwitchingTabsCloses) {
   ASSERT_TRUE(ui_test_utils::NavigateToURLWithDisposition(
       browser(), GURL("about:blank"), WindowOpenDisposition::kNewBackgroundTab,
@@ -314,6 +383,36 @@ IN_PROC_BROWSER_TEST_F(PeekBrowserTest, PinnedTabLinksToNewTabsPeek) {
   chrome::ExecuteCommand(browser(), IDC_OPEN_FILE);
   EXPECT_EQ(tabs()->count(), 2);
   EXPECT_EQ(active_contents()->GetLastCommittedURL().path(), "/title2.html");
+}
+
+// A PDF from a target=_blank link of a pinned tab loads too (issue #22).
+// Unlike an Option+clicked page, the page comes with a SessionTabHelper, made
+// when the window created it: its tab id made the viewer look for the tab with
+// chrome.tabs and never load the PDF.
+IN_PROC_BROWSER_TEST_F(PeekBrowserTest, PinnedTabPdfLoads) {
+  ASSERT_TRUE(ui_test_utils::NavigateToURL(
+      browser(), embedded_test_server()->GetURL("a.test", "/title1.html")));
+  ASSERT_TRUE(content::ExecJs(
+      active_contents(),
+      "document.body.innerHTML = '<a id=\"link\" href=\"/pdf/test.pdf\" ' +"
+      "    'target=\"_blank\" ' +"
+      "    'style=\"display:block;width:200px;height:200px\">PDF</a>';"));
+  WindowFeatures* features = WindowFeatures::From(browser());
+  SpaceModel& model = features->space_model();
+  SidebarNode* node = features->tab_strip_bridge().GetNode(
+      tabs::TabInterface::GetFromContents(active_contents()));
+  ASSERT_TRUE(node);
+  model.Move(node, model.pinned_root(), 0);
+
+  content::SimulateMouseClickAt(active_contents(), 0,
+                                blink::WebMouseEvent::Button::kLeft,
+                                gfx::Point(50, 50));
+  ASSERT_TRUE(base::test::RunUntil(
+      [&] { return peek()->IsShowing() && peek()->web_contents(); }));
+  ASSERT_TRUE(content::WaitForLoadStop(peek()->web_contents()));
+  EXPECT_EQ(tabs()->count(), 1);
+  EXPECT_TRUE(pdf_extension_test_util::EnsurePDFHasLoaded(
+      peek()->web_contents()));
 }
 
 }  // namespace

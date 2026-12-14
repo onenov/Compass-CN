@@ -13,6 +13,18 @@
   <message name="IDS_COMPASS_PEEK_OPEN_AS_TAB" desc="Tooltip of the button that turns a peek (a link previewed over the page) into a tab, on Windows and Linux; Ctrl+O is its shortcut.">
     Open as Tab (Ctrl+O)
   </message>
+  <message name="IDS_COMPASS_PEEK_OPEN_IN_SPLIT" desc="Tooltip of the button that turns a peek (a link previewed over the page) into a tab shown side by side with the tab it was opened from, in split view.">
+    Open in Split View
+  </message>
+  <message name="IDS_COMPASS_PEEK_BACK" desc="Tooltip of the button that goes back in a peek's history (a link previewed over the page).">
+    Back
+  </message>
+  <message name="IDS_COMPASS_PEEK_FORWARD" desc="Tooltip of the button that goes forward in a peek's history (a link previewed over the page).">
+    Forward
+  </message>
+  <message name="IDS_COMPASS_PEEK_COPY_LINK" desc="Tooltip of the button that copies the link of the page shown in a peek (a link previewed over the page).">
+    Copy Link
+  </message>
 
   <!-- Settings window -->
   <message name="IDS_COMPASS_SETTINGS_WINDOW_TITLE" desc="Title of Compass&#x27;s settings window.">
@@ -78,6 +90,15 @@
   </message>
   <message name="IDS_COMPASS_DEV_MODE_PAGE_INFO_OFF" desc="Under the development mode row in the site information popup, when it&#x27;s off.">
     Tools for building this site
+  </message>
+  <message name="IDS_COMPASS_DARK_MODE_PAGE_INFO_TITLE" desc="Title of the row in the site information popup that makes the browser darken the site&#x27;s pages (light backgrounds become dark), and its switch&#x27;s accessible name.">
+    Dark mode
+  </message>
+  <message name="IDS_COMPASS_DARK_MODE_PAGE_INFO_ON" desc="Under the dark mode row in the site information popup, when it&#x27;s on.">
+    Compass darkens this site&#x27;s pages
+  </message>
+  <message name="IDS_COMPASS_DARK_MODE_PAGE_INFO_OFF" desc="Under the dark mode row in the site information popup, when it&#x27;s off: turning it on gives the site dark pages even if it has no dark theme of its own.">
+    Dark pages, even without a dark theme
   </message>
   <message name="IDS_COMPASS_WEBKIT_PLAYER_PAGE_INFO_TITLE" desc="Title of the row in the site information popup (macOS) that makes the site&#x27;s DRM-protected video (films, series) play with WebKit, Safari&#x27;s engine, and its switch&#x27;s accessible name.">
     Protected video with WebKit
@@ -206,6 +227,19 @@
   </message>
   <message name="IDS_COMPASS_CONTEXT_MENU_CAPTURE_SCREENSHOT" desc="Page context menu item that lets the user pick a region of the page to save as a screenshot.">
     Capture Screenshot…
+  </message>
+  <!-- Copy Text from Image (docs/design/text-from-image.md) -->
+  <message name="IDS_COMPASS_CONTEXT_MENU_COPY_TEXT_FROM_IMAGE" desc="Image context menu item: reads the text in the image (on the device) and copies it to the clipboard.">
+    Copy Text from Image
+  </message>
+  <message name="IDS_COMPASS_TEXT_FROM_IMAGE_COPIED" desc="Toast after the text read in an image was copied to the clipboard.">
+    Text copied
+  </message>
+  <message name="IDS_COMPASS_TEXT_FROM_IMAGE_NONE" desc="Toast when the user asked to copy the text in an image and no text was found in it.">
+    No text found in the image
+  </message>
+  <message name="IDS_COMPASS_TEXT_FROM_IMAGE_FAILED" desc="Toast when the text in an image couldn&#x27;t be read: the system&#x27;s text recognition failed or isn&#x27;t available (on Windows, no text recognition language is installed).">
+    Couldn’t read the text in the image
   </message>
   <message name="IDS_COMPASS_CONTEXT_MENU_CAPTURE_TO_EASEL" desc="Page context menu item that lets the user pick a region of the page to add to an Easel (a board of captures, a Compass feature).">
     Capture to Easel…

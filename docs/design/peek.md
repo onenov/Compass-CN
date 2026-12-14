@@ -18,7 +18,9 @@ left behind; keep it and it becomes a Today entry without reloading.
   background tab (with the opener's link folder), Cmd+Shift+click a
   foreground tab.
 - The page shows in a rounded card over the content area, which dims. The
-  close (×) and open buttons sit beside the card's top trailing corner; the
+  close (×), open, split view, back, forward and copy link buttons sit in
+  a column beside the card's top trailing corner (the last four as Arc's,
+  issue #32); the
   page's title and host (or only its host until it has a title) sit in a
   pill above its leading corner, the full URL as its tooltip.
 - **Close:** Esc (after the page, which may use it), Cmd+W, the ×, a click
@@ -29,6 +31,13 @@ left behind; keep it and it becomes a Today entry without reloading.
 - **Keep:** Cmd+O or the open button: the same WebContents becomes the
   active tab, so a new Today entry (the strip's bridge adopts it as any new
   tab), with its history, scroll position and form state.
+- **Keep in split view:** the split view button keeps it the same way, then
+  splits its entry with the one the window showed under the card
+  (`Peek::OpenInSplit()`, `SpaceModel::Split()`), when the two can split.
+- **Back and Forward** go through the page's history in the card, each
+  dimmed where there's nowhere to go. **Copy link** copies its link as Copy
+  URL does (`chrome::CopyURL()`: without tracking parameters, with its
+  toast), and Peek stays.
 - Inside the card, links load in the card; links that open a new tab or
   window (`target=_blank`, `window.open()`, Cmd+click) open in the window as
   from the tab, and the new tab showing closes Peek. Option+click in the
@@ -69,7 +78,10 @@ sidebar view next to the command bar, found with `Peek::From(browser)`.
   when it becomes a tab. Not `extensions::TabHelper`: its tab id, for a
   page in no tab strip, made the PDF viewer call `chrome.tabs` for a tab
   that isn't there and never load the PDF (issue #22); with no tab id it
-  runs as in a `<webview>`. `Peek` is the page's `WebContentsDelegate`
+  runs as in a `<webview>`. A page from a pinned tab's link (`Adopt()`)
+  comes with a `SessionTabHelper`, which the window gives every new
+  `WebContents` it creates, and so a tab id: Peek removes it (issue #22,
+  the PDF viewer again); `TabFeatures` makes a new one if it becomes a tab. `Peek` is the page's `WebContentsDelegate`
   (navigation, new contents, keys, file choosers, camera and microphone).
 - `Peek` is also the page's `WebContentsModalDialogManagerDelegate` and
   dialog host: tab-modal dialogs (a passkey's, HTTP auth, a client

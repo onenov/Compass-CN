@@ -60,6 +60,40 @@ inline constexpr char kWebKitPlayerAutoSites[] =
 inline constexpr char kRemoveTrackingFromCopiedLinks[] =
     "compass.copy.remove_tracking";
 
+// How many days history keeps a visit before deleting it (Privacy › Keep
+// history; compass/browser/history/history_retention.h): 90 (upstream's,
+// the default), 365, or 0 for as long as the history is there. Not synced:
+// each device keeps its own.
+inline constexpr char kHistoryKeepDays[] = "compass.history.keep_days";
+
+// Bangs in the command bar and the address field ("!yt cats";
+// compass::bangs::kEnabledPref, compass/components/omnibox/bangs.h).
+// Default on.
+inline constexpr char kBangsEnabled[] = "compass.search.bangs";
+
+// Typing a site's name and pressing Tab in the command bar searches that
+// site (compass::site_search::kEnabledPref, docs/design/command-bar.md,
+// "Searching a site"). Default on.
+inline constexpr char kSiteSearchEnabled[] = "compass.search.site_scopes";
+
+// The sites whose pages Blink darkens (docs/design/dark-mode.md, #21): host
+// patterns, as kDevModeHosts keeps them. Not synced.
+inline constexpr char kDarkModeHosts[] = "compass.dark_mode.hosts";
+
+// Darkening every site (docs/design/dark-mode.md, "All sites"): 0, only the
+// sites in kDarkModeHosts; 1, every site while Compass is dark; 2, every
+// site (compass::dark_mode::AllSites). Not synced.
+inline constexpr char kDarkModeAllSites[] = "compass.dark_mode.all_sites";
+
+// Sites left out of kDarkModeAllSites: host patterns, as kDarkModeHosts.
+inline constexpr char kDarkModeExcludedHosts[] =
+    "compass.dark_mode.excluded_hosts";
+
+// Resting the pointer on the downloads button opens the downloads bubble
+// (docs/design/downloads-bubble.md, "On hover", #23). Default on.
+inline constexpr char kDownloadsOpenOnHover[] =
+    "compass.downloads.open_on_hover";
+
 // The sites in development mode (docs/design/dev-mode.md): host patterns
 // as compass::dev_mode::NormalizeHost() writes them ("localhost",
 // "example.com", "*.example.com"). Not synced: a developer's sites belong

@@ -114,10 +114,13 @@ export const ICONS: Record<string, string[]> = {
             'M12 12v5'],
   leaf: ['M5 19c0-8 5-13 14-14 0 9-5 14-13 14z', 'M5 19l7-7'],
   bolt: ['M13 3L6 13h5l-1 8 7-10h-5z'],
+  moon: ['M19.5 14.5A8 8 0 1 1 9.5 4.5a6.5 6.5 0 0 0 10 10z'],
   caption: ['M3.5 6h17v12h-17z', 'M7 11h4', 'M7 14h7', 'M14 11h3'],
   focus: ['M4 8V4h4', 'M16 4h4v4', 'M20 16v4h-4', 'M8 20H4v-4'],
   cursor: ['M9 4h6', 'M9 20h6', 'M12 4v16'],
   reset: ['M4 12a8 8 0 1 0 2.3-5.7', 'M4 4v4h4'],
+  // A clock turning back: history.
+  history: ['M4 12a8 8 0 1 0 2.3-5.7', 'M4 4v4h4', 'M12 8v4.5l3 2'],
   doc: ['M7 3.5h7l4 4V20.5H7z', 'M14 3.5v4h4', 'M9.5 12h6', 'M9.5 15.5h6'],
   pulse: ['M4 12h3l2-6 3 12 2-6h6'],
   code: ['M8 8l-4 4 4 4', 'M16 8l4 4-4 4', 'M13.5 5l-3 14'],

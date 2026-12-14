@@ -316,8 +316,14 @@ export class CompassSidebarAppElement extends CrLitElement {
   // (preloadFavoriteIcons_()).
   private favoriteIcons_: Map<string, HTMLImageElement> = new Map();
 
+  // A key in the sidebar showed another tab, or closed the shown one: the
+  // page about to be shown takes the keyboard, and the sidebar takes it back
+  // (onActiveNodeChanged_()). A click leaves it to the page.
+  private keepFocus_: boolean = false;
+
   override connectedCallback() {
     super.connectedCallback();
+    this.addEventListener('pointerdown', () => this.keepFocus_ = false);
     // The window's theme follows its space (docs/design/spaces.md, "Window
     // theme"): reload colors.css when it changes.
     ColorChangeUpdater.forDocument().start();
@@ -331,6 +337,14 @@ export class CompassSidebarAppElement extends CrLitElement {
       router.nodeRemoved.addListener(this.onNodeRemoved_.bind(this)),
       router.nodeLiveChanged.addListener(this.onNodeLiveChanged_.bind(this)),
       router.nodeAudioChanged.addListener(this.onNodeAudioChanged_.bind(this)),
+      router.nodeHibernatedChanged.addListener(
+          (id: string, hibernated: boolean) => {
+            const node = this.nodes_.get(id);
+            if (node && node.hibernated !== hibernated) {
+              node.hibernated = hibernated;
+              this.requestUpdate();
+            }
+          }),
       router.nodeFaviconChanged.addListener((id: string) => {
         const node = this.nodes_.get(id);
         if (node?.url) {
@@ -1105,6 +1119,10 @@ export class CompassSidebarAppElement extends CrLitElement {
     if (id === this.activeId_) {
       return;
     }
+    if (this.keepFocus_) {
+      this.keepFocus_ = false;
+      this.browserProxy_.handler.focusSidebar();
+    }
     this.activeId_ = id;
     if (!id) {
       return;
@@ -1229,6 +1247,7 @@ export class CompassSidebarAppElement extends CrLitElement {
         break;
       case 'Enter':
       case ' ':
+        this.keepFocus_ = id !== this.activeId_;
         this.browserProxy_.handler.activateNode(id);
         break;
       case 'Delete':
@@ -1238,6 +1257,7 @@ export class CompassSidebarAppElement extends CrLitElement {
           (tiles[index + 1] ?? tiles[index - 1] ?? rows[tiles.length])
               ?.focus();
         }
+        this.keepFocus_ = id === this.activeId_;
         this.browserProxy_.handler.closeNode(id);
         break;
       default:
@@ -1328,6 +1348,7 @@ export class CompassSidebarAppElement extends CrLitElement {
         if (isFolder) {
           this.toggleFolder_(id);
         } else {
+          this.keepFocus_ = id !== this.activeId_;
           this.browserProxy_.handler.activateNode(id);
         }
         break;
@@ -1337,6 +1358,7 @@ export class CompassSidebarAppElement extends CrLitElement {
         if (this.inSelection_(id)) {
           const ids = this.getOrderedSelection_();
           this.clearSelection_();
+          this.keepFocus_ = ids.includes(this.activeId_ ?? '');
           this.browserProxy_.handler.closeNodes(ids);
           break;
         }
@@ -1345,6 +1367,7 @@ export class CompassSidebarAppElement extends CrLitElement {
         }
         // The row goes away; keep the focus in the list.
         (rows[index + 1] ?? rows[index - 1])?.focus();
+        this.keepFocus_ = id === this.activeId_;
         this.browserProxy_.handler.closeNode(id);
         break;
       case 'F2':

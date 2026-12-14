@@ -75,6 +75,9 @@ struct Node {
   bool live;
   // A live tab's sound; kNone for other nodes.
   AudioState audio;
+  // A live tab that's hibernated: discarded, to load again when shown
+  // (docs/design/sidebar.md, "Hibernating"). Its row looks unloaded.
+  bool hibernated;
   // Claude is acting in the tab now (docs/design/claude.md): its row is
   // tinted.
   bool claude;
@@ -401,6 +404,9 @@ interface PageHandler {
   // Activates a tab node's tab, opening one if the node is unloaded. Ignored
   // for other nodes.
   ActivateNode(string id);
+  // Gives the keyboard back to the sidebar, after a key in it showed another
+  // tab or closed the shown one: that tab's page took it.
+  FocusSidebar();
   // Closes a tab node's tab, or every pane's of a split. Tabs close through
   // the tab strip, so beforeunload can cancel. When the tab is gone, a Today
   // node goes with it and a pinned node stays, unloaded. An unloaded node is
@@ -595,6 +601,8 @@ interface Page {
   NodeRemoved(string id);
   NodeLiveChanged(string id, bool live);
   NodeAudioChanged(string id, AudioState audio);
+  // Tab |id|'s live tab was hibernated (discarded), or loads again.
+  NodeHibernatedChanged(string id, bool hibernated);
   // Tab |id|'s live tab got its favicon, or a new one: the page asks for
   // its icon again, as the one it has may be the default from before the
   // icon was saved (docs/design/sidebar.md, "Favicons").

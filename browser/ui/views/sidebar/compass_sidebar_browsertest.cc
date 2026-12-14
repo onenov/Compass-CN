@@ -1543,6 +1543,71 @@ IN_PROC_BROWSER_TEST_F(CompassSidebarBrowserTest, ClickingATabActivatesIt) {
   EXPECT_TRUE(base::test::RunUntil([&] { return model->active_index() == 0; }));
 }
 
+// A tab shown from the sidebar, or after the one shown closes, has the
+// keyboard: Space pauses a video without a click into the page first. The
+// sidebar, focused by the click, was the focus each tab kept for its return.
+// Headless, the page's own focus doesn't reach the window's focus manager, so
+// this checks that the sidebar lets go of it.
+IN_PROC_BROWSER_TEST_F(CompassSidebarBrowserTest, ShownTabHasTheKeyboard) {
+  for (int i = 0; i < 2; ++i) {
+    ASSERT_TRUE(ui_test_utils::NavigateToURLWithDisposition(
+        browser(), GURL("about:blank"),
+        WindowOpenDisposition::kNewForegroundTab,
+        ui_test_utils::BROWSER_TEST_WAIT_FOR_LOAD_STOP));
+  }
+  TabStripModel* model = browser()->tab_strip_model();
+  ASSERT_EQ(model->active_index(), 2);
+  content::WebContents* contents = sidebar_contents();
+  ASSERT_TRUE(
+      content::ExecJs(contents, content::JsReplace(kWaitForTabRows, 3)));
+  views::FocusManager* focus_manager = sidebar()->GetFocusManager();
+  auto click_row = [&](int row) {
+    sidebar()->RequestFocus();
+    ASSERT_EQ(focus_manager->GetFocusedView(), sidebar());
+    ASSERT_TRUE(content::ExecJs(
+        contents,
+        content::JsReplace(
+            "document.querySelector('compass-sidebar-app').shadowRoot"
+            "    .querySelectorAll('.tab')[$1].click();",
+            row)));
+    ASSERT_TRUE(
+        base::test::RunUntil([&] { return model->active_index() == row; }));
+  };
+
+  click_row(0);
+  EXPECT_NE(focus_manager->GetFocusedView(), sidebar());
+  // Back to tabs left from the sidebar.
+  click_row(2);
+  EXPECT_NE(focus_manager->GetFocusedView(), sidebar());
+  click_row(0);
+  EXPECT_NE(focus_manager->GetFocusedView(), sidebar());
+
+  // The shown tab closes while the sidebar has the keyboard: the next one
+  // (left from the sidebar) doesn't give it back to the sidebar.
+  sidebar()->RequestFocus();
+  model->CloseWebContentsAt(0, TabCloseTypes::CLOSE_USER_GESTURE);
+  ASSERT_TRUE(base::test::RunUntil([&] { return model->count() == 2; }));
+  EXPECT_NE(focus_manager->GetFocusedView(), sidebar());
+
+  // Enter on a row shows its tab and keeps the keyboard in the sidebar
+  // (docs/design/sidebar.md, "Keyboard navigation").
+  const int other = 1 - model->active_index();
+  sidebar()->RequestFocus();
+  ASSERT_TRUE(content::ExecJs(
+      contents,
+      content::JsReplace(
+          "const row = document.querySelector('compass-sidebar-app')"
+          "    .shadowRoot.querySelectorAll('.tab')[$1];"
+          "row.focus();"
+          "row.dispatchEvent(new KeyboardEvent('keydown',"
+          "    {key: 'Enter', bubbles: true, composed: true}));",
+          other)));
+  ASSERT_TRUE(
+      base::test::RunUntil([&] { return model->active_index() == other; }));
+  EXPECT_TRUE(base::test::RunUntil(
+      [&] { return focus_manager->GetFocusedView() == sidebar(); }));
+}
+
 // Cmd+click (Ctrl+click) and Shift+click select entries without showing
 // them; the browser hears of the selection, Esc ends it, and Delete closes
 // the selected entries (docs/design/sidebar.md, "Selecting several
@@ -3116,6 +3181,69 @@ void OpenThreeTabs(BrowserWindowInterface* browser, content::WebContents* sideba
                                                              .Append("One")
                                                              .Append("Two")
                                                              .Append("Three"))));
+}
+
+// Hibernate Tab discards a background tab, which stays, dimmed, and loads
+// again when shown (docs/design/sidebar.md, "Hibernating").
+IN_PROC_BROWSER_TEST_F(CompassSidebarBrowserTest, HibernateTab) {
+  content::WebContents* contents = sidebar_contents();
+  ASSERT_NO_FATAL_FAILURE(OpenThreeTabs(browser(), contents));
+  ui::MenuModel* menu = nullptr;
+  SidebarContextMenu::SetShowCallbackForTesting(base::BindLambdaForTesting(
+      [&](ui::MenuModel* model, const gfx::Point&) { menu = model; }));
+  auto label_index = [&](std::u16string_view label) -> std::optional<size_t> {
+    for (size_t i = 0; i < menu->GetItemCount(); ++i) {
+      if (menu->GetLabelAt(i) == label) {
+        return i;
+      }
+    }
+    return std::nullopt;
+  };
+  constexpr char kRowHibernated[] = R"(
+    (async (wanted) => {
+      const root = document.querySelector('compass-sidebar-app').shadowRoot;
+      while (root.querySelector('.tab').hasAttribute('hibernated') !==
+             wanted) {
+        await new Promise(r => setTimeout(r, 20));
+      }
+      return true;
+    })($1))";
+
+  // Not the tab on screen.
+  EXPECT_EQ(true, content::EvalJs(contents, content::JsReplace(
+                                                kRightClick, ".tab[active]")));
+  ASSERT_TRUE(base::test::RunUntil([&] { return menu != nullptr; }));
+  EXPECT_FALSE(label_index(u"Hibernate Tab"));
+
+  // One, in the background, hibernates and stays in the strip.
+  menu = nullptr;
+  EXPECT_EQ(true,
+            content::EvalJs(contents, content::JsReplace(kRightClick, ".tab")));
+  ASSERT_TRUE(base::test::RunUntil([&] { return menu != nullptr; }));
+  std::optional<size_t> hibernate = label_index(u"Hibernate Tab");
+  ASSERT_TRUE(hibernate);
+  menu->ActivatedAt(*hibernate);
+  TabStripModel* tabs = browser()->tab_strip_model();
+  ASSERT_TRUE(base::test::RunUntil(
+      [&] { return tabs->GetWebContentsAt(0)->WasDiscarded(); }));
+  EXPECT_EQ(3, tabs->count());
+  EXPECT_EQ(true, content::EvalJs(contents,
+                                  content::JsReplace(kRowHibernated, true)));
+
+  // Hibernated, it has no Hibernate Tab.
+  menu = nullptr;
+  EXPECT_EQ(true,
+            content::EvalJs(contents, content::JsReplace(kRightClick, ".tab")));
+  ASSERT_TRUE(base::test::RunUntil([&] { return menu != nullptr; }));
+  EXPECT_FALSE(label_index(u"Hibernate Tab"));
+  SidebarContextMenu::SetShowCallbackForTesting({});
+
+  // Shown, it loads again.
+  tabs->ActivateTabAt(0);
+  EXPECT_EQ(true, content::EvalJs(contents,
+                                  content::JsReplace(kRowHibernated, false)));
+  EXPECT_TRUE(content::WaitForLoadStop(tabs->GetWebContentsAt(0)));
+  EXPECT_EQ(u"One", tabs->GetWebContentsAt(0)->GetTitle());
 }
 
 // Ctrl+Tab in recently used order (docs/design/sidebar.md "Recent tabs").

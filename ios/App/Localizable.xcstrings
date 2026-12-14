@@ -2695,6 +2695,16 @@
         }
       }
     },
+    "Copy Image" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copia immagine"
+          }
+        }
+      }
+    },
     "Copy Invite Link" : {
       "localizations" : {
         "it" : {
@@ -2722,6 +2732,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "“Copia link” omette i parametri che servono solo a tracciare dove è stato condiviso un link, usando l’elenco di Firefox."
+          }
+        }
+      }
+    },
+    "Copy Text from Image" : {
+      "comment" : "Image context menu: read the text in the image (on the device) and copy it.",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copia testo dall’immagine"
           }
         }
       }
@@ -2807,6 +2828,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Impossibile mostrare l’estensione. Riprova."
+          }
+        }
+      }
+    },
+    "Couldn’t read the text in the image" : {
+      "comment" : "Toast when the text in an image couldn't be read.",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile leggere il testo dell’immagine"
           }
         }
       }
@@ -5852,6 +5884,17 @@
         }
       }
     },
+    "No text found in the image" : {
+      "comment" : "Toast when the user asked to copy the text in an image and none was found.",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessun testo trovato nell’immagine"
+          }
+        }
+      }
+    },
     "No username" : {
       "comment" : "Password save banner: the login has no username.",
       "localizations" : {
@@ -7408,6 +7451,26 @@
         }
       }
     },
+    "Rotate Left" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ruota a sinistra"
+          }
+        }
+      }
+    },
+    "Rotate Right" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ruota a destra"
+          }
+        }
+      }
+    },
     "Run JavaScript on %@ (“%@”)" : {
       "comment" : "Claude chat: asking to allow a Boost's JavaScript; the arguments are its site pattern and name.",
       "localizations" : {
@@ -8351,6 +8414,16 @@
         }
       }
     },
+    "Shows the sidebar from the bar on iPhone. Swiping up on the address opens it too." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra la barra laterale dalla barra su iPhone. Si apre anche scorrendo verso l’alto sull’indirizzo."
+          }
+        }
+      }
+    },
     "Sidebar" : {
       "comment" : "Settings, Start screen option: the app opens on the sidebar.",
       "localizations" : {
@@ -8358,6 +8431,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Barra laterale"
+          }
+        }
+      }
+    },
+    "Sidebar Button" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pulsante della barra laterale"
           }
         }
       }
@@ -9010,6 +9093,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Testo"
+          }
+        }
+      }
+    },
+    "Text copied" : {
+      "comment" : "Toast after the text read in an image was copied.",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Testo copiato"
           }
         }
       }

@@ -748,6 +748,19 @@ instead of landing back on it.
 Focus shows with `:focus-visible`, so clicks don't draw a ring. There's no
 shortcut that moves the focus from the page to the sidebar yet.
 
+A click on an entry leaves the keyboard to the page it shows: Space pauses a
+video without a click into the page first (Discord, "Extra click"). Upstream,
+the tab being left keeps the focused view for its return
+(`ChromeWebContentsViewFocusHelper::StoreFocus()`), and with the sidebar
+that's the sidebar itself, focused by the click; so every tab shown again,
+or shown after the one in front closed, gave the keyboard back to the
+sidebar. The sidebar's view carries `kCompassSidebarElementId`, and the
+patched `StoreFocus()` doesn't keep a focus inside it, as upstream already
+does for the WebUI toolbar. Keys are the other way round: after Enter or
+Space showed another tab, or Delete closed the shown one, the page asks for
+the keyboard back (`FocusSidebar()`) once it hears of the new active entry,
+so ↑ ↓ go on working; a click in the sidebar in between cancels that.
+
 Favorites tiles come before these rows; see command-bar.md, "Slice 4",
 "Keyboard".
 
@@ -951,12 +964,12 @@ an entry's menu under its row.
 
 | Entry | Menu |
 |---|---|
-| Today tab | Copy Link, Duplicate, Reload, Mute Tab · Pin, Add to Favorites, Move to Space ▸ · Close Tab |
-| Pinned tab | Copy Link, Duplicate, Use This Page as Pinned URL, Back to Pinned URL, Reload, Mute Tab · Unpin, Add to Favorites, Move to Space ▸ · Close Tab, Remove from Pinned |
-| Favorite | Copy Link, Duplicate, Use This Page as Favorite URL, Back to Favorite URL, Reload, Mute Tab · Close Tab, Remove from Favorites |
+| Today tab | Copy Link, Duplicate, Reload, Mute Tab, Hibernate Tab · Pin, Add to Favorites, Move to Space ▸ · Close Tab |
+| Pinned tab | Copy Link, Duplicate, Use This Page as Pinned URL, Back to Pinned URL, Reload, Mute Tab, Hibernate Tab · Unpin, Add to Favorites, Move to Space ▸ · Close Tab, Remove from Pinned |
+| Favorite | Copy Link, Duplicate, Use This Page as Favorite URL, Back to Favorite URL, Reload, Mute Tab, Hibernate Tab · Close Tab, Remove from Favorites |
 | Folder | New Folder, Rename, Undo Name or Suggest a Name (Claude, docs/design/ai-sidebar.md), Move to Space ▸ · Delete Folder |
 | Split | Pin or Unpin, Move to Space ▸ · Close Split |
-| Pane | Copy Link, Reload, Mute Tab · Close Tab |
+| Pane | Copy Link, Reload, Mute Tab, Hibernate Tab · Close Tab |
 
 The two pinned URL items show only while the entry is on another page than
 its pinned URL (see "Pinned URL"); a pinned pane gets them too.
@@ -966,6 +979,9 @@ In incognito, which has no Pinned, Pin and Unpin are left out (see
 - **Reload**, **Mute Tab** and **Close Tab** only for live tabs; a muted
   tab gets **Unmute Tab** instead (see "Sound"). An unloaded Today entry
   gets **Remove** instead, as its × does.
+- **Hibernate Tab** only for a live tab that's loaded and off screen (not
+  the one its window shows, nor a pane of the split it shows); see
+  "Hibernating".
 - **Pin** adds to the end of Pinned; **Unpin** puts the entry at the top of
   Today, which keeps its tab where it was in the strip.
 - **Move to Space** lists the other spaces and is left out with only one. It
@@ -991,6 +1007,21 @@ browser test right-clicks rows in the page and checks the menu, its
 position and Rename (`SidebarContextMenu::SetShowCallbackForTesting()`
 hands the model over instead of running a native menu, which would block the
 test).
+
+## Hibernating
+
+**Hibernate Tab** frees a background tab's memory without closing it: the
+handler discards its contents (`TabLifecycleUnitExternal::DiscardTab()`, as
+`chrome.tabs.discard()` and Memory Saver do). The tab stays in the strip and
+its entry stays live, with its back and forward history; showing it loads
+the page again. Any entry can hibernate, Today's too, which unlike closing
+keeps it in the sidebar.
+
+`LiveTabRegistry` follows whether each live tab is discarded
+(`WebContents::WasDiscarded()`, which clears as its reload starts) and tells
+observers (`OnNodeHibernatedChanged()`); the page gets `Node.hibernated` and
+`Page.NodeHibernatedChanged()`, and dims a hibernated row's icon and title
+as it does an unloaded entry's. Tabs Memory Saver discards look the same.
 
 ## Sound
 
