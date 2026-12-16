@@ -1,0 +1,3160 @@
+{
+ "version": 1,
+ "about": "Compass's space glyphs (docs/design/spaces.md, \"Space icons\"): saved and synced as \"symbol:<name>\", so a name is never changed or reused. Each is a Solar icon, Linear, with its Bold twin for the chosen and active space (tools/solar_icons.py writes every platform's table and images from this file).",
+ "categories": [
+  {
+   "id": "places",
+   "label": {
+    "en": "Places",
+    "it": "Luoghi",
+    "zhCN": "地点"
+   }
+  },
+  {
+   "id": "work",
+   "label": {
+    "en": "Work & study",
+    "it": "Lavoro e studio",
+    "zhCN": "工作与学习"
+   }
+  },
+  {
+   "id": "people",
+   "label": {
+    "en": "People",
+    "it": "Persone",
+    "zhCN": "人物"
+   }
+  },
+  {
+   "id": "media",
+   "label": {
+    "en": "Media & games",
+    "it": "Media e giochi",
+    "zhCN": "媒体与游戏"
+   }
+  },
+  {
+   "id": "creative",
+   "label": {
+    "en": "Creative",
+    "it": "Creatività",
+    "zhCN": "创意"
+   }
+  },
+  {
+   "id": "tech",
+   "label": {
+    "en": "Technology",
+    "it": "Tecnologia",
+    "zhCN": "科技"
+   }
+  },
+  {
+   "id": "money",
+   "label": {
+    "en": "Money & shopping",
+    "it": "Soldi e acquisti",
+    "zhCN": "金融与购物"
+   }
+  },
+  {
+   "id": "travel",
+   "label": {
+    "en": "Travel",
+    "it": "Viaggi",
+    "zhCN": "旅行"
+   }
+  },
+  {
+   "id": "nature",
+   "label": {
+    "en": "Nature & weather",
+    "it": "Natura e meteo",
+    "zhCN": "自然与天气"
+   }
+  },
+  {
+   "id": "food",
+   "label": {
+    "en": "Food & drink",
+    "it": "Cibo e bevande",
+    "zhCN": "美食与饮品"
+   }
+  },
+  {
+   "id": "health",
+   "label": {
+    "en": "Health & sport",
+    "it": "Salute e sport",
+    "zhCN": "健康与运动"
+   }
+  },
+  {
+   "id": "time",
+   "label": {
+    "en": "Time",
+    "it": "Tempo",
+    "zhCN": "时间"
+   }
+  },
+  {
+   "id": "objects",
+   "label": {
+    "en": "Objects",
+    "it": "Oggetti",
+    "zhCN": "物品"
+   }
+  },
+  {
+   "id": "symbols",
+   "label": {
+    "en": "Symbols",
+    "it": "Simboli",
+    "zhCN": "符号"
+   }
+  }
+ ],
+ "glyphs": [
+  {
+   "name": "home",
+   "solar": "home-2",
+   "category": "places",
+   "label": {
+    "en": "Home",
+    "it": "Casa",
+    "zhCN": "家"
+   }
+  },
+  {
+   "name": "work",
+   "solar": "case",
+   "category": "work",
+   "label": {
+    "en": "Work",
+    "it": "Lavoro",
+    "zhCN": "工作"
+   }
+  },
+  {
+   "name": "person",
+   "solar": "user",
+   "category": "people",
+   "label": {
+    "en": "Personal",
+    "it": "Personale",
+    "zhCN": "个人"
+   }
+  },
+  {
+   "name": "code",
+   "solar": "code",
+   "category": "tech",
+   "label": {
+    "en": "Code",
+    "it": "Codice",
+    "zhCN": "代码"
+   }
+  },
+  {
+   "name": "database",
+   "solar": "database",
+   "category": "tech",
+   "label": {
+    "en": "Database",
+    "it": "Database",
+    "zhCN": "数据库"
+   }
+  },
+  {
+   "name": "build",
+   "solar": "wrench",
+   "category": "objects",
+   "label": {
+    "en": "Tools",
+    "it": "Strumenti",
+    "zhCN": "工具"
+   }
+  },
+  {
+   "name": "graduation",
+   "solar": "square-academic-cap",
+   "category": "work",
+   "label": {
+    "en": "School",
+    "it": "Scuola",
+    "zhCN": "学校"
+   }
+  },
+  {
+   "name": "book",
+   "solar": "book",
+   "category": "work",
+   "label": {
+    "en": "Book",
+    "it": "Libro",
+    "zhCN": "书籍"
+   }
+  },
+  {
+   "name": "lightbulb",
+   "solar": "lightbulb",
+   "category": "objects",
+   "label": {
+    "en": "Idea",
+    "it": "Idea",
+    "zhCN": "灵感"
+   }
+  },
+  {
+   "name": "palette",
+   "solar": "palette",
+   "category": "creative",
+   "label": {
+    "en": "Art",
+    "it": "Arte",
+    "zhCN": "艺术"
+   }
+  },
+  {
+   "name": "image",
+   "solar": "gallery",
+   "category": "media",
+   "label": {
+    "en": "Photos",
+    "it": "Foto",
+    "zhCN": "照片"
+   }
+  },
+  {
+   "name": "music",
+   "solar": "music-notes",
+   "category": "media",
+   "label": {
+    "en": "Music",
+    "it": "Musica",
+    "zhCN": "音乐"
+   }
+  },
+  {
+   "name": "mic",
+   "solar": "microphone",
+   "category": "media",
+   "label": {
+    "en": "Podcast",
+    "it": "Podcast",
+    "zhCN": "播客"
+   }
+  },
+  {
+   "name": "video",
+   "solar": "videocamera",
+   "category": "media",
+   "label": {
+    "en": "Video",
+    "it": "Video",
+    "zhCN": "视频"
+   }
+  },
+  {
+   "name": "game",
+   "solar": "gamepad",
+   "category": "media",
+   "label": {
+    "en": "Games",
+    "it": "Giochi",
+    "zhCN": "游戏"
+   }
+  },
+  {
+   "name": "travel",
+   "solar": "airplane",
+   "category": "travel",
+   "label": {
+    "en": "Travel",
+    "it": "Viaggi",
+    "zhCN": "旅行"
+   }
+  },
+  {
+   "name": "globe",
+   "solar": "global",
+   "category": "travel",
+   "label": {
+    "en": "World",
+    "it": "Mondo",
+    "zhCN": "世界"
+   }
+  },
+  {
+   "name": "compass",
+   "solar": "compass",
+   "category": "travel",
+   "label": {
+    "en": "Compass",
+    "it": "Bussola",
+    "zhCN": "指南针"
+   }
+  },
+  {
+   "name": "car",
+   "solar": "car",
+   "category": "travel",
+   "label": {
+    "en": "Car",
+    "it": "Auto",
+    "zhCN": "汽车"
+   }
+  },
+  {
+   "name": "shopping",
+   "solar": "cart-large-minimalistic",
+   "category": "money",
+   "label": {
+    "en": "Shopping",
+    "it": "Acquisti",
+    "zhCN": "购物"
+   }
+  },
+  {
+   "name": "wallet",
+   "solar": "wallet",
+   "category": "money",
+   "label": {
+    "en": "Wallet",
+    "it": "Portafoglio",
+    "zhCN": "钱包"
+   }
+  },
+  {
+   "name": "finance",
+   "solar": "graph-up",
+   "category": "money",
+   "label": {
+    "en": "Finance",
+    "it": "Finanza",
+    "zhCN": "金融"
+   }
+  },
+  {
+   "name": "science",
+   "solar": "test-tube",
+   "category": "objects",
+   "label": {
+    "en": "Science",
+    "it": "Scienza",
+    "zhCN": "科学"
+   }
+  },
+  {
+   "name": "gavel",
+   "solar": "gavel",
+   "category": "objects",
+   "label": {
+    "en": "Law",
+    "it": "Legge",
+    "zhCN": "法律"
+   }
+  },
+  {
+   "name": "shield",
+   "solar": "shield",
+   "category": "symbols",
+   "label": {
+    "en": "Security",
+    "it": "Sicurezza",
+    "zhCN": "安全"
+   }
+  },
+  {
+   "name": "lock",
+   "solar": "lock-keyhole-minimalistic",
+   "category": "symbols",
+   "label": {
+    "en": "Private",
+    "it": "Privato",
+    "zhCN": "私密"
+   }
+  },
+  {
+   "name": "celebration",
+   "solar": "confetti",
+   "category": "people",
+   "label": {
+    "en": "Party",
+    "it": "Festa",
+    "zhCN": "派对"
+   }
+  },
+  {
+   "name": "bolt",
+   "solar": "bolt",
+   "category": "symbols",
+   "label": {
+    "en": "Energy",
+    "it": "Energia",
+    "zhCN": "能量"
+   }
+  },
+  {
+   "name": "house",
+   "solar": "home",
+   "category": "places",
+   "label": {
+    "en": "House",
+    "it": "Abitazione",
+    "zhCN": "房屋"
+   }
+  },
+  {
+   "name": "home_smile",
+   "solar": "home-smile",
+   "category": "places",
+   "label": {
+    "en": "Happy home",
+    "it": "Casa felice",
+    "zhCN": "幸福之家"
+   }
+  },
+  {
+   "name": "buildings",
+   "solar": "buildings",
+   "category": "places",
+   "label": {
+    "en": "Buildings",
+    "it": "Edifici",
+    "zhCN": "建筑"
+   }
+  },
+  {
+   "name": "city",
+   "solar": "city",
+   "category": "places",
+   "label": {
+    "en": "City",
+    "it": "Città",
+    "zhCN": "城市"
+   }
+  },
+  {
+   "name": "shop",
+   "solar": "shop",
+   "category": "places",
+   "label": {
+    "en": "Shop",
+    "it": "Negozio",
+    "zhCN": "商店"
+   }
+  },
+  {
+   "name": "hospital",
+   "solar": "hospital",
+   "category": "places",
+   "label": {
+    "en": "Hospital",
+    "it": "Ospedale",
+    "zhCN": "医院"
+   }
+  },
+  {
+   "name": "school",
+   "solar": "square-academic-cap-2",
+   "category": "places",
+   "label": {
+    "en": "Classroom",
+    "it": "Aula",
+    "zhCN": "教室"
+   }
+  },
+  {
+   "name": "library",
+   "solar": "library",
+   "category": "places",
+   "label": {
+    "en": "Library",
+    "it": "Biblioteca",
+    "zhCN": "图书馆"
+   }
+  },
+  {
+   "name": "map",
+   "solar": "map",
+   "category": "places",
+   "label": {
+    "en": "Map",
+    "it": "Mappa",
+    "zhCN": "地图"
+   }
+  },
+  {
+   "name": "map_point",
+   "solar": "map-point",
+   "category": "places",
+   "label": {
+    "en": "Place",
+    "it": "Luogo",
+    "zhCN": "地点"
+   }
+  },
+  {
+   "name": "flag",
+   "solar": "flag",
+   "category": "places",
+   "label": {
+    "en": "Flag",
+    "it": "Bandiera",
+    "zhCN": "旗帜"
+   }
+  },
+  {
+   "name": "garage",
+   "solar": "garage",
+   "category": "places",
+   "label": {
+    "en": "Garage",
+    "it": "Garage",
+    "zhCN": "车库"
+   }
+  },
+  {
+   "name": "sofa",
+   "solar": "sofa",
+   "category": "places",
+   "label": {
+    "en": "Living room",
+    "it": "Soggiorno",
+    "zhCN": "客厅"
+   }
+  },
+  {
+   "name": "bed",
+   "solar": "bed",
+   "category": "places",
+   "label": {
+    "en": "Bedroom",
+    "it": "Camera da letto",
+    "zhCN": "卧室"
+   }
+  },
+  {
+   "name": "armchair",
+   "solar": "armchair",
+   "category": "places",
+   "label": {
+    "en": "Armchair",
+    "it": "Poltrona",
+    "zhCN": "扶手椅"
+   }
+  },
+  {
+   "name": "lamp",
+   "solar": "lamp",
+   "category": "places",
+   "label": {
+    "en": "Lamp",
+    "it": "Lampada",
+    "zhCN": "台灯"
+   }
+  },
+  {
+   "name": "door",
+   "solar": "door-closed",
+   "category": "places",
+   "label": {
+    "en": "Door",
+    "it": "Porta",
+    "zhCN": "门"
+   }
+  },
+  {
+   "name": "key",
+   "solar": "key",
+   "category": "places",
+   "label": {
+    "en": "Key",
+    "it": "Chiave",
+    "zhCN": "钥匙"
+   }
+  },
+  {
+   "name": "smart_home",
+   "solar": "smart-home",
+   "category": "places",
+   "label": {
+    "en": "Smart home",
+    "it": "Casa intelligente",
+    "zhCN": "智能家居"
+   }
+  },
+  {
+   "name": "chandelier",
+   "solar": "chandelier",
+   "category": "places",
+   "label": {
+    "en": "Chandelier",
+    "it": "Lampadario",
+    "zhCN": "吊灯"
+   }
+  },
+  {
+   "name": "case_round",
+   "solar": "case-round",
+   "category": "work",
+   "label": {
+    "en": "Briefcase",
+    "it": "Valigetta",
+    "zhCN": "公文包"
+   }
+  },
+  {
+   "name": "calendar",
+   "solar": "calendar",
+   "category": "work",
+   "label": {
+    "en": "Calendar",
+    "it": "Calendario",
+    "zhCN": "日历"
+   }
+  },
+  {
+   "name": "clipboard",
+   "solar": "clipboard-list",
+   "category": "work",
+   "label": {
+    "en": "Checklist",
+    "it": "Lista di controllo",
+    "zhCN": "清单"
+   }
+  },
+  {
+   "name": "checklist",
+   "solar": "checklist-minimalistic",
+   "category": "work",
+   "label": {
+    "en": "Tasks",
+    "it": "Attività",
+    "zhCN": "任务"
+   }
+  },
+  {
+   "name": "document",
+   "solar": "document-text",
+   "category": "work",
+   "label": {
+    "en": "Document",
+    "it": "Documento",
+    "zhCN": "文档"
+   }
+  },
+  {
+   "name": "documents",
+   "solar": "documents",
+   "category": "work",
+   "label": {
+    "en": "Documents",
+    "it": "Documenti",
+    "zhCN": "多份文档"
+   }
+  },
+  {
+   "name": "folder",
+   "solar": "folder",
+   "category": "work",
+   "label": {
+    "en": "Folder",
+    "it": "Cartella",
+    "zhCN": "文件夹"
+   }
+  },
+  {
+   "name": "archive",
+   "solar": "archive",
+   "category": "work",
+   "label": {
+    "en": "Archive",
+    "it": "Archivio",
+    "zhCN": "归档"
+   }
+  },
+  {
+   "name": "notebook",
+   "solar": "notebook",
+   "category": "work",
+   "label": {
+    "en": "Notebook",
+    "it": "Quaderno",
+    "zhCN": "笔记本"
+   }
+  },
+  {
+   "name": "pen",
+   "solar": "pen",
+   "category": "work",
+   "label": {
+    "en": "Pen",
+    "it": "Penna",
+    "zhCN": "钢笔"
+   }
+  },
+  {
+   "name": "pen_tool",
+   "solar": "pen-new-round",
+   "category": "work",
+   "label": {
+    "en": "Writing",
+    "it": "Scrittura",
+    "zhCN": "写作"
+   }
+  },
+  {
+   "name": "presentation",
+   "solar": "presentation-graph",
+   "category": "work",
+   "label": {
+    "en": "Presentation",
+    "it": "Presentazione",
+    "zhCN": "演示文稿"
+   }
+  },
+  {
+   "name": "chart",
+   "solar": "chart",
+   "category": "work",
+   "label": {
+    "en": "Chart",
+    "it": "Grafico",
+    "zhCN": "图表"
+   }
+  },
+  {
+   "name": "pie_chart",
+   "solar": "pie-chart-2",
+   "category": "work",
+   "label": {
+    "en": "Pie chart",
+    "it": "Grafico a torta",
+    "zhCN": "饼图"
+   }
+  },
+  {
+   "name": "diagram",
+   "solar": "diagram-up",
+   "category": "work",
+   "label": {
+    "en": "Growth",
+    "it": "Crescita",
+    "zhCN": "增长"
+   }
+  },
+  {
+   "name": "target",
+   "solar": "target",
+   "category": "work",
+   "label": {
+    "en": "Goal",
+    "it": "Obiettivo",
+    "zhCN": "目标"
+   }
+  },
+  {
+   "name": "inbox",
+   "solar": "inbox",
+   "category": "work",
+   "label": {
+    "en": "Inbox",
+    "it": "Posta in arrivo",
+    "zhCN": "收件箱"
+   }
+  },
+  {
+   "name": "letter",
+   "solar": "letter",
+   "category": "work",
+   "label": {
+    "en": "Mail",
+    "it": "Posta",
+    "zhCN": "邮件"
+   }
+  },
+  {
+   "name": "printer",
+   "solar": "printer",
+   "category": "work",
+   "label": {
+    "en": "Printer",
+    "it": "Stampante",
+    "zhCN": "打印机"
+   }
+  },
+  {
+   "name": "paperclip",
+   "solar": "paperclip",
+   "category": "work",
+   "label": {
+    "en": "Attachment",
+    "it": "Allegato",
+    "zhCN": "附件"
+   }
+  },
+  {
+   "name": "ruler",
+   "solar": "ruler-pen",
+   "category": "work",
+   "label": {
+    "en": "Design",
+    "it": "Progettazione",
+    "zhCN": "设计"
+   }
+  },
+  {
+   "name": "diploma",
+   "solar": "diploma",
+   "category": "work",
+   "label": {
+    "en": "Diploma",
+    "it": "Diploma",
+    "zhCN": "毕业证书"
+   }
+  },
+  {
+   "name": "book_bookmark",
+   "solar": "book-bookmark",
+   "category": "work",
+   "label": {
+    "en": "Reading",
+    "it": "Lettura",
+    "zhCN": "阅读"
+   }
+  },
+  {
+   "name": "bookmark",
+   "solar": "bookmark",
+   "category": "work",
+   "label": {
+    "en": "Bookmark",
+    "it": "Segnalibro",
+    "zhCN": "书签"
+   }
+  },
+  {
+   "name": "notes",
+   "solar": "notes",
+   "category": "work",
+   "label": {
+    "en": "Notes",
+    "it": "Appunti",
+    "zhCN": "笔记"
+   }
+  },
+  {
+   "name": "sticker",
+   "solar": "sticker-square",
+   "category": "work",
+   "label": {
+    "en": "Sticky note",
+    "it": "Post-it",
+    "zhCN": "便笺"
+   }
+  },
+  {
+   "name": "kanban",
+   "solar": "folder-kanban",
+   "category": "work",
+   "label": {
+    "en": "Board",
+    "it": "Bacheca",
+    "zhCN": "白板"
+   }
+  },
+  {
+   "name": "hashtag",
+   "solar": "hashtag",
+   "category": "work",
+   "label": {
+    "en": "Topic",
+    "it": "Argomento",
+    "zhCN": "话题"
+   }
+  },
+  {
+   "name": "users",
+   "solar": "users-group-rounded",
+   "category": "people",
+   "label": {
+    "en": "Group",
+    "it": "Gruppo",
+    "zhCN": "群组"
+   }
+  },
+  {
+   "name": "user_heart",
+   "solar": "user-heart",
+   "category": "people",
+   "label": {
+    "en": "Loved one",
+    "it": "Persona cara",
+    "zhCN": "爱人"
+   }
+  },
+  {
+   "name": "user_id",
+   "solar": "user-id",
+   "category": "people",
+   "label": {
+    "en": "Profile",
+    "it": "Profilo",
+    "zhCN": "个人资料"
+   }
+  },
+  {
+   "name": "hand_shake",
+   "solar": "hand-shake",
+   "category": "people",
+   "label": {
+    "en": "Partnership",
+    "it": "Collaborazione",
+    "zhCN": "合作"
+   }
+  },
+  {
+   "name": "hand_heart",
+   "solar": "hand-heart",
+   "category": "people",
+   "label": {
+    "en": "Charity",
+    "it": "Beneficenza",
+    "zhCN": "慈善"
+   }
+  },
+  {
+   "name": "heart",
+   "solar": "heart",
+   "category": "people",
+   "label": {
+    "en": "Heart",
+    "it": "Cuore",
+    "zhCN": "爱心"
+   }
+  },
+  {
+   "name": "smile",
+   "solar": "smile-circle",
+   "category": "people",
+   "label": {
+    "en": "Smile",
+    "it": "Sorriso",
+    "zhCN": "微笑"
+   }
+  },
+  {
+   "name": "emoji_funny",
+   "solar": "bomb-emoji",
+   "category": "people",
+   "label": {
+    "en": "Surprise",
+    "it": "Sorpresa",
+    "zhCN": "惊喜"
+   }
+  },
+  {
+   "name": "hands",
+   "solar": "user-hands",
+   "category": "people",
+   "label": {
+    "en": "Family",
+    "it": "Famiglia",
+    "zhCN": "家庭"
+   }
+  },
+  {
+   "name": "t_shirt",
+   "solar": "t-shirt",
+   "category": "people",
+   "label": {
+    "en": "Clothes",
+    "it": "Vestiti",
+    "zhCN": "服装"
+   }
+  },
+  {
+   "name": "crown",
+   "solar": "crown",
+   "category": "people",
+   "label": {
+    "en": "Crown",
+    "it": "Corona",
+    "zhCN": "皇冠"
+   }
+  },
+  {
+   "name": "medal",
+   "solar": "medal-ribbon-star",
+   "category": "people",
+   "label": {
+    "en": "Award",
+    "it": "Premio",
+    "zhCN": "奖章"
+   }
+  },
+  {
+   "name": "cup",
+   "solar": "cup-star",
+   "category": "people",
+   "label": {
+    "en": "Trophy",
+    "it": "Trofeo",
+    "zhCN": "奖杯"
+   }
+  },
+  {
+   "name": "chat",
+   "solar": "chat-round-dots",
+   "category": "people",
+   "label": {
+    "en": "Chat",
+    "it": "Chat",
+    "zhCN": "聊天"
+   }
+  },
+  {
+   "name": "chat_square",
+   "solar": "chat-square-like",
+   "category": "people",
+   "label": {
+    "en": "Feedback",
+    "it": "Opinioni",
+    "zhCN": "反馈"
+   }
+  },
+  {
+   "name": "phone",
+   "solar": "phone",
+   "category": "people",
+   "label": {
+    "en": "Call",
+    "it": "Chiamata",
+    "zhCN": "通话"
+   }
+  },
+  {
+   "name": "dialog",
+   "solar": "dialog",
+   "category": "people",
+   "label": {
+    "en": "Conversation",
+    "it": "Conversazione",
+    "zhCN": "对话"
+   }
+  },
+  {
+   "name": "mailbox",
+   "solar": "mailbox",
+   "category": "people",
+   "label": {
+    "en": "Mailbox",
+    "it": "Cassetta postale",
+    "zhCN": "邮箱"
+   }
+  },
+  {
+   "name": "gift",
+   "solar": "gift",
+   "category": "people",
+   "label": {
+    "en": "Gift",
+    "it": "Regalo",
+    "zhCN": "礼物"
+   }
+  },
+  {
+   "name": "balloon",
+   "solar": "balloon",
+   "category": "people",
+   "label": {
+    "en": "Balloon",
+    "it": "Palloncino",
+    "zhCN": "气球"
+   }
+  },
+  {
+   "name": "headphones",
+   "solar": "headphones-round",
+   "category": "media",
+   "label": {
+    "en": "Headphones",
+    "it": "Cuffie",
+    "zhCN": "耳机"
+   }
+  },
+  {
+   "name": "radio",
+   "solar": "radio",
+   "category": "media",
+   "label": {
+    "en": "Radio",
+    "it": "Radio",
+    "zhCN": "收音机"
+   }
+  },
+  {
+   "name": "play",
+   "solar": "play-circle",
+   "category": "media",
+   "label": {
+    "en": "Play",
+    "it": "Riproduci",
+    "zhCN": "播放"
+   }
+  },
+  {
+   "name": "clapperboard",
+   "solar": "clapperboard-play",
+   "category": "media",
+   "label": {
+    "en": "Movies",
+    "it": "Film",
+    "zhCN": "电影"
+   }
+  },
+  {
+   "name": "tv",
+   "solar": "tv",
+   "category": "media",
+   "label": {
+    "en": "TV",
+    "it": "TV",
+    "zhCN": "电视"
+   }
+  },
+  {
+   "name": "playlist",
+   "solar": "playlist",
+   "category": "media",
+   "label": {
+    "en": "Playlist",
+    "it": "Playlist",
+    "zhCN": "播放列表"
+   }
+  },
+  {
+   "name": "music_library",
+   "solar": "music-library",
+   "category": "media",
+   "label": {
+    "en": "Music library",
+    "it": "Libreria musicale",
+    "zhCN": "音乐库"
+   }
+  },
+  {
+   "name": "vinyl",
+   "solar": "vinyl",
+   "category": "media",
+   "label": {
+    "en": "Vinyl",
+    "it": "Vinile",
+    "zhCN": "黑胶唱片"
+   }
+  },
+  {
+   "name": "camera",
+   "solar": "camera",
+   "category": "media",
+   "label": {
+    "en": "Camera",
+    "it": "Fotocamera",
+    "zhCN": "相机"
+   }
+  },
+  {
+   "name": "gallery_wide",
+   "solar": "gallery-wide",
+   "category": "media",
+   "label": {
+    "en": "Panorama",
+    "it": "Panorama",
+    "zhCN": "全景"
+   }
+  },
+  {
+   "name": "ticket",
+   "solar": "ticket",
+   "category": "media",
+   "label": {
+    "en": "Tickets",
+    "it": "Biglietti",
+    "zhCN": "票券"
+   }
+  },
+  {
+   "name": "gamepad_old",
+   "solar": "gamepad-minimalistic",
+   "category": "media",
+   "label": {
+    "en": "Controller",
+    "it": "Controller",
+    "zhCN": "游戏手柄"
+   }
+  },
+  {
+   "name": "dice",
+   "solar": "dice",
+   "category": "media",
+   "label": {
+    "en": "Board games",
+    "it": "Giochi da tavolo",
+    "zhCN": "桌游"
+   }
+  },
+  {
+   "name": "puzzle",
+   "solar": "puzzle",
+   "category": "media",
+   "label": {
+    "en": "Puzzle",
+    "it": "Puzzle",
+    "zhCN": "拼图"
+   }
+  },
+  {
+   "name": "podcast",
+   "solar": "podcast",
+   "category": "media",
+   "label": {
+    "en": "Broadcast",
+    "it": "Trasmissione",
+    "zhCN": "广播"
+   }
+  },
+  {
+   "name": "stream",
+   "solar": "play-stream",
+   "category": "media",
+   "label": {
+    "en": "Streaming",
+    "it": "Streaming",
+    "zhCN": "流媒体"
+   }
+  },
+  {
+   "name": "microphone_large",
+   "solar": "microphone-large",
+   "category": "media",
+   "label": {
+    "en": "Studio",
+    "it": "Studio",
+    "zhCN": "录音室"
+   }
+  },
+  {
+   "name": "turntable",
+   "solar": "turntable",
+   "category": "media",
+   "label": {
+    "en": "Turntable",
+    "it": "Giradischi",
+    "zhCN": "唱机"
+   }
+  },
+  {
+   "name": "masks",
+   "solar": "masks",
+   "category": "media",
+   "label": {
+    "en": "Theatre",
+    "it": "Teatro",
+    "zhCN": "剧院"
+   }
+  },
+  {
+   "name": "magic_wand_2",
+   "solar": "magic-wand-2",
+   "category": "media",
+   "label": {
+    "en": "Magic",
+    "it": "Magia",
+    "zhCN": "魔法"
+   }
+  },
+  {
+   "name": "brush",
+   "solar": "paint-brush",
+   "category": "creative",
+   "label": {
+    "en": "Brush",
+    "it": "Pennello",
+    "zhCN": "画笔"
+   }
+  },
+  {
+   "name": "pallete",
+   "solar": "palette-round",
+   "category": "creative",
+   "label": {
+    "en": "Colors",
+    "it": "Colori",
+    "zhCN": "颜色"
+   }
+  },
+  {
+   "name": "pipette",
+   "solar": "pipette",
+   "category": "creative",
+   "label": {
+    "en": "Color picker",
+    "it": "Contagocce",
+    "zhCN": "取色器"
+   }
+  },
+  {
+   "name": "pen_2",
+   "solar": "pen-2",
+   "category": "creative",
+   "label": {
+    "en": "Drawing",
+    "it": "Disegno",
+    "zhCN": "绘画"
+   }
+  },
+  {
+   "name": "scissors",
+   "solar": "scissors",
+   "category": "creative",
+   "label": {
+    "en": "Crafts",
+    "it": "Fai da te",
+    "zhCN": "手工"
+   }
+  },
+  {
+   "name": "layers",
+   "solar": "layers",
+   "category": "creative",
+   "label": {
+    "en": "Layers",
+    "it": "Livelli",
+    "zhCN": "图层"
+   }
+  },
+  {
+   "name": "crop",
+   "solar": "crop",
+   "category": "creative",
+   "label": {
+    "en": "Crop",
+    "it": "Ritaglio",
+    "zhCN": "裁剪"
+   }
+  },
+  {
+   "name": "figma",
+   "solar": "figma",
+   "category": "creative",
+   "label": {
+    "en": "Prototype",
+    "it": "Prototipo",
+    "zhCN": "原型"
+   }
+  },
+  {
+   "name": "text",
+   "solar": "text-bold-square",
+   "category": "creative",
+   "label": {
+    "en": "Typography",
+    "it": "Tipografia",
+    "zhCN": "排版"
+   }
+  },
+  {
+   "name": "sketch",
+   "solar": "pen-new-square",
+   "category": "creative",
+   "label": {
+    "en": "Sketch",
+    "it": "Schizzo",
+    "zhCN": "素描"
+   }
+  },
+  {
+   "name": "stars",
+   "solar": "stars",
+   "category": "creative",
+   "label": {
+    "en": "Sparkle",
+    "it": "Scintille",
+    "zhCN": "闪光"
+   }
+  },
+  {
+   "name": "wand",
+   "solar": "magic-wand",
+   "category": "creative",
+   "label": {
+    "en": "Wand",
+    "it": "Bacchetta",
+    "zhCN": "魔杖"
+   }
+  },
+  {
+   "name": "camera_minimal",
+   "solar": "camera-minimalistic",
+   "category": "creative",
+   "label": {
+    "en": "Photography",
+    "it": "Fotografia",
+    "zhCN": "摄影"
+   }
+  },
+  {
+   "name": "video_frame",
+   "solar": "video-frame",
+   "category": "creative",
+   "label": {
+    "en": "Video editing",
+    "it": "Montaggio video",
+    "zhCN": "视频剪辑"
+   }
+  },
+  {
+   "name": "frame",
+   "solar": "gallery-minimalistic",
+   "category": "creative",
+   "label": {
+    "en": "Frame",
+    "it": "Cornice",
+    "zhCN": "相框"
+   }
+  },
+  {
+   "name": "paint_roller",
+   "solar": "paint-roller",
+   "category": "creative",
+   "label": {
+    "en": "Decorating",
+    "it": "Decorazione",
+    "zhCN": "装饰"
+   }
+  },
+  {
+   "name": "widget",
+   "solar": "widget",
+   "category": "creative",
+   "label": {
+    "en": "Layout",
+    "it": "Impaginazione",
+    "zhCN": "布局"
+   }
+  },
+  {
+   "name": "hanger",
+   "solar": "hanger",
+   "category": "creative",
+   "label": {
+    "en": "Fashion",
+    "it": "Moda",
+    "zhCN": "时尚"
+   }
+  },
+  {
+   "name": "code_square",
+   "solar": "code-square",
+   "category": "tech",
+   "label": {
+    "en": "Programming",
+    "it": "Programmazione",
+    "zhCN": "编程"
+   }
+  },
+  {
+   "name": "terminal",
+   "solar": "programming",
+   "category": "tech",
+   "label": {
+    "en": "Terminal",
+    "it": "Terminale",
+    "zhCN": "终端"
+   }
+  },
+  {
+   "name": "server",
+   "solar": "server",
+   "category": "tech",
+   "label": {
+    "en": "Server",
+    "it": "Server",
+    "zhCN": "服务器"
+   }
+  },
+  {
+   "name": "cloud",
+   "solar": "cloud",
+   "category": "tech",
+   "label": {
+    "en": "Cloud",
+    "it": "Cloud",
+    "zhCN": "云端"
+   }
+  },
+  {
+   "name": "cpu",
+   "solar": "cpu",
+   "category": "tech",
+   "label": {
+    "en": "Chip",
+    "it": "Chip",
+    "zhCN": "芯片"
+   }
+  },
+  {
+   "name": "monitor",
+   "solar": "monitor",
+   "category": "tech",
+   "label": {
+    "en": "Computer",
+    "it": "Computer",
+    "zhCN": "电脑"
+   }
+  },
+  {
+   "name": "laptop",
+   "solar": "laptop",
+   "category": "tech",
+   "label": {
+    "en": "Laptop",
+    "it": "Portatile",
+    "zhCN": "笔记本电脑"
+   }
+  },
+  {
+   "name": "smartphone",
+   "solar": "smartphone",
+   "category": "tech",
+   "label": {
+    "en": "Phone",
+    "it": "Smartphone",
+    "zhCN": "手机"
+   }
+  },
+  {
+   "name": "tablet",
+   "solar": "tablet",
+   "category": "tech",
+   "label": {
+    "en": "Tablet",
+    "it": "Tablet",
+    "zhCN": "平板电脑"
+   }
+  },
+  {
+   "name": "keyboard",
+   "solar": "keyboard",
+   "category": "tech",
+   "label": {
+    "en": "Keyboard",
+    "it": "Tastiera",
+    "zhCN": "键盘"
+   }
+  },
+  {
+   "name": "mouse",
+   "solar": "mouse",
+   "category": "tech",
+   "label": {
+    "en": "Mouse",
+    "it": "Mouse",
+    "zhCN": "鼠标"
+   }
+  },
+  {
+   "name": "bug",
+   "solar": "bug",
+   "category": "tech",
+   "label": {
+    "en": "Bug",
+    "it": "Bug",
+    "zhCN": "程序错误"
+   }
+  },
+  {
+   "name": "git",
+   "solar": "git-branch",
+   "category": "tech",
+   "label": {
+    "en": "Git",
+    "it": "Git",
+    "zhCN": "Git"
+   }
+  },
+  {
+   "name": "branch",
+   "solar": "branching-paths-up",
+   "category": "tech",
+   "label": {
+    "en": "Branches",
+    "it": "Rami",
+    "zhCN": "分支"
+   }
+  },
+  {
+   "name": "plug",
+   "solar": "plug-circle",
+   "category": "tech",
+   "label": {
+    "en": "Plug-in",
+    "it": "Plug-in",
+    "zhCN": "插件"
+   }
+  },
+  {
+   "name": "wi_fi",
+   "solar": "wi-fi-router",
+   "category": "tech",
+   "label": {
+    "en": "Network",
+    "it": "Rete",
+    "zhCN": "网络"
+   }
+  },
+  {
+   "name": "robot",
+   "solar": "ghost",
+   "category": "tech",
+   "label": {
+    "en": "Spooky",
+    "it": "Spettrale",
+    "zhCN": "惊悚"
+   }
+  },
+  {
+   "name": "sim",
+   "solar": "sim-card",
+   "category": "tech",
+   "label": {
+    "en": "SIM",
+    "it": "SIM",
+    "zhCN": "SIM 卡"
+   }
+  },
+  {
+   "name": "sd_card",
+   "solar": "sd-card",
+   "category": "tech",
+   "label": {
+    "en": "Storage",
+    "it": "Archiviazione",
+    "zhCN": "存储"
+   }
+  },
+  {
+   "name": "battery",
+   "solar": "battery-charge",
+   "category": "tech",
+   "label": {
+    "en": "Battery",
+    "it": "Batteria",
+    "zhCN": "电池"
+   }
+  },
+  {
+   "name": "usb",
+   "solar": "usb",
+   "category": "tech",
+   "label": {
+    "en": "USB",
+    "it": "USB",
+    "zhCN": "USB"
+   }
+  },
+  {
+   "name": "git_merge",
+   "solar": "git-merge",
+   "category": "tech",
+   "label": {
+    "en": "Merge",
+    "it": "Unione",
+    "zhCN": "合并"
+   }
+  },
+  {
+   "name": "command",
+   "solar": "command",
+   "category": "tech",
+   "label": {
+    "en": "Command",
+    "it": "Comando",
+    "zhCN": "命令"
+   }
+  },
+  {
+   "name": "settings",
+   "solar": "settings",
+   "category": "tech",
+   "label": {
+    "en": "Settings",
+    "it": "Impostazioni",
+    "zhCN": "设置"
+   }
+  },
+  {
+   "name": "atom",
+   "solar": "atom",
+   "category": "tech",
+   "label": {
+    "en": "Atom",
+    "it": "Atomo",
+    "zhCN": "原子"
+   }
+  },
+  {
+   "name": "satellite",
+   "solar": "satellite",
+   "category": "tech",
+   "label": {
+    "en": "Satellite",
+    "it": "Satellite",
+    "zhCN": "卫星"
+   }
+  },
+  {
+   "name": "station",
+   "solar": "station",
+   "category": "tech",
+   "label": {
+    "en": "Antenna",
+    "it": "Antenna",
+    "zhCN": "天线"
+   }
+  },
+  {
+   "name": "database_2",
+   "solar": "server-square",
+   "category": "tech",
+   "label": {
+    "en": "Data center",
+    "it": "Data center",
+    "zhCN": "数据中心"
+   }
+  },
+  {
+   "name": "card",
+   "solar": "card",
+   "category": "money",
+   "label": {
+    "en": "Card",
+    "it": "Carta",
+    "zhCN": "银行卡"
+   }
+  },
+  {
+   "name": "banknote",
+   "solar": "banknote",
+   "category": "money",
+   "label": {
+    "en": "Cash",
+    "it": "Contanti",
+    "zhCN": "现金"
+   }
+  },
+  {
+   "name": "dollar",
+   "solar": "dollar",
+   "category": "money",
+   "label": {
+    "en": "Dollar",
+    "it": "Dollaro",
+    "zhCN": "美元"
+   }
+  },
+  {
+   "name": "euro",
+   "solar": "euro",
+   "category": "money",
+   "label": {
+    "en": "Euro",
+    "it": "Euro",
+    "zhCN": "欧元"
+   }
+  },
+  {
+   "name": "bill",
+   "solar": "bill-list",
+   "category": "money",
+   "label": {
+    "en": "Bills",
+    "it": "Bollette",
+    "zhCN": "账单"
+   }
+  },
+  {
+   "name": "safe",
+   "solar": "safe-square",
+   "category": "money",
+   "label": {
+    "en": "Savings",
+    "it": "Risparmi",
+    "zhCN": "储蓄"
+   }
+  },
+  {
+   "name": "piggy",
+   "solar": "wallet-money",
+   "category": "money",
+   "label": {
+    "en": "Budget",
+    "it": "Budget",
+    "zhCN": "预算"
+   }
+  },
+  {
+   "name": "tag",
+   "solar": "tag-price",
+   "category": "money",
+   "label": {
+    "en": "Price",
+    "it": "Prezzo",
+    "zhCN": "价格"
+   }
+  },
+  {
+   "name": "bag",
+   "solar": "bag",
+   "category": "money",
+   "label": {
+    "en": "Shopping bag",
+    "it": "Borsa della spesa",
+    "zhCN": "购物袋"
+   }
+  },
+  {
+   "name": "cart",
+   "solar": "cart",
+   "category": "money",
+   "label": {
+    "en": "Cart",
+    "it": "Carrello",
+    "zhCN": "购物车"
+   }
+  },
+  {
+   "name": "basket",
+   "solar": "cart-large",
+   "category": "money",
+   "label": {
+    "en": "Groceries",
+    "it": "Spesa",
+    "zhCN": "食品杂货"
+   }
+  },
+  {
+   "name": "sale",
+   "solar": "sale",
+   "category": "money",
+   "label": {
+    "en": "Sale",
+    "it": "Saldi",
+    "zhCN": "促销"
+   }
+  },
+  {
+   "name": "chart_2",
+   "solar": "chart-2",
+   "category": "money",
+   "label": {
+    "en": "Stocks",
+    "it": "Borsa",
+    "zhCN": "股票"
+   }
+  },
+  {
+   "name": "graph",
+   "solar": "graph",
+   "category": "money",
+   "label": {
+    "en": "Trends",
+    "it": "Andamento",
+    "zhCN": "趋势"
+   }
+  },
+  {
+   "name": "bitcoin",
+   "solar": "bitcoin",
+   "category": "money",
+   "label": {
+    "en": "Crypto",
+    "it": "Cripto",
+    "zhCN": "加密货币"
+   }
+  },
+  {
+   "name": "ruble",
+   "solar": "ruble",
+   "category": "money",
+   "label": {
+    "en": "Currency",
+    "it": "Valuta",
+    "zhCN": "货币"
+   }
+  },
+  {
+   "name": "box",
+   "solar": "box",
+   "category": "money",
+   "label": {
+    "en": "Package",
+    "it": "Pacco",
+    "zhCN": "包裹"
+   }
+  },
+  {
+   "name": "delivery",
+   "solar": "delivery",
+   "category": "money",
+   "label": {
+    "en": "Delivery",
+    "it": "Consegna",
+    "zhCN": "配送"
+   }
+  },
+  {
+   "name": "scale",
+   "solar": "scale",
+   "category": "money",
+   "label": {
+    "en": "Balance",
+    "it": "Bilancia",
+    "zhCN": "余额"
+   }
+  },
+  {
+   "name": "hand_money",
+   "solar": "hand-money",
+   "category": "money",
+   "label": {
+    "en": "Payment",
+    "it": "Pagamento",
+    "zhCN": "支付"
+   }
+  },
+  {
+   "name": "send",
+   "solar": "send-square",
+   "category": "travel",
+   "label": {
+    "en": "Send",
+    "it": "Invia",
+    "zhCN": "发送"
+   }
+  },
+  {
+   "name": "bus",
+   "solar": "bus",
+   "category": "travel",
+   "label": {
+    "en": "Bus",
+    "it": "Autobus",
+    "zhCN": "公交车"
+   }
+  },
+  {
+   "name": "tram",
+   "solar": "tram",
+   "category": "travel",
+   "label": {
+    "en": "Train",
+    "it": "Treno",
+    "zhCN": "火车"
+   }
+  },
+  {
+   "name": "bicycling",
+   "solar": "bicycling",
+   "category": "travel",
+   "label": {
+    "en": "Bike",
+    "it": "Bici",
+    "zhCN": "自行车"
+   }
+  },
+  {
+   "name": "scooter",
+   "solar": "scooter",
+   "category": "travel",
+   "label": {
+    "en": "Scooter",
+    "it": "Monopattino",
+    "zhCN": "滑板车"
+   }
+  },
+  {
+   "name": "ship",
+   "solar": "ship",
+   "category": "travel",
+   "label": {
+    "en": "Ship",
+    "it": "Nave",
+    "zhCN": "轮船"
+   }
+  },
+  {
+   "name": "suitcase",
+   "solar": "suitcase",
+   "category": "travel",
+   "label": {
+    "en": "Luggage",
+    "it": "Bagagli",
+    "zhCN": "行李"
+   }
+  },
+  {
+   "name": "passport",
+   "solar": "passport",
+   "category": "travel",
+   "label": {
+    "en": "Passport",
+    "it": "Passaporto",
+    "zhCN": "护照"
+   }
+  },
+  {
+   "name": "route",
+   "solar": "routing",
+   "category": "travel",
+   "label": {
+    "en": "Route",
+    "it": "Percorso",
+    "zhCN": "路线"
+   }
+  },
+  {
+   "name": "compass_big",
+   "solar": "compass-big",
+   "category": "travel",
+   "label": {
+    "en": "Explore",
+    "it": "Esplora",
+    "zhCN": "探索"
+   }
+  },
+  {
+   "name": "globe_check",
+   "solar": "globe-check",
+   "category": "travel",
+   "label": {
+    "en": "Visited",
+    "it": "Visitati",
+    "zhCN": "去过的地方"
+   }
+  },
+  {
+   "name": "closet",
+   "solar": "closet",
+   "category": "travel",
+   "label": {
+    "en": "Wardrobe",
+    "it": "Armadio",
+    "zhCN": "衣柜"
+   }
+  },
+  {
+   "name": "mountains",
+   "solar": "mountains",
+   "category": "travel",
+   "label": {
+    "en": "Mountains",
+    "it": "Montagna",
+    "zhCN": "山脉"
+   }
+  },
+  {
+   "name": "beach",
+   "solar": "sun-2",
+   "category": "travel",
+   "label": {
+    "en": "Beach",
+    "it": "Spiaggia",
+    "zhCN": "海滩"
+   }
+  },
+  {
+   "name": "hotel",
+   "solar": "sleeping",
+   "category": "travel",
+   "label": {
+    "en": "Hotel",
+    "it": "Hotel",
+    "zhCN": "酒店"
+   }
+  },
+  {
+   "name": "streets",
+   "solar": "streets",
+   "category": "travel",
+   "label": {
+    "en": "Streets",
+    "it": "Strade",
+    "zhCN": "街道"
+   }
+  },
+  {
+   "name": "gas_station",
+   "solar": "gas-station",
+   "category": "travel",
+   "label": {
+    "en": "Fuel",
+    "it": "Carburante",
+    "zhCN": "燃料"
+   }
+  },
+  {
+   "name": "map_arrow",
+   "solar": "map-arrow-square",
+   "category": "travel",
+   "label": {
+    "en": "Directions",
+    "it": "Indicazioni",
+    "zhCN": "导航"
+   }
+  },
+  {
+   "name": "electric_car",
+   "solar": "electric-refueling",
+   "category": "travel",
+   "label": {
+    "en": "EV charging",
+    "it": "Ricarica elettrica",
+    "zhCN": "电动汽车充电"
+   }
+  },
+  {
+   "name": "walking",
+   "solar": "walking",
+   "category": "travel",
+   "label": {
+    "en": "Walking",
+    "it": "Camminata",
+    "zhCN": "步行"
+   }
+  },
+  {
+   "name": "sun",
+   "solar": "sun",
+   "category": "nature",
+   "label": {
+    "en": "Sun",
+    "it": "Sole",
+    "zhCN": "太阳"
+   }
+  },
+  {
+   "name": "moon",
+   "solar": "moon",
+   "category": "nature",
+   "label": {
+    "en": "Moon",
+    "it": "Luna",
+    "zhCN": "月亮"
+   }
+  },
+  {
+   "name": "cloud_rain",
+   "solar": "cloud-rain",
+   "category": "nature",
+   "label": {
+    "en": "Rain",
+    "it": "Pioggia",
+    "zhCN": "下雨"
+   }
+  },
+  {
+   "name": "cloud_snow",
+   "solar": "cloud-snowfall",
+   "category": "nature",
+   "label": {
+    "en": "Snow",
+    "it": "Neve",
+    "zhCN": "下雪"
+   }
+  },
+  {
+   "name": "cloud_storm",
+   "solar": "cloud-storm",
+   "category": "nature",
+   "label": {
+    "en": "Storm",
+    "it": "Temporale",
+    "zhCN": "暴风雨"
+   }
+  },
+  {
+   "name": "wind",
+   "solar": "wind",
+   "category": "nature",
+   "label": {
+    "en": "Wind",
+    "it": "Vento",
+    "zhCN": "风"
+   }
+  },
+  {
+   "name": "waterdrop",
+   "solar": "waterdrop",
+   "category": "nature",
+   "label": {
+    "en": "Water",
+    "it": "Acqua",
+    "zhCN": "水"
+   }
+  },
+  {
+   "name": "fire",
+   "solar": "fire",
+   "category": "nature",
+   "label": {
+    "en": "Fire",
+    "it": "Fuoco",
+    "zhCN": "火"
+   }
+  },
+  {
+   "name": "leaf",
+   "solar": "leaf",
+   "category": "nature",
+   "label": {
+    "en": "Leaf",
+    "it": "Foglia",
+    "zhCN": "树叶"
+   }
+  },
+  {
+   "name": "tree",
+   "solar": "tree",
+   "category": "nature",
+   "label": {
+    "en": "Tree",
+    "it": "Albero",
+    "zhCN": "树木"
+   }
+  },
+  {
+   "name": "flower",
+   "solar": "flower",
+   "category": "nature",
+   "label": {
+    "en": "Flower",
+    "it": "Fiore",
+    "zhCN": "花朵"
+   }
+  },
+  {
+   "name": "cat",
+   "solar": "cat",
+   "category": "nature",
+   "label": {
+    "en": "Cat",
+    "it": "Gatto",
+    "zhCN": "猫"
+   }
+  },
+  {
+   "name": "dog",
+   "solar": "dog",
+   "category": "nature",
+   "label": {
+    "en": "Dog",
+    "it": "Cane",
+    "zhCN": "狗"
+   }
+  },
+  {
+   "name": "bone",
+   "solar": "bone",
+   "category": "nature",
+   "label": {
+    "en": "Pet",
+    "it": "Animale domestico",
+    "zhCN": "宠物"
+   }
+  },
+  {
+   "name": "planet",
+   "solar": "planet",
+   "category": "nature",
+   "label": {
+    "en": "Planet",
+    "it": "Pianeta",
+    "zhCN": "行星"
+   }
+  },
+  {
+   "name": "star",
+   "solar": "star",
+   "category": "nature",
+   "label": {
+    "en": "Star",
+    "it": "Stella",
+    "zhCN": "星星"
+   }
+  },
+  {
+   "name": "snowflake",
+   "solar": "snowflake",
+   "category": "nature",
+   "label": {
+    "en": "Winter",
+    "it": "Inverno",
+    "zhCN": "冬季"
+   }
+  },
+  {
+   "name": "temperature",
+   "solar": "temperature",
+   "category": "nature",
+   "label": {
+    "en": "Temperature",
+    "it": "Temperatura",
+    "zhCN": "温度"
+   }
+  },
+  {
+   "name": "sunrise",
+   "solar": "sunrise",
+   "category": "nature",
+   "label": {
+    "en": "Sunrise",
+    "it": "Alba",
+    "zhCN": "日出"
+   }
+  },
+  {
+   "name": "earth",
+   "solar": "earth",
+   "category": "nature",
+   "label": {
+    "en": "Earth",
+    "it": "Terra",
+    "zhCN": "地球"
+   }
+  },
+  {
+   "name": "cup_hot",
+   "solar": "cup-hot",
+   "category": "food",
+   "label": {
+    "en": "Coffee",
+    "it": "Caffè",
+    "zhCN": "咖啡"
+   }
+  },
+  {
+   "name": "tea",
+   "solar": "tea-cup",
+   "category": "food",
+   "label": {
+    "en": "Tea",
+    "it": "Tè",
+    "zhCN": "茶"
+   }
+  },
+  {
+   "name": "wineglass",
+   "solar": "wineglass",
+   "category": "food",
+   "label": {
+    "en": "Wine",
+    "it": "Vino",
+    "zhCN": "葡萄酒"
+   }
+  },
+  {
+   "name": "bottle",
+   "solar": "bottle",
+   "category": "food",
+   "label": {
+    "en": "Bottle",
+    "it": "Bottiglia",
+    "zhCN": "瓶子"
+   }
+  },
+  {
+   "name": "chef",
+   "solar": "chef-hat",
+   "category": "food",
+   "label": {
+    "en": "Cooking",
+    "it": "Cucina",
+    "zhCN": "烹饪"
+   }
+  },
+  {
+   "name": "donut",
+   "solar": "donut",
+   "category": "food",
+   "label": {
+    "en": "Treats",
+    "it": "Dolci",
+    "zhCN": "甜点"
+   }
+  },
+  {
+   "name": "ice_cream",
+   "solar": "ice-cream-cone",
+   "category": "food",
+   "label": {
+    "en": "Ice cream",
+    "it": "Gelato",
+    "zhCN": "冰淇淋"
+   }
+  },
+  {
+   "name": "cake",
+   "solar": "cake",
+   "category": "food",
+   "label": {
+    "en": "Cake",
+    "it": "Torta",
+    "zhCN": "蛋糕"
+   }
+  },
+  {
+   "name": "chef_heart",
+   "solar": "chef-hat-heart",
+   "category": "food",
+   "label": {
+    "en": "Home cooking",
+    "it": "Cucina di casa",
+    "zhCN": "家常菜"
+   }
+  },
+  {
+   "name": "cookie",
+   "solar": "cookie",
+   "category": "food",
+   "label": {
+    "en": "Cookie",
+    "it": "Biscotto",
+    "zhCN": "饼干"
+   }
+  },
+  {
+   "name": "fridge",
+   "solar": "fridge",
+   "category": "food",
+   "label": {
+    "en": "Fridge",
+    "it": "Frigorifero",
+    "zhCN": "冰箱"
+   }
+  },
+  {
+   "name": "plate",
+   "solar": "plate",
+   "category": "food",
+   "label": {
+    "en": "Dinner",
+    "it": "Cena",
+    "zhCN": "晚餐"
+   }
+  },
+  {
+   "name": "cup_paper",
+   "solar": "cup-paper",
+   "category": "food",
+   "label": {
+    "en": "Takeaway",
+    "it": "Da asporto",
+    "zhCN": "外卖"
+   }
+  },
+  {
+   "name": "fork_knife",
+   "solar": "fork-knife",
+   "category": "food",
+   "label": {
+    "en": "Restaurant",
+    "it": "Ristorante",
+    "zhCN": "餐厅"
+   }
+  },
+  {
+   "name": "donut_bitten",
+   "solar": "donut-bitten",
+   "category": "food",
+   "label": {
+    "en": "Snack",
+    "it": "Spuntino",
+    "zhCN": "零食"
+   }
+  },
+  {
+   "name": "pizza",
+   "solar": "pizza",
+   "category": "food",
+   "label": {
+    "en": "Pizza",
+    "it": "Pizza",
+    "zhCN": "披萨"
+   }
+  },
+  {
+   "name": "health",
+   "solar": "health",
+   "category": "health",
+   "label": {
+    "en": "Health",
+    "it": "Salute",
+    "zhCN": "健康"
+   }
+  },
+  {
+   "name": "heart_pulse",
+   "solar": "heart-pulse",
+   "category": "health",
+   "label": {
+    "en": "Heart rate",
+    "it": "Battito cardiaco",
+    "zhCN": "心率"
+   }
+  },
+  {
+   "name": "pills",
+   "solar": "pills",
+   "category": "health",
+   "label": {
+    "en": "Medicine",
+    "it": "Medicine",
+    "zhCN": "药物"
+   }
+  },
+  {
+   "name": "stethoscope",
+   "solar": "stethoscope",
+   "category": "health",
+   "label": {
+    "en": "Doctor",
+    "it": "Medico",
+    "zhCN": "医生"
+   }
+  },
+  {
+   "name": "dumbbell",
+   "solar": "dumbbell-large",
+   "category": "health",
+   "label": {
+    "en": "Gym",
+    "it": "Palestra",
+    "zhCN": "健身房"
+   }
+  },
+  {
+   "name": "running",
+   "solar": "running",
+   "category": "health",
+   "label": {
+    "en": "Running",
+    "it": "Corsa",
+    "zhCN": "跑步"
+   }
+  },
+  {
+   "name": "swimming",
+   "solar": "swimming",
+   "category": "health",
+   "label": {
+    "en": "Swimming",
+    "it": "Nuoto",
+    "zhCN": "游泳"
+   }
+  },
+  {
+   "name": "football",
+   "solar": "football",
+   "category": "health",
+   "label": {
+    "en": "Football",
+    "it": "Calcio",
+    "zhCN": "足球"
+   }
+  },
+  {
+   "name": "basketball",
+   "solar": "basketball",
+   "category": "health",
+   "label": {
+    "en": "Basketball",
+    "it": "Pallacanestro",
+    "zhCN": "篮球"
+   }
+  },
+  {
+   "name": "tennis",
+   "solar": "tennis",
+   "category": "health",
+   "label": {
+    "en": "Tennis",
+    "it": "Tennis",
+    "zhCN": "网球"
+   }
+  },
+  {
+   "name": "golf",
+   "solar": "golf",
+   "category": "health",
+   "label": {
+    "en": "Golf",
+    "it": "Golf",
+    "zhCN": "高尔夫球"
+   }
+  },
+  {
+   "name": "ping_pong",
+   "solar": "ping-pong",
+   "category": "health",
+   "label": {
+    "en": "Table tennis",
+    "it": "Ping pong",
+    "zhCN": "乒乓球"
+   }
+  },
+  {
+   "name": "meditation",
+   "solar": "meditation",
+   "category": "health",
+   "label": {
+    "en": "Meditation",
+    "it": "Meditazione",
+    "zhCN": "冥想"
+   }
+  },
+  {
+   "name": "sleep",
+   "solar": "sleeping-circle",
+   "category": "health",
+   "label": {
+    "en": "Sleep",
+    "it": "Sonno",
+    "zhCN": "睡眠"
+   }
+  },
+  {
+   "name": "biceps",
+   "solar": "biceps-flexed",
+   "category": "health",
+   "label": {
+    "en": "Strength",
+    "it": "Forza",
+    "zhCN": "力量"
+   }
+  },
+  {
+   "name": "bandage",
+   "solar": "adhesive-plaster",
+   "category": "health",
+   "label": {
+    "en": "First aid",
+    "it": "Pronto soccorso",
+    "zhCN": "急救"
+   }
+  },
+  {
+   "name": "hand_pills",
+   "solar": "hand-pills",
+   "category": "health",
+   "label": {
+    "en": "Pharmacy",
+    "it": "Farmacia",
+    "zhCN": "药店"
+   }
+  },
+  {
+   "name": "bicycle",
+   "solar": "bicycling-round",
+   "category": "health",
+   "label": {
+    "en": "Cycling",
+    "it": "Ciclismo",
+    "zhCN": "骑行"
+   }
+  },
+  {
+   "name": "clock",
+   "solar": "clock-circle",
+   "category": "time",
+   "label": {
+    "en": "Clock",
+    "it": "Orologio",
+    "zhCN": "时钟"
+   }
+  },
+  {
+   "name": "alarm",
+   "solar": "alarm",
+   "category": "time",
+   "label": {
+    "en": "Alarm",
+    "it": "Sveglia",
+    "zhCN": "闹钟"
+   }
+  },
+  {
+   "name": "hourglass",
+   "solar": "hourglass",
+   "category": "time",
+   "label": {
+    "en": "Hourglass",
+    "it": "Clessidra",
+    "zhCN": "沙漏"
+   }
+  },
+  {
+   "name": "stopwatch",
+   "solar": "stopwatch",
+   "category": "time",
+   "label": {
+    "en": "Stopwatch",
+    "it": "Cronometro",
+    "zhCN": "秒表"
+   }
+  },
+  {
+   "name": "calendar_mark",
+   "solar": "calendar-mark",
+   "category": "time",
+   "label": {
+    "en": "Event",
+    "it": "Evento",
+    "zhCN": "活动"
+   }
+  },
+  {
+   "name": "history",
+   "solar": "history",
+   "category": "time",
+   "label": {
+    "en": "History",
+    "it": "Cronologia",
+    "zhCN": "历史记录"
+   }
+  },
+  {
+   "name": "bell",
+   "solar": "bell",
+   "category": "time",
+   "label": {
+    "en": "Reminder",
+    "it": "Promemoria",
+    "zhCN": "提醒"
+   }
+  },
+  {
+   "name": "watch",
+   "solar": "watch-square",
+   "category": "time",
+   "label": {
+    "en": "Watch",
+    "it": "Orologio da polso",
+    "zhCN": "手表"
+   }
+  },
+  {
+   "name": "hammer",
+   "solar": "sledgehammer",
+   "category": "objects",
+   "label": {
+    "en": "Hammer",
+    "it": "Martello",
+    "zhCN": "锤子"
+   }
+  },
+  {
+   "name": "toolbox",
+   "solar": "toolbox",
+   "category": "objects",
+   "label": {
+    "en": "Toolbox",
+    "it": "Cassetta degli attrezzi",
+    "zhCN": "工具箱"
+   }
+  },
+  {
+   "name": "box_minimal",
+   "solar": "box-minimalistic",
+   "category": "objects",
+   "label": {
+    "en": "Box",
+    "it": "Scatola",
+    "zhCN": "盒子"
+   }
+  },
+  {
+   "name": "lightbulb_bolt",
+   "solar": "lightbulb-bolt",
+   "category": "objects",
+   "label": {
+    "en": "Bright idea",
+    "it": "Lampo di genio",
+    "zhCN": "好点子"
+   }
+  },
+  {
+   "name": "magnet",
+   "solar": "magnet",
+   "category": "objects",
+   "label": {
+    "en": "Magnet",
+    "it": "Magnete",
+    "zhCN": "磁铁"
+   }
+  },
+  {
+   "name": "flashlight",
+   "solar": "flashlight",
+   "category": "objects",
+   "label": {
+    "en": "Flashlight",
+    "it": "Torcia",
+    "zhCN": "手电筒"
+   }
+  },
+  {
+   "name": "glasses",
+   "solar": "glasses",
+   "category": "objects",
+   "label": {
+    "en": "Glasses",
+    "it": "Occhiali",
+    "zhCN": "眼镜"
+   }
+  },
+  {
+   "name": "umbrella",
+   "solar": "umbrella",
+   "category": "objects",
+   "label": {
+    "en": "Umbrella",
+    "it": "Ombrello",
+    "zhCN": "雨伞"
+   }
+  },
+  {
+   "name": "bag_heart",
+   "solar": "bag-heart",
+   "category": "objects",
+   "label": {
+    "en": "Wishlist",
+    "it": "Lista dei desideri",
+    "zhCN": "心愿单"
+   }
+  },
+  {
+   "name": "backpack",
+   "solar": "backpack",
+   "category": "objects",
+   "label": {
+    "en": "Backpack",
+    "it": "Zaino",
+    "zhCN": "背包"
+   }
+  },
+  {
+   "name": "trash",
+   "solar": "trash-bin-trash",
+   "category": "objects",
+   "label": {
+    "en": "Trash",
+    "it": "Cestino",
+    "zhCN": "废纸篓"
+   }
+  },
+  {
+   "name": "bookmark_square",
+   "solar": "bookmark-square",
+   "category": "objects",
+   "label": {
+    "en": "Saved",
+    "it": "Salvati",
+    "zhCN": "已保存"
+   }
+  },
+  {
+   "name": "paint_bucket",
+   "solar": "paint-bucket",
+   "category": "objects",
+   "label": {
+    "en": "Paint",
+    "it": "Vernice",
+    "zhCN": "颜料"
+   }
+  },
+  {
+   "name": "broom",
+   "solar": "broom",
+   "category": "objects",
+   "label": {
+    "en": "Cleaning",
+    "it": "Pulizie",
+    "zhCN": "清洁"
+   }
+  },
+  {
+   "name": "washing_machine",
+   "solar": "washing-machine",
+   "category": "objects",
+   "label": {
+    "en": "Laundry",
+    "it": "Bucato",
+    "zhCN": "洗衣"
+   }
+  },
+  {
+   "name": "justice",
+   "solar": "justice-scale",
+   "category": "objects",
+   "label": {
+    "en": "Justice",
+    "it": "Giustizia",
+    "zhCN": "正义"
+   }
+  },
+  {
+   "name": "test_tube",
+   "solar": "test-tube-minimalistic",
+   "category": "objects",
+   "label": {
+    "en": "Lab",
+    "it": "Laboratorio",
+    "zhCN": "实验室"
+   }
+  },
+  {
+   "name": "flask",
+   "solar": "flask",
+   "category": "objects",
+   "label": {
+    "en": "Chemistry",
+    "it": "Chimica",
+    "zhCN": "化学"
+   }
+  },
+  {
+   "name": "telescope",
+   "solar": "telescope",
+   "category": "objects",
+   "label": {
+    "en": "Astronomy",
+    "it": "Astronomia",
+    "zhCN": "天文学"
+   }
+  },
+  {
+   "name": "rocket",
+   "solar": "rocket",
+   "category": "objects",
+   "label": {
+    "en": "Launch",
+    "it": "Lancio",
+    "zhCN": "发射"
+   }
+  },
+  {
+   "name": "circle",
+   "solar": "record-circle",
+   "category": "symbols",
+   "label": {
+    "en": "Circle",
+    "it": "Cerchio",
+    "zhCN": "圆形"
+   }
+  },
+  {
+   "name": "square",
+   "solar": "stop",
+   "category": "symbols",
+   "label": {
+    "en": "Square",
+    "it": "Quadrato",
+    "zhCN": "正方形"
+   }
+  },
+  {
+   "name": "diamond",
+   "solar": "diamond",
+   "category": "symbols",
+   "label": {
+    "en": "Diamond",
+    "it": "Diamante",
+    "zhCN": "菱形"
+   }
+  },
+  {
+   "name": "infinity",
+   "solar": "infinite",
+   "category": "symbols",
+   "label": {
+    "en": "Infinity",
+    "it": "Infinito",
+    "zhCN": "无限"
+   }
+  },
+  {
+   "name": "question",
+   "solar": "question-circle",
+   "category": "symbols",
+   "label": {
+    "en": "Question",
+    "it": "Domanda",
+    "zhCN": "问题"
+   }
+  },
+  {
+   "name": "danger",
+   "solar": "danger-triangle",
+   "category": "symbols",
+   "label": {
+    "en": "Warning",
+    "it": "Avviso",
+    "zhCN": "警告"
+   }
+  },
+  {
+   "name": "check",
+   "solar": "check-circle",
+   "category": "symbols",
+   "label": {
+    "en": "Done",
+    "it": "Fatto",
+    "zhCN": "完成"
+   }
+  },
+  {
+   "name": "like",
+   "solar": "like",
+   "category": "symbols",
+   "label": {
+    "en": "Like",
+    "it": "Mi piace",
+    "zhCN": "点赞"
+   }
+  },
+  {
+   "name": "star_circle",
+   "solar": "star-circle",
+   "category": "symbols",
+   "label": {
+    "en": "Favorite",
+    "it": "Preferito",
+    "zhCN": "收藏"
+   }
+  },
+  {
+   "name": "shield_star",
+   "solar": "shield-star",
+   "category": "symbols",
+   "label": {
+    "en": "Protection",
+    "it": "Protezione",
+    "zhCN": "保护"
+   }
+  },
+  {
+   "name": "eye",
+   "solar": "eye",
+   "category": "symbols",
+   "label": {
+    "en": "Watching",
+    "it": "Da guardare",
+    "zhCN": "关注"
+   }
+  },
+  {
+   "name": "archive_check",
+   "solar": "archive-check",
+   "category": "symbols",
+   "label": {
+    "en": "Done archive",
+    "it": "Archivio completato",
+    "zhCN": "已归档"
+   }
+  },
+  {
+   "name": "recive_square",
+   "solar": "inbox-in",
+   "category": "symbols",
+   "label": {
+    "en": "Incoming",
+    "it": "In arrivo",
+    "zhCN": "接收"
+   }
+  },
+  {
+   "name": "link",
+   "solar": "link-round",
+   "category": "symbols",
+   "label": {
+    "en": "Links",
+    "it": "Link",
+    "zhCN": "链接"
+   }
+  },
+  {
+   "name": "pin",
+   "solar": "pin",
+   "category": "symbols",
+   "label": {
+    "en": "Pinned",
+    "it": "Fissati",
+    "zhCN": "已固定"
+   }
+  },
+  {
+   "name": "tag_horizontal",
+   "solar": "tag-horizontal",
+   "category": "symbols",
+   "label": {
+    "en": "Label",
+    "it": "Etichetta",
+    "zhCN": "标签"
+   }
+  },
+  {
+   "name": "ufo",
+   "solar": "ufo",
+   "category": "symbols",
+   "label": {
+    "en": "UFO",
+    "it": "UFO",
+    "zhCN": "飞碟"
+   }
+  },
+  {
+   "name": "ghost_smile",
+   "solar": "ghost-smile",
+   "category": "symbols",
+   "label": {
+    "en": "Ghost",
+    "it": "Fantasmino",
+    "zhCN": "幽灵"
+   }
+  },
+  {
+   "name": "sparkles",
+   "solar": "stars-minimalistic",
+   "category": "symbols",
+   "label": {
+    "en": "Spark",
+    "it": "Scintilla",
+    "zhCN": "火花"
+   }
+  },
+  {
+   "name": "fire_square",
+   "solar": "fire-square",
+   "category": "symbols",
+   "label": {
+    "en": "Hot",
+    "it": "Di tendenza",
+    "zhCN": "热门"
+   }
+  }
+ ]
+}

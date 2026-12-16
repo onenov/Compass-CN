@@ -20,6 +20,7 @@
 #include "chrome/browser/ui/views/bubble_anchor_util_views.h"
 #include "chrome/browser/ui/views/location_bar/icon_label_bubble_view.h"
 #include "chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_top_container.h"
+#include "compass/browser/ui/views/site_actions/address_actions.h"
 #include "components/prefs/pref_change_registrar.h"
 #include "third_party/skia/include/core/SkColor.h"
 #include "ui/base/interaction/element_identifier.h"
@@ -68,6 +69,7 @@ class DownloadsHoverOpener;
 }  // namespace downloads_bubble
 
 class CollapseButtonWatcher;
+class CompassShieldButton;
 
 class TranslateContextMenu;
 class TranslatePillMenu;
@@ -132,6 +134,18 @@ class SidebarHeader : public VerticalTabStripTopContainer,
   // held here but shown in the site information popup instead of a row under
   // the pill (prefs::kToolbarActionsInSiteInfo).
   bool ShowsToolbarActionsInSiteInfo() const;
+  // Whether, with the toolbar actions in site info, the pinned extensions
+  // still show in a row under the pill (Discord "UI Refresh", idea 1): site
+  // info then lists only the others.
+  bool ShowsPinnedExtensionsRow() const;
+  // Whether Downloads is in that row too (prefs::kDownloadsInRow).
+  bool ShowsDownloadsInRow() const;
+  // Lays out again when extensions are pinned or unpinned (the row).
+  void OnPinnedExtensionsChanged();
+  // The extensions' row holds only the pinned ones while site info holds the
+  // toolbar actions (its tiles open the extensions menu). It has no outline:
+  // compass_color_mixers.cc.
+  void UpdateExtensionsLook();
   // The toolbar's extensions and pinned actions while they're here, else
   // null.
   ExtensionsToolbarDesktop* GetExtensionsToolbar();
@@ -142,6 +156,15 @@ class SidebarHeader : public VerticalTabStripTopContainer,
   // Where those bubbles go (an extension's popup, the extensions menu, the
   // downloads bubble): the site info button, else the pill.
   views::View* GetSiteInfoAnchorView();
+
+  // Address actions (docs/design/command-bar.md, "Address actions") that
+  // site info's tiles run through the header, pointing at |anchor| when
+  // their button isn't in the address: Translate (into the user's language,
+  // or its menu once translated), and Compass Shield's panel.
+  bool CanTranslate() const;
+  void PressTranslate(views::View* anchor);
+  bool CanUseShield() const;
+  void ToggleShieldPanel(views::View* anchor);
 
   // Where bubbles go that upstream anchors to the hidden toolbar: the pill,
   // also while the sidebar is collapsed (see UpdateExpandLock()).
@@ -158,6 +181,14 @@ class SidebarHeader : public VerticalTabStripTopContainer,
 
   // Shows the Reader button while the active tab is an article or in Reader
   // (docs/design/reader-mode.md), highlighted in Reader.
+  void UpdateCopyLinkButton();
+  void OnCopyLinkPressed();
+  // Compass Shield (docs/design/ad-blocker.md, "Compass Shield"): follows
+  // the active tab; OnShieldChanged() makes room for it as it shows, hides
+  // or its count changes width.
+  void UpdateShieldButton();
+  void OnShieldChanged();
+  void OnReaderButtonPrefChanged();
   void UpdateReaderButton();
 
   // Shows the translate button from the active tab's TranslationTabState
@@ -204,7 +235,18 @@ class SidebarHeader : public VerticalTabStripTopContainer,
   }
   views::ImageButton* site_info_button_for_testing() { return site_info_; }
   views::ImageButton* reader_button_for_testing() { return reader_; }
+  views::ImageButton* copy_link_button_for_testing() { return copy_link_; }
+  CompassShieldButton* shield_button_for_testing() { return shield_; }
   views::LabelButton* translate_button_for_testing() { return translate_; }
+  // Pin Tab, Screenshot or Share's button in the address.
+  views::ImageButton* address_action_button_for_testing(AddressAction action) {
+    for (const ExtraAction& extra : extra_actions_) {
+      if (extra.action == action) {
+        return extra.button;
+      }
+    }
+    return nullptr;
+  }
   WebAppContentSettingsContainer* content_settings_for_testing() {
     return content_settings_;
   }
@@ -337,10 +379,18 @@ class SidebarHeader : public VerticalTabStripTopContainer,
   void OnReaderPressed();
   void OnTranslatePressed();
   // The translate button's menu (TranslatePillMenu), from its press or a
-  // right-click.
-  void ShowTranslateMenu();
+  // right-click, pointing at |anchor| (the button, or site info).
+  void ShowTranslateMenu(views::View* anchor);
+  // prefs::kAddressActions changed: the buttons in the address follow.
+  void OnAddressActionsChanged();
+  // Pin Tab, Screenshot and Share's buttons, at the pill's left of the
+  // others, while the user pinned them and the page has them.
+  void UpdateExtraActionButtons();
+  void OnExtraActionPressed(AddressAction action);
   // Its width in the pill, when it shows.
   int TranslateButtonWidth() const;
+  // The same for Compass Shield's.
+  int ShieldButtonWidth() const;
 
   const raw_ptr<tabs::VerticalTabStripStateController> state_controller_;
   const raw_ptr<BrowserWindowInterface> browser_;
@@ -355,11 +405,44 @@ class SidebarHeader : public VerticalTabStripTopContainer,
   // Inside the pill, at its right: the content setting icons, then Reader.
   raw_ptr<WebAppContentSettingsContainer> content_settings_ = nullptr;
   raw_ptr<views::ImageButton> reader_ = nullptr;
+  // At the pill's right end: copies the page's address (#35).
+  raw_ptr<views::ImageButton> copy_link_ = nullptr;
+  bool show_copy_link_ = false;
+  // Before Copy Link: Compass Shield, the ad blocker's, and its width when
+  // the layout last made room for it.
+  raw_ptr<CompassShieldButton> shield_ = nullptr;
+  bool show_shield_ = false;
+  int shield_width_ = 0;
+  // prefs::kShowReaderButton: off, Reader is a tile in site info instead.
+  bool reader_button_enabled_ = true;
+  // Follows the profile's pinned extensions (ShowsPinnedExtensionsRow()).
+  class PinnedExtensionsObserver;
+  std::unique_ptr<PinnedExtensionsObserver> pinned_extensions_observer_;
   // Before Reader: page translation.
   raw_ptr<views::LabelButton> translate_ = nullptr;
   bool show_translate_ = false;
   std::unique_ptr<TranslatePillMenu> translate_menu_;
   std::unique_ptr<TranslateContextMenu> translate_context_menu_;
+  // Address actions pinned to the address (prefs::kAddressActions), each
+  // button's right-click menu (Unpin from Address Bar), and Pin Tab,
+  // Screenshot and Share's buttons, before Translate.
+  struct ExtraAction {
+    AddressAction action;
+    raw_ptr<views::ImageButton> button = nullptr;
+    bool show = false;
+  };
+  std::vector<ExtraAction> extra_actions_;
+  // Follows the window's space, so Pin Tab's button shows Pin or Unpin
+  // however the tab moves in or out of Pinned (a drag, the command bar).
+  class PinStateObserver;
+  std::unique_ptr<PinStateObserver> pin_state_observer_;
+  bool window_closing_ = false;
+  // Downloads' right-click menu in the row under the pill, and upstream's,
+  // put back in the toolbar.
+  std::unique_ptr<DownloadsRowMenu> downloads_row_menu_;
+  raw_ptr<views::ContextMenuController> downloads_upstream_menu_ = nullptr;
+  std::vector<std::unique_ptr<AddressActionMenu>> address_action_menus_;
+  std::unique_ptr<SharePopup> share_popup_;
   // Whether the Reader button shows, and whether the tab is in Reader.
   bool show_reader_ = false;
   bool reader_showing_ = false;

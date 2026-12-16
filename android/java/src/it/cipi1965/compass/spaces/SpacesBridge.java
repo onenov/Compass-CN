@@ -170,6 +170,16 @@ public class SpacesBridge {
         SpacesBridgeJni.get().setCollapsed(mNativeSpacesBridge, folderId, collapsed);
     }
 
+    /**
+     * Lays out a split (|splitId|: the split or a pane) as |layout| (0 side by side, 1 stacked, 2
+     * grid) at |shareTenths|, its panes' sizes in tenths of a percent; none for equal sizes
+     * (docs/design/sidebar.md, "Split layouts").
+     */
+    public void setSplitLayout(String splitId, int layout, int[] shareTenths) {
+        SpacesBridgeJni.get()
+                .setSplitLayout(mNativeSpacesBridge, splitId, layout, shareTenths);
+    }
+
     /** Renames a folder as the user: Claude doesn't name it again. */
     public void renameFolder(String folderId, String name) {
         SpacesBridgeJni.get().renameFolder(mNativeSpacesBridge, folderId, name);
@@ -178,6 +188,14 @@ public class SpacesBridge {
     /** Undo Name: a folder Claude named gets its name from before back. */
     public void undoFolderName(String folderId) {
         SpacesBridgeJni.get().undoFolderName(mNativeSpacesBridge, folderId);
+    }
+
+    /**
+     * Colors a folder (#35, docs/design/sidebar.md, "Folder colors"): a palette index, 2 blue to 8
+     * green, or 0 for none.
+     */
+    public void setFolderColor(String folderId, int color) {
+        SpacesBridgeJni.get().setFolderColor(mNativeSpacesBridge, folderId, color);
     }
 
     /** The tab showing a node, or -1. */
@@ -390,12 +408,21 @@ public class SpacesBridge {
         void setCollapsed(
                 long nativeSpacesBridge, @JniType("std::string") String folderId, boolean collapsed);
 
+        void setSplitLayout(
+                long nativeSpacesBridge,
+                @JniType("std::string") String splitId,
+                int layout,
+                @JniType("std::vector<int32_t>") int[] shareTenths);
+
         void renameFolder(
                 long nativeSpacesBridge,
                 @JniType("std::string") String folderId,
                 @JniType("std::u16string") String name);
 
         void undoFolderName(long nativeSpacesBridge, @JniType("std::string") String folderId);
+
+        void setFolderColor(
+                long nativeSpacesBridge, @JniType("std::string") String folderId, int color);
 
         int tabFor(long nativeSpacesBridge, @JniType("std::string") String nodeId);
 

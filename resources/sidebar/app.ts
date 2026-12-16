@@ -17,10 +17,11 @@ import './update_notice.js';
 import './whats_new_notice.js';
 import type {CompassSidebarPreviewElement} from './preview.js';
 import './preview.js';
-import type {SpaceSymbol} from './space_icons.js';
+import './compass_icon.js';
+import type {SpaceGlyph} from './space_glyphs.js';
 import {isTabTree} from './node.js';
 import type {LiveNode} from './node.js';
-import {findSpaceSymbol, SPACE_SYMBOL_VIEW_BOX} from './space_icons.js';
+import {findSpaceGlyph} from './space_icons.js';
 import type {LiveFolder, LiveFolderState, Node, NowPlaying, RoomNotice, Space, Tree} from './sidebar.mojom-webui.js';
 import {AudioState, NodeType, SwipePhase} from './sidebar.mojom-webui.js';
 
@@ -32,13 +33,17 @@ interface DropTarget {
   parent: Node;
   index: number;
   target: HTMLElement;
-  position: 'before'|'after'|'into'|'end'|'split-left'|'split-right';
+  position: 'before'|'after'|'into'|'end'|'split-left'|'split-right'|
+      'pane-before'|'pane-after';
 }
 
 // How long the pointer rests on a tab before its hover card shows. Once one
 // shows, moving to another tab moves it there at once. Upstream's delay.
 // The most tabs a split holds (kMaxSplitPanes, browser/sidebar/space_model.h).
 const MAX_SPLIT_PANES = 4;
+
+// The drag data type of an entry dragged in the sidebar: its id.
+const SIDEBAR_ENTRY_TYPE = 'application/x-compass-sidebar-entry';
 
 const HOVER_CARD_DELAY_MS = 500;
 
@@ -197,6 +202,7 @@ export class CompassSidebarAppElement extends CrLitElement {
       activeSpaceId_: {type: String},
       nowPlaying_: {type: Array},
       updateReady_: {type: Boolean},
+      compactFavorites_: {type: Boolean},
       whatsNewLead_: {type: String},
       previews_: {type: Array},
       tidyAvailable_: {type: Boolean},
@@ -239,6 +245,8 @@ export class CompassSidebarAppElement extends CrLitElement {
   // The "update ready" card above them (docs/design/sidebar.md, "Update
   // ready").
   protected accessor updateReady_: boolean = false;
+  // Smaller favorites (#35, prefs::kCompactFavorites).
+  protected accessor compactFavorites_: boolean = false;
   // The "Compass updated" card's line, or null when it doesn't show.
   protected accessor whatsNewLead_: string|null = null;
   // Tidy Today (docs/design/ai-sidebar.md): offered in Today's header, and
@@ -263,6 +271,9 @@ export class CompassSidebarAppElement extends CrLitElement {
   // Several selected entries being dragged together, in order; empty
   // otherwise.
   private draggingIds_: string[] = [];
+  // A split dragged by one of its panes: that pane, which moves along the
+  // split's own row (docs/design/sidebar.md, "Split layouts").
+  private draggingPaneId_: string|null = null;
   private dropTarget_: DropTarget|null = null;
   // A space button dragged along the switcher, and the slot it would drop
   // in, counted with it in place.
@@ -386,6 +397,13 @@ export class CompassSidebarAppElement extends CrLitElement {
               this.requestUpdate();
             }
           }),
+      router.folderColorChanged.addListener((id: string, color: string) => {
+        const node = this.nodes_.get(id);
+        if (node) {
+          node.color = color;
+          this.requestUpdate();
+        }
+      }),
       router.liveFolderStateChanged.addListener(
           (id: string, state: LiveFolderState) => {
             const node = this.nodes_.get(id) as LiveNode | undefined;
@@ -406,6 +424,8 @@ export class CompassSidebarAppElement extends CrLitElement {
           (ready: boolean) => this.updateReady_ = ready),
       router.setWhatsNew.addListener(
           (lead: string|null) => this.whatsNewLead_ = lead),
+      router.setCompactFavorites.addListener(
+          (compact: boolean) => this.compactFavorites_ = compact),
       router.swipe.addListener(this.onSwipe_.bind(this)),
       router.startRename.addListener((id: string) => {
         this.getRow_(id)?.closest('compass-sidebar-node')?.startRename(id);
@@ -558,12 +578,8 @@ export class CompassSidebarAppElement extends CrLitElement {
   // A space shows its symbol, its emoji, or its name's first letter
   // (docs/design/spaces.md, "Space icons"). An unknown symbol (from a later
   // version) shows the letter.
-  protected getSpaceSymbol_(space: Space): SpaceSymbol|null {
-    return space.icon?.symbol ? findSpaceSymbol(space.icon.symbol) : null;
-  }
-
-  protected getSymbolViewBox_(): string {
-    return SPACE_SYMBOL_VIEW_BOX;
+  protected getSpaceSymbol_(space: Space): SpaceGlyph|null {
+    return space.icon?.symbol ? findSpaceGlyph(space.icon.symbol) : null;
   }
 
   protected getSpaceIconText_(space: Space): string {
@@ -2257,6 +2273,18 @@ export class CompassSidebarAppElement extends CrLitElement {
     }
     // A tab tree's head drags its tree.
     this.draggingId_ = row.dataset['dragId'] ?? row.dataset['nodeId']!;
+    // A split drags whole, by the pane it's picked up by, which can move
+    // along the split instead; with Alt (Option), that pane alone.
+    if (row.classList.contains('split')) {
+      const pane = this.shadowRoot.elementFromPoint(e.clientX, e.clientY)
+                       ?.closest<HTMLElement>('.pane');
+      const paneId = pane?.dataset['nodeId'] ?? null;
+      if (paneId && e.altKey) {
+        this.draggingId_ = paneId;
+      } else {
+        this.draggingPaneId_ = paneId;
+      }
+    }
     // A selected entry drags the selection with it, in order.
     const nodeId = row.dataset['nodeId'];
     this.draggingIds_ = nodeId && this.inSelection_(nodeId) ?
@@ -2264,7 +2292,10 @@ export class CompassSidebarAppElement extends CrLitElement {
         [];
     this.dragActive_ = true;
     e.dataTransfer.effectAllowed = 'move';
-    e.dataTransfer.setData('text/plain', this.draggingId_);
+    // A type of Compass's own, not text: an app taking text (a text editor,
+    // a chat) would take the drop and keep the entry from opening in a
+    // little window where it's dropped (onDragend_).
+    e.dataTransfer.setData(SIDEBAR_ENTRY_TYPE, this.draggingId_);
     row.setAttribute('dragging', '');
   }
 
@@ -2318,6 +2349,11 @@ export class CompassSidebarAppElement extends CrLitElement {
         this.browserProxy_.handler.moveNodes(
             this.draggingIds_, drop.parent.id, drop.index);
       }
+    } else if (drop && drop.position.startsWith('pane-')) {
+      const pane = this.movingPane_();
+      if (pane) {
+        this.browserProxy_.handler.moveNode(pane.id, drop.parent.id, drop.index);
+      }
     } else if (drop && this.draggingId_ && drop.position.startsWith('split-')) {
       this.browserProxy_.handler.splitNode(
           this.draggingId_, drop.parent.id, drop.position === 'split-left');
@@ -2342,7 +2378,8 @@ export class CompassSidebarAppElement extends CrLitElement {
   protected onDragend_(e: DragEvent) {
     if (this.draggingId_ && this.draggingIds_.length < 2 &&
         e.dataTransfer?.dropEffect === 'none') {
-      this.browserProxy_.handler.dropNodeOutside(this.draggingId_);
+      this.browserProxy_.handler.dropNodeOutside(
+          this.draggingId_, Math.round(e.clientX), Math.round(e.clientY));
     }
     this.endDrag_();
   }
@@ -2354,6 +2391,7 @@ export class CompassSidebarAppElement extends CrLitElement {
     this.clearSpaceDrop_();
     this.draggingId_ = null;
     this.draggingIds_ = [];
+    this.draggingPaneId_ = null;
     this.draggingSpaceId_ = null;
     this.dragActive_ = false;
   }
@@ -2420,6 +2458,21 @@ export class CompassSidebarAppElement extends CrLitElement {
           paneElement && this.nodes_.get(paneElement.dataset['nodeId']!);
       // Several selected entries don't split: they go before or after.
       const several = this.draggingIds_.length > 1;
+      // A pane along its own split: before or after another of its panes.
+      const moving = several ? null : this.movingPane_();
+      if (moving && pane && paneElement && pane !== moving &&
+          this.parents_.get(moving.id) === node) {
+        const paneRect = paneElement.getBoundingClientRect();
+        const rtl = getComputedStyle(row).direction === 'rtl';
+        const before =
+            (e.clientX - paneRect.left < paneRect.width / 2) !== rtl;
+        return {
+          parent: node,
+          index: node.children.indexOf(pane) + (before ? 0 : 1),
+          target: paneElement,
+          position: before ? 'pane-before' : 'pane-after',
+        };
+      }
       if (dragged && !several && pane && paneElement &&
           this.canJoinSplit_(dragged, node) && y > 1 / 4 && y < 3 / 4) {
         const paneRect = paneElement.getBoundingClientRect();
@@ -2494,6 +2547,15 @@ export class CompassSidebarAppElement extends CrLitElement {
       };
     }
     return this.canDrop_(dragged, drop.parent) ? drop : null;
+  }
+
+  // The pane a drag moves along its split: the one a split was picked up
+  // by, or a pane dragged alone (with Alt).
+  private movingPane_(): Node|null {
+    const id = this.draggingPaneId_ ?? this.draggingId_;
+    const pane = id ? this.nodes_.get(id) : undefined;
+    const split = pane && this.parents_.get(pane.id);
+    return pane && split?.type === NodeType.kSplit ? pane : null;
   }
 
   // Mirrors SpaceModel::CanSplit() for a tab entry dragged onto a tab entry,

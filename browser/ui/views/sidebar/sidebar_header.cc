@@ -34,17 +34,22 @@
 #include "chrome/browser/ui/tabs/tab_strip_model.h"
 #include "chrome/browser/ui/tabs/vertical_tab_strip_state.h"
 #include "chrome/browser/ui/tabs/vertical_tab_strip_state_controller.h"
+#include "chrome/browser/ui/toolbar/toolbar_actions_model.h"
 #include "chrome/browser/ui/view_ids.h"
 #include "chrome/browser/ui/views/frame/browser_view.h"
 #include "chrome/browser/ui/views/frame/tab_strip_region_view.h"
 #include "chrome/browser/ui/views/frame/top_container_view.h"
 #include "chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h"
+#include "chrome/browser/ui/views/extensions/extensions_toolbar_button.h"
 #include "chrome/browser/ui/views/extensions/extensions_toolbar_desktop.h"
 #include "chrome/browser/ui/views/location_bar/location_bar_view.h"
 #include "third_party/skia/include/core/SkRRect.h"
 #include "ui/views/view_observer.h"
 #include "ui/gfx/geometry/skia_conversions.h"
 #include "base/scoped_observation.h"
+#include "compass/browser/sidebar/sidebar_node.h"
+#include "compass/browser/sidebar/space_model.h"
+#include "compass/browser/ui/views/adblock/compass_shield.h"
 #include "compass/browser/ui/views/bubble_look.h"
 #include "chrome/browser/ui/views/frame/custom_corners_background.h"
 #include "chrome/browser/ui/views/location_bar/location_icon_view.h"
@@ -77,6 +82,7 @@
 #include "compass/browser/ui/views/site_actions/site_actions_view.h"
 #include "compass/browser/ui/views/translate/translate_pill_menu.h"
 #include "compass/browser/window_sync/empty_tab.h"
+#include "compass/browser/window_sync/window_features.h"
 #include "compass/common/compass_url.h"
 #include "compass/strings/grit/compass_strings.h"
 #include "components/download/content/public/all_download_item_notifier.h"
@@ -159,9 +165,11 @@ constexpr int kButtonGap = 2;
 constexpr int kHeaderCornerRadius = 8;
 constexpr int kPillButtonCornerRadius = 6;
 constexpr int kPillHeight = 32;
-// Space above and below the pill, and between it and the app menu.
+// The header's width under which the pill has no copy-link button
+// (a sidebar of about 186 DIP).
+constexpr int kMinWidthForCopyLink = 170;
+// Space above and below the pill.
 constexpr int kPillMargin = 6;
-constexpr int kPillMenuGap = kPillMargin;
 // Text without site info starts where the section labels do
 // (.section-header's padding in resources/sidebar/app.css).
 constexpr int kPillHorizontalPadding = 10;
@@ -299,6 +307,25 @@ class ToolbarLook : public views::View, public views::ViewObserver {
 };
 
 BEGIN_METADATA(ToolbarLook)
+END_METADATA
+
+// Upstream's reload button (stop while loading, its menu and modifiers) at
+// the pill's right end (GitHub #35, item 2: the app menu took its place by
+// the nav buttons): the pill's icon size and corners.
+class PillReloadButton : public ReloadButton {
+  METADATA_HEADER(PillReloadButton, ReloadButton)
+
+ public:
+  using ReloadButton::ReloadButton;
+
+  // ToolbarButton:
+  int GetIconSize() const override { return kSiteInfoIconSize; }
+  int GetRoundedCornerRadius() const override {
+    return kPillButtonCornerRadius;
+  }
+};
+
+BEGIN_METADATA(PillReloadButton)
 END_METADATA
 
 std::unique_ptr<views::View> CreateSlot() {
@@ -575,8 +602,91 @@ class TranslateContextMenu : public views::ContextMenuController {
   base::RepeatingClosure show_;
 };
 
+// Watches the window's space for entries moving in or out of Pinned (and
+// the space the window shows), and has the header update Pin Tab's button,
+// after the change is done.
+class SidebarHeader::PinStateObserver : public WindowFeatures::Observer,
+                                        public SpaceModel::Observer {
+ public:
+  PinStateObserver(WindowFeatures* features, SidebarHeader* header)
+      : features_(features), header_(header) {
+    features_observation_.Observe(features_);
+    ObserveSpace();
+  }
+  PinStateObserver(const PinStateObserver&) = delete;
+  PinStateObserver& operator=(const PinStateObserver&) = delete;
+  ~PinStateObserver() override = default;
+
+  // WindowFeatures::Observer:
+  void OnSpaceSwitched() override {
+    ObserveSpace();
+    Update();
+  }
+  void OnSwappedAway() override { space_observation_.Reset(); }
+
+  // SpaceModel::Observer:
+  void OnNodeAdded(const SidebarNode& node) override { Update(); }
+  void OnNodeMoved(const SidebarNode& node,
+                   const SidebarNode& old_parent,
+                   size_t old_index) override {
+    Update();
+  }
+  void OnNodeWillBeRemoved(const SidebarNode& node) override { Update(); }
+  void OnSpaceChanged(const SpaceModel& space) override { Update(); }
+
+ private:
+  void ObserveSpace() {
+    space_observation_.Reset();
+    if (!features_->swapped_away() && !features_->is_parking_window() &&
+        features_->has_tab_strip_bridge()) {
+      space_observation_.Observe(&features_->space_model());
+    }
+  }
+  // Posted: a removal isn't done yet, and a move may be one of several.
+  void Update() {
+    base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
+        FROM_HERE, base::BindOnce(&SidebarHeader::UpdateExtraActionButtons,
+                                  header_->weak_factory_.GetWeakPtr()));
+  }
+
+  const raw_ptr<WindowFeatures> features_;
+  const raw_ptr<SidebarHeader> header_;
+  base::ScopedObservation<WindowFeatures, WindowFeatures::Observer>
+      features_observation_{this};
+  base::ScopedObservation<SpaceModel, SpaceModel::Observer>
+      space_observation_{this};
+};
+
 DEFINE_USER_DATA(SidebarHeader);
 DEFINE_CLASS_ELEMENT_IDENTIFIER_VALUE(SidebarHeader, kSiteInfoButtonElementId);
+
+class SidebarHeader::PinnedExtensionsObserver
+    : public ToolbarActionsModel::Observer {
+ public:
+  PinnedExtensionsObserver(ToolbarActionsModel* model, SidebarHeader* header)
+      : header_(header) {
+    observation_.Observe(model);
+  }
+
+  // ToolbarActionsModel::Observer:
+  void OnToolbarActionAdded(const ToolbarActionsModel::ActionId&) override {}
+  void OnToolbarActionRemoved(const ToolbarActionsModel::ActionId&) override {
+    header_->OnPinnedExtensionsChanged();
+  }
+  void OnToolbarActionUpdated(const ToolbarActionsModel::ActionId&) override {}
+  void OnToolbarModelInitialized() override {
+    header_->OnPinnedExtensionsChanged();
+  }
+  void OnToolbarPinnedActionsChanged() override {
+    header_->OnPinnedExtensionsChanged();
+  }
+  void OnToolbarActionsModelShutdown() override { observation_.Reset(); }
+
+ private:
+  const raw_ptr<SidebarHeader> header_;
+  base::ScopedObservation<ToolbarActionsModel, ToolbarActionsModel::Observer>
+      observation_{this};
+};
 
 SidebarHeader::SidebarHeader(
     tabs::VerticalTabStripStateController* state_controller,
@@ -597,10 +707,6 @@ SidebarHeader::SidebarHeader(
       BackForwardButton::Direction::kForward,
       base::BindRepeating(&ExecuteNavCommand, browser_, IDC_FORWARD),
       browser_));
-  // No window metrics manager: the toolbar's reload button reports those.
-  reload_ = AddChildView(std::make_unique<ReloadButton>(
-      browser_->GetProfile(), chrome::BrowserCommandController::From(browser_),
-      /*window_metrics_manager=*/nullptr));
 
   auto pill = std::make_unique<views::LabelButton>(base::BindRepeating(
       &SidebarHeader::OnPillPressed, base::Unretained(this)));
@@ -636,6 +742,33 @@ SidebarHeader::SidebarHeader(
   reader->SetVisible(false);
   reader_ = AddChildView(std::move(reader));
   InstallPillButtonHighlight(reader_);
+  // Shown on web pages.
+  auto copy_link = views::CreateVectorImageButton(base::BindRepeating(
+      &SidebarHeader::OnCopyLinkPressed, base::Unretained(this)));
+  copy_link->SetVisible(false);
+  views::SetImageFromVectorIconWithColor(
+      copy_link.get(), vector_icons::kLinkIcon, kSiteInfoIconSize,
+      views::IconColors(kColorOmniboxText, kColorOmniboxText));
+  const std::u16string copy_link_name =
+      l10n_util::GetStringUTF16(IDS_COMPASS_SITE_ACTIONS_COPY_LINK);
+  copy_link->SetTooltipText(copy_link_name);
+  copy_link->GetViewAccessibility().SetName(copy_link_name);
+  copy_link_ = AddChildView(std::move(copy_link));
+  InstallPillButtonHighlight(copy_link_);
+  PrefService* prefs = browser_->GetProfile()->GetPrefs();
+  auto address_menu = [&](views::View* button, AddressAction action) {
+    address_action_menus_.push_back(
+        std::make_unique<AddressActionMenu>(prefs, action));
+    button->set_context_menu_controller(address_action_menus_.back().get());
+  };
+  address_menu(copy_link_, AddressAction::kCopyLink);
+  address_menu(reader_, AddressAction::kReader);
+  // Compass Shield, the ad blocker's: shown on web pages while it's on.
+  shield_ = AddChildView(std::make_unique<CompassShieldButton>(
+      browser_, base::BindRepeating(&SidebarHeader::OnShieldChanged,
+                                    base::Unretained(this))));
+  InstallPillButtonHighlight(shield_);
+  address_menu(shield_, AddressAction::kShield);
   // Hidden until the active tab is in a language to translate.
   auto translate = std::make_unique<views::LabelButton>(base::BindRepeating(
       &SidebarHeader::OnTranslatePressed, base::Unretained(this)));
@@ -645,11 +778,35 @@ SidebarHeader::SidebarHeader(
   translate->SetHorizontalAlignment(gfx::ALIGN_CENTER);
   translate->SetEnabledTextColors(kColorOmniboxText);
   translate_context_menu_ = std::make_unique<TranslateContextMenu>(
-      base::BindRepeating(&SidebarHeader::ShowTranslateMenu,
-                          base::Unretained(this)));
+      base::BindRepeating(
+          [](SidebarHeader* header) {
+            header->ShowTranslateMenu(header->translate_);
+          },
+          base::Unretained(this)));
   translate->set_context_menu_controller(translate_context_menu_.get());
   translate_ = AddChildView(std::move(translate));
   InstallPillButtonHighlight(translate_);
+  // Before Translate, when the user pinned them: Pin Tab, Screenshot, Share.
+  for (AddressAction action : {AddressAction::kPinTab,
+                               AddressAction::kScreenshot,
+                               AddressAction::kShare}) {
+    auto button = views::CreateVectorImageButton(
+        base::BindRepeating(&SidebarHeader::OnExtraActionPressed,
+                            base::Unretained(this), action));
+    button->SetVisible(false);
+    views::ImageButton* added = AddChildView(std::move(button));
+    InstallPillButtonHighlight(added);
+    address_menu(added, action);
+    extra_actions_.push_back({action, added, false});
+  }
+  // Reload at the pill's right end. No window metrics manager: the
+  // toolbar's reload button reports those.
+  auto reload = std::make_unique<PillReloadButton>(
+      browser_->GetProfile(), chrome::BrowserCommandController::From(browser_),
+      /*window_metrics_manager=*/nullptr);
+  reload->SetLayoutInsets(gfx::Insets((kSiteInfoSize - kSiteInfoIconSize) / 2));
+  reload_ = AddChildView(std::move(reload));
+  InstallPillButtonHighlight(reload_);
   RegisterTranslationCallbacks();
 
   extensions_slot_ = AddChildView(CreateSlot());
@@ -688,6 +845,25 @@ SidebarHeader::SidebarHeader(
   toolbar_actions_in_site_info_ =
       browser_->GetProfile()->GetPrefs()->GetBoolean(
           prefs::kToolbarActionsInSiteInfo);
+  pref_change_registrar_.Add(
+      prefs::kShowReaderButton,
+      base::BindRepeating(&SidebarHeader::OnReaderButtonPrefChanged,
+                          base::Unretained(this)));
+  reader_button_enabled_ = browser_->GetProfile()->GetPrefs()->GetBoolean(
+      prefs::kShowReaderButton);
+  pref_change_registrar_.Add(
+      prefs::kDownloadsInRow,
+      base::BindRepeating(&SidebarHeader::OnPinnedExtensionsChanged,
+                          base::Unretained(this)));
+  pref_change_registrar_.Add(
+      prefs::kAddressActions,
+      base::BindRepeating(&SidebarHeader::OnAddressActionsChanged,
+                          base::Unretained(this)));
+  if (ToolbarActionsModel* model =
+          ToolbarActionsModel::Get(browser_->GetProfile())) {
+    pinned_extensions_observer_ =
+        std::make_unique<PinnedExtensionsObserver>(model, this);
+  }
   pref_change_registrar_.Add(
       prefs::kShowToolbar,
       base::BindRepeating(&SidebarHeader::OnShowToolbarChanged,
@@ -756,8 +932,7 @@ views::ProposedLayout SidebarHeader::CalculateProposedLayout(
     const views::SizeBounds& size_bounds) const {
   views::ProposedLayout layout =
       VerticalTabStripTopContainer::CalculateProposedLayout(size_bounds);
-  const std::array<views::View*, 3> buttons = {back_.get(), forward_.get(),
-                                                reload_.get()};
+  const std::array<views::View*, 2> buttons = {back_.get(), forward_.get()};
   const int width = layout.host_size.width();
   int bottom = layout.host_size.height();
 
@@ -768,6 +943,8 @@ views::ProposedLayout SidebarHeader::CalculateProposedLayout(
                               static_cast<views::View*>(pill_.get()),
                               static_cast<views::View*>(site_info_.get()),
                               static_cast<views::View*>(reader_.get()),
+                              static_cast<views::View*>(copy_link_.get()),
+                              static_cast<views::View*>(shield_.get()),
                               static_cast<views::View*>(translate_.get()),
                               extensions_slot_.get(),
                               pinned_actions_slot_.get()}) {
@@ -848,6 +1025,8 @@ views::ProposedLayout SidebarHeader::CalculateProposedLayout(
                               static_cast<views::View*>(pill_.get()),
                               static_cast<views::View*>(site_info_.get()),
                               static_cast<views::View*>(reader_.get()),
+                              static_cast<views::View*>(copy_link_.get()),
+                              static_cast<views::View*>(shield_.get()),
                               static_cast<views::View*>(translate_.get()),
                               static_cast<views::View*>(content_settings_.get()),
                               extensions_slot_.get(),
@@ -860,9 +1039,16 @@ views::ProposedLayout SidebarHeader::CalculateProposedLayout(
   }
 
   // The nav buttons end the top row, left of the combo button if any of it
-  // shows, centered on the collapse button.
+  // shows, centered on the collapse button; the app menu comes right before
+  // back (GitHub #35, item 2: the menu at the top, by the nav buttons).
+  const gfx::Size menu_size = GetSlotSize(app_menu_slot_);
+  const bool show_menu = !menu_size.IsEmpty();
   int buttons_width = -kButtonGap;
   int buttons_height = 0;
+  if (show_menu) {
+    buttons_width += menu_size.width() + kButtonGap;
+    buttons_height = menu_size.height();
+  }
   for (views::View* view : buttons) {
     const gfx::Size size = view->GetPreferredSize();
     buttons_width += size.width() + kButtonGap;
@@ -900,11 +1086,19 @@ views::ProposedLayout SidebarHeader::CalculateProposedLayout(
   } else if (combo_shown) {
     right -= kButtonGap;
   }
-  // Without the combo button, reload ends at the header's edge, as the app
-  // menu under it and the pinned actions do: one column of icons down the
-  // sidebar's trailing side, with the page's section buttons
-  // (.section-header in resources/sidebar/app.css).
+  // Without the combo button, forward ends at the header's edge, as the
+  // pinned actions do: one column of icons down the sidebar's trailing side,
+  // with the page's section buttons (.section-header in
+  // resources/sidebar/app.css).
   int x = right - buttons_width;
+  layout.child_layouts.emplace_back(
+      app_menu_slot_.get(), show_menu,
+      show_menu ? gfx::Rect(x, center_y - menu_size.height() / 2,
+                            menu_size.width(), menu_size.height())
+                : gfx::Rect());
+  if (show_menu) {
+    x += menu_size.width() + kButtonGap;
+  }
   for (views::View* view : buttons) {
     const gfx::Size size = view->GetPreferredSize();
     layout.child_layouts.emplace_back(
@@ -914,7 +1108,7 @@ views::ProposedLayout SidebarHeader::CalculateProposedLayout(
     x += size.width() + kButtonGap;
   }
 
-  // The pill's row: [pill][app menu]; the extensions and pinned actions
+  // The pill's row: the pill alone; the extensions and pinned actions
   // (downloads among them) on a row of their own under it, aligned right.
   const int pill_y = bottom + kPillMargin;
   const int pill_center_y = pill_y + kPillHeight / 2;
@@ -942,19 +1136,42 @@ views::ProposedLayout SidebarHeader::CalculateProposedLayout(
     return visible ? right_edge - size.width() - kButtonGap : right_edge;
   };
 
-  const int pill_right =
-      place(app_menu_slot_, column_end, pill_center_y, width);
   int content_bottom = pill_y + kPillHeight;
   if (ShowsToolbarActionsInSiteInfo()) {
     // Held but not drawn: site info lists them. They still size themselves
-    // to the row they'd have, so they're ready when they come back.
-    for (auto [slot, available] :
-         {std::pair<views::View*, int>(extensions_slot_.get(),
-                                       extensions_available),
-          std::pair<views::View*, int>(pinned_actions_slot_.get(),
-                                       pinned_available)}) {
-      layout.child_layouts.emplace_back(slot, false, gfx::Rect(),
-                                        views::SizeBounds(available, {}));
+    // to the row they'd have, so they're ready when they come back. Pinned
+    // extensions, and Downloads when the user pinned it there, are the
+    // exception: a row of their own under the pill, Downloads at its end.
+    const bool extensions_row = ShowsPinnedExtensionsRow();
+    const bool downloads_row = ShowsDownloadsInRow();
+    int row_height = 0;
+    if (extensions_row) {
+      row_height = GetSlotSize(extensions_slot_).height();
+    }
+    if (downloads_row) {
+      row_height =
+          std::max(row_height, GetSlotSize(pinned_actions_slot_).height());
+    }
+    const int row_center_y = content_bottom + kPillMargin + row_height / 2;
+    int row_right = column_end;
+    if (downloads_row) {
+      row_right = place(pinned_actions_slot_, row_right, row_center_y,
+                        pinned_available);
+    } else {
+      layout.child_layouts.emplace_back(
+          pinned_actions_slot_.get(), false, gfx::Rect(),
+          views::SizeBounds(pinned_available, {}));
+    }
+    if (extensions_row) {
+      place(extensions_slot_, row_right, row_center_y,
+            downloads_row ? extensions_available : width);
+    } else {
+      layout.child_layouts.emplace_back(extensions_slot_.get(), false,
+                                        gfx::Rect(),
+                                        views::SizeBounds(width, {}));
+    }
+    if (row_height > 0) {
+      content_bottom += kPillMargin + row_height;
     }
   } else {
     int row_height = 0;
@@ -971,22 +1188,39 @@ views::ProposedLayout SidebarHeader::CalculateProposedLayout(
       content_bottom += kPillMargin + row_height;
     }
   }
-  // place() leaves a gap after the last slot it placed; the pill keeps its
-  // own from the app menu's hover, which starts the column's overhang after
-  // the menu does.
-  const int pill_width =
-      pill_right == column_end
-          ? width
-          : pill_right + kButtonGap + (column_end - width) - kPillMenuGap;
-
-  const gfx::Rect pill_bounds(0, pill_y, pill_width, kPillHeight);
+  const gfx::Rect pill_bounds(0, pill_y, width, kPillHeight);
   layout.child_layouts.emplace_back(pill_.get(), true, pill_bounds);
   layout.child_layouts.emplace_back(
       site_info_.get(), show_site_info_,
       gfx::Rect(kSiteInfoInset, pill_center_y - kSiteInfoSize / 2,
                 kSiteInfoSize, kSiteInfoSize));
-  // Reader at the pill's right end, the content setting icons before it.
+  // Reload at the pill's right end, then Copy Link, Compass Shield, Reader,
+  // Translate and the content setting icons.
   int icons_right = pill_bounds.right() - kSiteInfoInset;
+  layout.child_layouts.emplace_back(
+      reload_.get(), true,
+      gfx::Rect(icons_right - kSiteInfoSize,
+                pill_center_y - kSiteInfoSize / 2, kSiteInfoSize,
+                kSiteInfoSize));
+  icons_right -= kSiteInfoSize + kButtonGap;
+  layout.child_layouts.emplace_back(
+      copy_link_.get(), show_copy_link_,
+      gfx::Rect(icons_right - kSiteInfoSize,
+                pill_center_y - kSiteInfoSize / 2, kSiteInfoSize,
+                kSiteInfoSize));
+  if (show_copy_link_) {
+    icons_right -= kSiteInfoSize + kButtonGap;
+  }
+  // Compass Shield before it: a shield, with the count beside it.
+  const int shield_width = ShieldButtonWidth();
+  layout.child_layouts.emplace_back(
+      shield_.get(), show_shield_,
+      gfx::Rect(icons_right - shield_width,
+                pill_center_y - kSiteInfoSize / 2, shield_width,
+                kSiteInfoSize));
+  if (show_shield_) {
+    icons_right -= shield_width + kButtonGap;
+  }
   layout.child_layouts.emplace_back(
       reader_.get(), show_reader_,
       gfx::Rect(icons_right - kSiteInfoSize,
@@ -1005,6 +1239,17 @@ views::ProposedLayout SidebarHeader::CalculateProposedLayout(
                 kSiteInfoSize));
   if (show_translate_) {
     icons_right -= translate_width + kButtonGap;
+  }
+  // Pin Tab, Screenshot, Share, left to right.
+  for (auto it = extra_actions_.rbegin(); it != extra_actions_.rend(); ++it) {
+    layout.child_layouts.emplace_back(
+        it->button.get(), it->show,
+        gfx::Rect(icons_right - kSiteInfoSize,
+                  pill_center_y - kSiteInfoSize / 2, kSiteInfoSize,
+                  kSiteInfoSize));
+    if (it->show) {
+      icons_right -= kSiteInfoSize + kButtonGap;
+    }
   }
   const gfx::Size icons_size = content_settings_->GetPreferredSize();
   layout.child_layouts.emplace_back(
@@ -1064,6 +1309,11 @@ void SidebarHeader::AnimationEnded(const gfx::Animation* animation) {
 void SidebarHeader::OnBoundsChanged(const gfx::Rect& previous_bounds) {
   VerticalTabStripTopContainer::OnBoundsChanged(previous_bounds);
   UpdateContentSettingsOrientation();
+  if (width() != previous_bounds.width()) {
+    UpdateCopyLinkButton();
+    UpdateShieldButton();
+    UpdateExtraActionButtons();
+  }
 }
 
 bool SidebarHeader::IsPositionInWindowCaption(const gfx::Point& point) {
@@ -1072,6 +1322,8 @@ bool SidebarHeader::IsPositionInWindowCaption(const gfx::Point& point) {
         static_cast<views::View*>(reload_), static_cast<views::View*>(pill_),
         static_cast<views::View*>(site_info_),
         static_cast<views::View*>(reader_),
+        static_cast<views::View*>(copy_link_),
+        static_cast<views::View*>(shield_),
         static_cast<views::View*>(translate_),
         static_cast<views::View*>(content_settings_), extensions_slot_.get(),
         pinned_actions_slot_.get(), app_menu_slot_.get()}) {
@@ -1105,6 +1357,60 @@ bool SidebarHeader::ShowsToolbarActionsInSiteInfo() const {
   return toolbar_actions_in_site_info_ && HoldsToolbarControls();
 }
 
+void SidebarHeader::OnPinnedExtensionsChanged() {
+  UpdateExtensionsLook();
+  InvalidateLayout();
+  PreferredSizeChanged();
+}
+
+void SidebarHeader::UpdateExtensionsLook() {
+  // Downloads' button, in the row under the pill when pinned there: its
+  // right click unpins it from the row (DownloadsRowMenu); upstream's menu
+  // has no Unpin for it. Upstream's again in the toolbar.
+  if (PinnedToolbarActionsContainer* pinned = GetPinnedToolbarActions()) {
+    if (views::View* downloads = pinned->GetButtonFor(kActionShowDownloads)) {
+      if (!downloads_row_menu_) {
+        downloads_row_menu_ = std::make_unique<DownloadsRowMenu>(
+            browser_->GetProfile()->GetPrefs());
+      }
+      views::ContextMenuController* current =
+          downloads->context_menu_controller();
+      if (ShowsToolbarActionsInSiteInfo()) {
+        if (current != downloads_row_menu_.get()) {
+          downloads_upstream_menu_ = current;
+          downloads->set_context_menu_controller(downloads_row_menu_.get());
+        }
+      } else if (current == downloads_row_menu_.get()) {
+        downloads->set_context_menu_controller(downloads_upstream_menu_);
+      }
+    }
+  }
+  ExtensionsToolbarDesktop* extensions = GetExtensionsToolbar();
+  if (!extensions) {
+    return;
+  }
+  if (views::View* button = extensions->GetExtensionsButton()) {
+    button->SetVisible(!ShowsToolbarActionsInSiteInfo());
+  }
+  extensions->InvalidateLayout();
+}
+
+bool SidebarHeader::ShowsDownloadsInRow() const {
+  return ShowsToolbarActionsInSiteInfo() &&
+         !pinned_actions_slot_->children().empty() &&
+         browser_->GetProfile()->GetPrefs()->GetBoolean(
+             prefs::kDownloadsInRow);
+}
+
+bool SidebarHeader::ShowsPinnedExtensionsRow() const {
+  if (!ShowsToolbarActionsInSiteInfo() || extensions_slot_->children().empty()) {
+    return false;
+  }
+  const ToolbarActionsModel* model =
+      ToolbarActionsModel::Get(browser_->GetProfile());
+  return model && !model->pinned_action_ids().empty();
+}
+
 ExtensionsToolbarDesktop* SidebarHeader::GetExtensionsToolbar() {
   if (!HoldsToolbarControls() || extensions_slot_->children().empty()) {
     return nullptr;
@@ -1122,9 +1428,10 @@ PinnedToolbarActionsContainer* SidebarHeader::GetPinnedToolbarActions() {
 }
 
 bool SidebarHeader::IsInHiddenToolbarActions(const views::View* view) const {
+  // Downloads in the row under the pill shows: its bubble points at it.
   return view && ShowsToolbarActionsInSiteInfo() &&
          (extensions_slot_->Contains(view) ||
-          pinned_actions_slot_->Contains(view));
+          (pinned_actions_slot_->Contains(view) && !ShowsDownloadsInRow()));
 }
 
 views::View* SidebarHeader::GetSiteInfoAnchorView() {
@@ -1141,6 +1448,7 @@ void SidebarHeader::OnToolbarActionsPlacementChanged() {
   toolbar_actions_in_site_info_ =
       browser_->GetProfile()->GetPrefs()->GetBoolean(
           prefs::kToolbarActionsInSiteInfo);
+  UpdateExtensionsLook();
   // Site info shows on the new tab page only while it holds them.
   UpdateForActiveTab();
   UpdateDownloadRing();
@@ -1349,6 +1657,13 @@ SidebarHeader::GetContentSettingBubbleModelDelegate() {
 }
 
 void SidebarHeader::SetToolbar(ToolbarView* toolbar) {
+  // Without a toolbar the window is closing (compass::DetachToolbar(), from
+  // ~BrowserView): its features go before the header, so stop watching them.
+  // A toolbar again, and the next update watches them again.
+  window_closing_ = !toolbar;
+  if (!toolbar) {
+    pin_state_observer_.reset();
+  }
   if (!toolbar) {
     ReturnToolbarControls();
     toolbar_styled_ = false;
@@ -1691,6 +2006,7 @@ void SidebarHeader::TakeToolbarControls() {
   if (ExtensionsToolbarDesktop* extensions = GetExtensionsToolbar()) {
     extensions->UpdateContainerVisibility();
   }
+  UpdateExtensionsLook();
   // No separator after the pinned actions: in their own row, nothing follows
   // them. Their layout shows and hides the divider, so it takes no room
   // instead.
@@ -1733,6 +2049,26 @@ void SidebarHeader::ReturnToolbarControls() {
     toolbar_->AddChildViewAt(
         it->view.get(),
         std::min(it->toolbar_index, toolbar_->children().size()));
+  }
+  // Downloads' own menu again, in the toolbar.
+  if (PinnedToolbarActionsContainer* pinned = GetPinnedToolbarActions()) {
+    if (views::View* downloads = pinned->GetButtonFor(kActionShowDownloads)) {
+      if (downloads_row_menu_ &&
+          downloads->context_menu_controller() == downloads_row_menu_.get()) {
+        downloads->set_context_menu_controller(downloads_upstream_menu_);
+      }
+    }
+  }
+  // The toolbar has no site info to open the extensions menu from. Shown
+  // once back there: here, it would lay out the header, which asks the
+  // window's animations (gone when the window closes).
+  for (const auto& moved : moved_views_) {
+    if (auto* extensions =
+            views::AsViewClass<ExtensionsToolbarDesktop>(moved.view.get())) {
+      if (views::View* button = extensions->GetExtensionsButton()) {
+        button->SetVisible(true);
+      }
+    }
   }
   moved_views_.clear();
   // Back in the toolbar first: from here, the size change lays out the
@@ -1787,8 +2123,11 @@ void SidebarHeader::UpdateForActiveTab() {
         views::IconColors(color, color));
   }
   UpdateContentSettingsIcons();
+  UpdateCopyLinkButton();
+  UpdateShieldButton();
   UpdateReaderButton();
   UpdateTranslateButton();
+  UpdateExtraActionButtons();
   reload_->ChangeMode(contents && contents->IsLoading()
                           ? ReloadButton::Mode::kStop
                           : ReloadButton::Mode::kReload,
@@ -1799,12 +2138,25 @@ void SidebarHeader::UpdatePillInsets() {
   const int text_left = show_site_info_
                             ? kSiteInfoInset + kSiteInfoSize + kSiteInfoTextGap
                             : kPillHorizontalPadding;
+  // Reload's always there.
   int icons_width = content_settings_->GetPreferredSize().width();
+  icons_width += kSiteInfoSize + (icons_width > 0 ? kButtonGap : 0);
+  if (show_copy_link_) {
+    icons_width += kSiteInfoSize + (icons_width > 0 ? kButtonGap : 0);
+  }
+  if (show_shield_) {
+    icons_width += ShieldButtonWidth() + (icons_width > 0 ? kButtonGap : 0);
+  }
   if (show_reader_) {
     icons_width += kSiteInfoSize + (icons_width > 0 ? kButtonGap : 0);
   }
   if (show_translate_) {
     icons_width += TranslateButtonWidth() + (icons_width > 0 ? kButtonGap : 0);
+  }
+  for (const ExtraAction& extra : extra_actions_) {
+    if (extra.show) {
+      icons_width += kSiteInfoSize + (icons_width > 0 ? kButtonGap : 0);
+    }
   }
   const int text_right = icons_width > 0
                              ? kSiteInfoInset + icons_width + kSiteInfoInset
@@ -1818,7 +2170,8 @@ void SidebarHeader::UpdatePillInsets() {
 
 void SidebarHeader::UpdateReaderButton() {
   ReaderMode* reader_mode = ReaderMode::From(browser_);
-  const bool show = reader_mode && reader_mode->IsAvailable();
+  const bool show =
+      reader_button_enabled_ && reader_mode && reader_mode->IsAvailable();
   const bool showing = reader_mode && reader_mode->IsShowing();
   if (show == show_reader_ && showing == reader_showing_ &&
       reader_->GetVisible() == show && !reader_->GetTooltipText().empty()) {
@@ -1840,6 +2193,69 @@ void SidebarHeader::UpdateReaderButton() {
   reader_->SetVisible(show);
   UpdatePillInsets();
   InvalidateLayout();
+}
+
+void SidebarHeader::OnReaderButtonPrefChanged() {
+  reader_button_enabled_ = browser_->GetProfile()->GetPrefs()->GetBoolean(
+      prefs::kShowReaderButton);
+  UpdateReaderButton();
+}
+
+void SidebarHeader::UpdateCopyLinkButton() {
+  tabs::TabInterface* tab = browser_->GetActiveTabInterface();
+  content::WebContents* contents = tab ? tab->GetContents() : nullptr;
+  const GURL url = contents ? contents->GetVisibleURL() : GURL();
+  // Not in a narrow sidebar, where the address needs the room; site info
+  // still has Copy Link.
+  const bool show = (url.SchemeIsHTTPOrHTTPS() || url.SchemeIsFile()) &&
+                    width() >= kMinWidthForCopyLink &&
+                    IsInAddress(*browser_->GetProfile()->GetPrefs(),
+                                AddressAction::kCopyLink);
+  if (show == show_copy_link_ && copy_link_->GetVisible() == show) {
+    return;
+  }
+  show_copy_link_ = show;
+  copy_link_->SetVisible(show);
+  UpdatePillInsets();
+  InvalidateLayout();
+}
+
+void SidebarHeader::UpdateShieldButton() {
+  tabs::TabInterface* tab = browser_->GetActiveTabInterface();
+  // Not in a narrow sidebar, as Copy Link: the address needs the room, and
+  // page info still has the site's switch.
+  shield_->SetHasRoom(width() >= kMinWidthForCopyLink);
+  shield_->SetInAddress(IsInAddress(*browser_->GetProfile()->GetPrefs(),
+                                    AddressAction::kShield));
+  shield_->SetWebContents(tab ? tab->GetContents() : nullptr);
+  OnShieldChanged();
+}
+
+void SidebarHeader::OnShieldChanged() {
+  // From the button's constructor, before it's here.
+  if (!shield_) {
+    return;
+  }
+  const bool show = shield_->ShouldShow();
+  const int width = ShieldButtonWidth();
+  if (show == show_shield_ && width == shield_width_) {
+    return;
+  }
+  show_shield_ = show;
+  shield_width_ = width;
+  UpdatePillInsets();
+  InvalidateLayout();
+}
+
+int SidebarHeader::ShieldButtonWidth() const {
+  return shield_->GetText().empty()
+             ? kSiteInfoSize
+             : std::max(kSiteInfoSize, shield_->GetPreferredSize().width());
+}
+
+void SidebarHeader::OnCopyLinkPressed() {
+  // As Copy Link in site info: the address, and a toast.
+  chrome::ExecuteCommand(browser_, IDC_COPY_URL);
 }
 
 void SidebarHeader::OnReaderPressed() {
@@ -1867,7 +2283,9 @@ void SidebarHeader::UpdateTranslateButton() {
       contents ? TranslationTabState::FromWebContents(contents) : nullptr;
   const TranslationTabState::Step step =
       state ? state->step() : TranslationTabState::Step::kNone;
-  const bool show = step != TranslationTabState::Step::kNone;
+  const bool show = step != TranslationTabState::Step::kNone &&
+                    IsInAddress(*browser_->GetProfile()->GetPrefs(),
+                                AddressAction::kTranslate);
 
   // Accent while translated or busy, as Reader's book in Reader; the error
   // color when it failed.
@@ -1957,21 +2375,165 @@ void SidebarHeader::OnTranslatePressed() {
     case TranslationTabState::Step::kDownloading:
     case TranslationTabState::Step::kTranslated:
     case TranslationTabState::Step::kError:
-      ShowTranslateMenu();
+      ShowTranslateMenu(translate_);
       break;
     case TranslationTabState::Step::kNone:
       break;
   }
 }
 
-void SidebarHeader::ShowTranslateMenu() {
+void SidebarHeader::ShowTranslateMenu(views::View* anchor) {
   tabs::TabInterface* tab = browser_->GetActiveTabInterface();
   content::WebContents* contents = tab ? tab->GetContents() : nullptr;
-  if (!contents || !show_translate_) {
+  if (!contents || !anchor || !CanTranslate()) {
     return;
   }
-  translate_menu_ = std::make_unique<TranslatePillMenu>(contents);
-  translate_menu_->Show(translate_);
+  // From the address's button, it can take the button out.
+  base::RepeatingClosure unpin;
+  if (anchor == translate_) {
+    unpin = base::BindRepeating(
+        [](PrefService* prefs) {
+          SetInAddress(*prefs, AddressAction::kTranslate, false);
+        },
+        browser_->GetProfile()->GetPrefs());
+  }
+  translate_menu_ =
+      std::make_unique<TranslatePillMenu>(contents, std::move(unpin));
+  translate_menu_->Show(anchor);
+}
+
+bool SidebarHeader::CanTranslate() const {
+  tabs::TabInterface* tab = browser_->GetActiveTabInterface();
+  content::WebContents* contents = tab ? tab->GetContents() : nullptr;
+  translate::TranslationTabState* state =
+      contents ? translate::TranslationTabState::FromWebContents(contents)
+               : nullptr;
+  return state &&
+         state->step() != translate::TranslationTabState::Step::kNone;
+}
+
+void SidebarHeader::PressTranslate(views::View* anchor) {
+  using translate::TranslationTabState;
+  tabs::TabInterface* tab = browser_->GetActiveTabInterface();
+  content::WebContents* contents = tab ? tab->GetContents() : nullptr;
+  TranslationTabState* state =
+      contents ? TranslationTabState::FromWebContents(contents) : nullptr;
+  if (!state) {
+    return;
+  }
+  if (state->step() == TranslationTabState::Step::kOffered) {
+    OnTranslatePressed();
+  } else {
+    ShowTranslateMenu(anchor);
+  }
+}
+
+bool SidebarHeader::CanUseShield() const {
+  return shield_ && shield_->IsAvailable();
+}
+
+void SidebarHeader::ToggleShieldPanel(views::View* anchor) {
+  if (shield_) {
+    shield_->TogglePanel(shield_->GetVisible() ? nullptr : anchor);
+  }
+}
+
+void SidebarHeader::OnAddressActionsChanged() {
+  UpdateCopyLinkButton();
+  UpdateShieldButton();
+  UpdateTranslateButton();
+  UpdateExtraActionButtons();
+}
+
+void SidebarHeader::UpdateExtraActionButtons() {
+  if (extra_actions_.empty()) {
+    return;
+  }
+  // The window's features come after the header: watch its space from the
+  // first update that finds them.
+  if (!pin_state_observer_ && !window_closing_) {
+    if (WindowFeatures* features = WindowFeatures::From(browser_)) {
+      pin_state_observer_ = std::make_unique<PinStateObserver>(features, this);
+    }
+  }
+  PrefService* prefs = browser_->GetProfile()->GetPrefs();
+  tabs::TabInterface* tab = browser_->GetActiveTabInterface();
+  content::WebContents* contents = tab ? tab->GetContents() : nullptr;
+  const GURL url = contents ? contents->GetVisibleURL() : GURL();
+  // As Copy Link: on a web page or file, with room in the pill.
+  const bool room = (url.SchemeIsHTTPOrHTTPS() || url.SchemeIsFile()) &&
+                    width() >= kMinWidthForCopyLink;
+  bool changed = false;
+  for (ExtraAction& extra : extra_actions_) {
+    bool available = false;
+    const gfx::VectorIcon* icon = nullptr;
+    int name = 0;
+    switch (extra.action) {
+      case AddressAction::kPinTab: {
+        bool pinned = false;
+        available = CanTogglePinTab(browser_, &pinned);
+        icon = pinned ? &kKeepOffIcon : &kKeepIcon;
+        name = pinned ? IDS_COMPASS_COMMAND_BAR_UNPIN_TAB
+                      : IDS_COMPASS_COMMAND_BAR_PIN_TAB;
+        break;
+      }
+      case AddressAction::kScreenshot:
+        available = CanTakeScreenshot(contents);
+        icon = &kScreenshotRegionIcon;
+        name = IDS_COMPASS_SITE_ACTIONS_SCREENSHOT;
+        break;
+      case AddressAction::kShare:
+        available = SharePopup(browser_, contents).CanShare();
+        icon = &ShareIcon();
+        name = IDS_COMPASS_SITE_ACTIONS_SHARE;
+        break;
+      default:
+        break;
+    }
+    const bool show =
+        room && available && IsInAddress(*prefs, extra.action);
+    if (icon) {
+      views::SetImageFromVectorIconWithColor(
+          extra.button, *icon, kSiteInfoIconSize,
+          views::IconColors(kColorOmniboxText, kColorOmniboxText));
+      const std::u16string text = l10n_util::GetStringUTF16(name);
+      extra.button->SetTooltipText(text);
+      extra.button->GetViewAccessibility().SetName(text);
+    }
+    if (show != extra.show || extra.button->GetVisible() != show) {
+      extra.show = show;
+      extra.button->SetVisible(show);
+      changed = true;
+    }
+  }
+  if (changed) {
+    UpdatePillInsets();
+    InvalidateLayout();
+  }
+}
+
+void SidebarHeader::OnExtraActionPressed(AddressAction action) {
+  tabs::TabInterface* tab = browser_->GetActiveTabInterface();
+  content::WebContents* contents = tab ? tab->GetContents() : nullptr;
+  switch (action) {
+    case AddressAction::kPinTab:
+      TogglePinTab(browser_);
+      UpdateExtraActionButtons();
+      break;
+    case AddressAction::kScreenshot:
+      TakeScreenshot(contents);
+      break;
+    case AddressAction::kShare:
+      for (const ExtraAction& extra : extra_actions_) {
+        if (extra.action == AddressAction::kShare) {
+          share_popup_ = std::make_unique<SharePopup>(browser_, contents);
+          share_popup_->Show(extra.button, base::OnceClosure());
+        }
+      }
+      break;
+    default:
+      break;
+  }
 }
 
 void SidebarHeader::OnPillPressed() {

@@ -712,6 +712,29 @@ TEST_F(CompassSpacesSyncBridgeTest, RenamesMovesAndCollapseFlowBothWays) {
   EXPECT_EQ(a->Push(), 0u);
 }
 
+// A folder's color (#35) syncs both ways, and back to none.
+TEST_F(CompassSpacesSyncBridgeTest, FolderColorsSync) {
+  std::unique_ptr<Device> a = MakeDevice();
+  Populate(*a);
+  a->Join();
+  std::unique_ptr<Device> b = MakeDevice();
+  b->Join();
+
+  SpaceModel& space_a = a->space(0);
+  space_a.SetFolderColor(FindByTitle(*space_a.pinned_root(), u"Work"), 6);
+  EXPECT_EQ(a->Push(), 1u);
+  b->Pull();
+  SidebarNode* work_b = FindByTitle(*b->space(0).pinned_root(), u"Work");
+  EXPECT_EQ(work_b->color(), 6);
+  EXPECT_EQ(b->Push(), 0u);
+
+  b->space(0).SetFolderColor(work_b, kFolderColorNone);
+  EXPECT_EQ(b->Push(), 1u);
+  a->Pull();
+  EXPECT_EQ(FindByTitle(*space_a.pinned_root(), u"Work")->color(),
+            kFolderColorNone);
+}
+
 TEST_F(CompassSpacesSyncBridgeTest, SpacesSyncWithTheirOrder) {
   std::unique_ptr<Device> a = MakeDevice();
   Populate(*a);
@@ -882,6 +905,67 @@ TEST_F(CompassSpacesSyncBridgeTest, TabTreesRoundTrip) {
   a->Pull();
   EXPECT_FALSE(tree->tab_tree());
   EXPECT_EQ(a->last_push(), 0u);
+}
+
+// A split's layout and pane sizes (docs/design/sidebar.md, "Split layouts")
+// sync, and a layout from a newer client stays on the server.
+TEST_F(CompassSpacesSyncBridgeTest, SplitLayoutsRoundTrip) {
+  using Layout = SidebarNode::SplitLayout;
+  std::unique_ptr<Device> a = MakeDevice();
+  Populate(*a);
+  a->Join();
+  std::unique_ptr<Device> b = MakeDevice();
+  b->Join();
+
+  SpaceModel& space_a = a->space(0);
+  SidebarNode* today = space_a.today_root();
+  SidebarNode* split = space_a.Split(
+      space_a.AddTab(today, 0, GURL("https://one.test/"), u"One"),
+      space_a.AddTab(today, 1, GURL("https://two.test/"), u"Two"));
+  space_a.Split(split,
+                space_a.AddTab(today, 1, GURL("https://three.test/"), u"3"));
+  a->Push();
+  EXPECT_FALSE(server_.entities[Key(split->id())].node().has_split_layout());
+  EXPECT_EQ(server_.entities[Key(split->id())].node().split_shares_size(), 0);
+  b->Pull();
+  SidebarNode* split_b = b->space(0).FindById(split->id());
+  ASSERT_TRUE(split_b);
+  EXPECT_EQ(split_b->split_layout(), Layout::kSideBySide);
+
+  space_a.SetSplitLayout(split, Layout::kStacked, {50, 30, 20});
+  EXPECT_EQ(a->Push(), 1u);
+  const sync_pb::CompassNode& sent = server_.entities[Key(split->id())].node();
+  EXPECT_EQ(sent.split_layout(), 1);
+  ASSERT_EQ(sent.split_shares_size(), 3);
+  EXPECT_FLOAT_EQ(sent.split_shares(0), 50);
+  b->Pull();
+  EXPECT_EQ(split_b->split_layout(), Layout::kStacked);
+  EXPECT_EQ(split_b->split_shares(), std::vector<double>({50, 30, 20}));
+  EXPECT_EQ(b->last_push(), 0u);
+
+  // A grid, resized on B, back to A.
+  b->space(0).SetSplitLayout(split_b, Layout::kGrid, {33.3, 60});
+  EXPECT_EQ(b->Push(), 1u);
+  a->Pull();
+  EXPECT_EQ(split->split_layout(), Layout::kGrid);
+  ASSERT_EQ(split->split_shares().size(), 2u);
+  EXPECT_NEAR(split->split_shares()[0], 33.3, 1e-4);
+  EXPECT_EQ(a->last_push(), 0u);
+
+  // A layout this version doesn't know shows side by side, and stays on
+  // the server while nothing here changes the layout.
+  const std::string key = Key(split->id());
+  sync_pb::CompassSpacesSpecifics newer = server_.entities[key];
+  newer.mutable_node()->set_split_layout(7);
+  newer.mutable_node()->clear_split_shares();
+  std::map<std::string, std::optional<sync_pb::CompassSpacesSpecifics>>
+      latest = {{key, newer}};
+  b->ApplyRemote({key}, latest);
+  EXPECT_EQ(split_b->split_layout(), Layout::kSideBySide);
+  b->space(0).SetSplitLayout(split_b, Layout::kSideBySide, {50, 25, 25});
+  EXPECT_EQ(b->Push(), 1u);
+  EXPECT_EQ(server_.entities[key].node().split_layout(), 7);
+  EXPECT_EQ(server_.entities[key].node().split_shares_size(), 3);
 }
 
 // Where a folder's name came from (docs/design/ai-sidebar.md) syncs: a name
@@ -1262,14 +1346,14 @@ TEST_F(CompassSpacesSyncBridgeTest, ThemeOnlyChangesCommit) {
   commits_alone([&] { space.SetIntensity(0.5); });
   commits_alone([&] { space.SetGrain(0.4); });
   commits_alone([&] { space.SetAppearance(SpaceAppearance::kLight); });
-  commits_alone([&] { space.SetIcon(*SpaceIcon::Symbol("book")); });
+  commits_alone([&] { space.SetIcon(*SpaceIcon::Symbol("ghost_smile")); });
   commits_alone([&] { space.SetColor(SpaceColor::FromRGB(10, 20, 30)); });
   const sync_pb::CompassSpace& synced = server_.entities[key].space();
   EXPECT_EQ(synced.gradient(0).palette(), 8);
   EXPECT_DOUBLE_EQ(synced.intensity(), 0.5);
   EXPECT_DOUBLE_EQ(synced.grain(), 0.4);
   EXPECT_EQ(synced.appearance(), 2);
-  EXPECT_EQ(synced.icon(), "symbol:book");
+  EXPECT_EQ(synced.icon(), "symbol:ghost_smile");
   EXPECT_EQ(synced.color_rgb(), 0x0a141eu);
   EXPECT_EQ(a->Push(), 0u);
 }
@@ -2105,6 +2189,64 @@ TEST_F(CompassSpacesSyncBridgeTest, EaselsSync) {
   a->Pull();
   EXPECT_FALSE(a->delegate().easels->contains(object));
   EXPECT_TRUE(a->delegate().easels->contains(board));
+}
+
+// The device's Easels switch (docs/design/sync.md, "Easels switch"): off,
+// nothing of Easels goes either way and nothing is deleted; back on, a
+// merge.
+TEST_F(CompassSpacesSyncBridgeTest, EaselsSwitch) {
+  auto board = [](const std::string& uuid, const std::string& title,
+                  int64_t time) {
+    sync_pb::CompassSpacesSpecifics specifics;
+    specifics.mutable_easel()->set_uuid(uuid);
+    specifics.mutable_easel()->set_title(title);
+    specifics.mutable_easel()->set_update_time(time);
+    return specifics;
+  };
+  const std::string trip = base::Uuid::GenerateRandomV4().AsLowercaseString();
+  const std::string notes = base::Uuid::GenerateRandomV4().AsLowercaseString();
+  const std::string mine = base::Uuid::GenerateRandomV4().AsLowercaseString();
+
+  std::unique_ptr<Device> a = MakeDevice();
+  a->delegate().easels.emplace();
+  (*a->delegate().easels)[trip] = board(trip, "Trip", 10);
+  (*a->delegate().easels)[notes] = board(notes, "Notes", 10);
+  a->Join();
+  ASSERT_TRUE(server_.entities.contains(trip));
+
+  // Off from the start: the account's boards don't come, this device's
+  // don't go.
+  std::unique_ptr<Device> b = MakeDevice();
+  b->delegate().easels.emplace();
+  (*b->delegate().easels)[mine] = board(mine, "Mine", 10);
+  b->bridge().SetEaselsSyncing(false);
+  b->Join();
+  EXPECT_FALSE(b->delegate().easels->contains(trip));
+  b->Push();
+  EXPECT_FALSE(server_.entities.contains(mine));
+
+  // Changes and deletions don't cross either way.
+  (*a->delegate().easels)[trip] = board(trip, "Trip 2", 20);
+  a->delegate().easels->erase(notes);
+  EXPECT_EQ(a->Push(), 2u);
+  b->Pull();
+  EXPECT_FALSE(b->delegate().easels->contains(trip));
+  b->delegate().easels->erase(mine);
+  (*b->delegate().easels)[mine] = board(mine, "Mine 2", 20);
+  b->Push();
+  EXPECT_TRUE(server_.entities.contains(trip));
+  EXPECT_FALSE(server_.entities.contains(mine));
+
+  // Back on: the account's boards come, as they are now, and this
+  // device's go up.
+  b->bridge().SetEaselsSyncing(true);
+  EXPECT_EQ(b->delegate().easels->at(trip).easel().title(), "Trip 2");
+  EXPECT_FALSE(b->delegate().easels->contains(notes));
+  EXPECT_EQ(b->Push(), 1u);
+  EXPECT_EQ(server_.entities[mine].easel().title(), "Mine 2");
+  EXPECT_TRUE(server_.entities.contains(trip));
+  a->Pull();
+  EXPECT_TRUE(a->delegate().easels->contains(mine));
 }
 
 TEST_F(CompassSpacesSyncBridgeTest, EaselEntitiesAreValid) {

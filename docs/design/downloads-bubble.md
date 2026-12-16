@@ -214,8 +214,17 @@ sections are hidden: the gaps between cards replace them. A section with
 nothing shown yet (no permissions, the about-this-site section) has no card.
 Sections are watched as rows come and go (permissions arrive after the
 bubble opens), and the permissions' scroller takes the card's color, as
-scrolling contents paint on an opaque layer. The rows themselves are
-upstream's.
+scrolling contents paint on an opaque layer. Rows have the same padding on
+every side (14 pixels; `RichHoverButton`s and `RichControlsContainerView`s),
+and a card of one row (the connection, Site settings) has no padding of its
+own, so the row's hover fills it.
+
+The extensions menu (upstream's `ExtensionsMenuView`, from site info's
+Extensions tile or the toolbar's puzzle button) looks the same, 2026-12-15:
+`compass::InstallExtensionsMenuLook()`, called as it's made (patch), tints
+it and makes its own children cards: the extensions' list (in its scroller)
+and "Manage extensions"; the separator between them is hidden. Test:
+`SidebarHeaderSiteActionsBrowserTest.ExtensionsMenuTileOpensTheMenu`.
 
 ## Code
 
@@ -235,7 +244,11 @@ upstream's.
     rows (a `ScrollView`, now as tall as its rows) and footer into the
     library, which scrolls both lists itself, hides the title and puts the
     tabs in its place. If upstream's layout isn't the expected one (header,
-    rows, footer), it's left alone.
+    rows, footer), it's left alone. The footer ("Full download history")
+    has the same padding on every side, its sides' (upstream's row has less
+    above and below; the bubble's bottom margin goes, so its hover reaches
+    the bubble's edge), and its arrow is drawn at 16, the width upstream's
+    row gives it (`FitActionIcons()`: at 20 Solar's square was cut off).
   - `download_toolbar_ui_controller.cc`: `InvokeUI()` asks
     `ShowWithoutRecentDownloads()` before opening chrome://downloads.
   - `chrome/browser/ui/views/download/BUILD.gn`: the hooks' dependency.

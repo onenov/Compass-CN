@@ -82,6 +82,11 @@ public final class CompassSpacesBridge: DataTypeBridge, @unchecked Sendable {
   /// Easel boards, objects and images another device changed or added, and
   /// the client tags of ones it deleted (+Easels).
   @MainActor public var onEasels: ((EaselEntities, Set<String>) -> Void)?
+  /// The device's Easels switch (+Easels, `setEaselsSyncing(_:)`).
+  @MainActor public internal(set) var easelsSyncing = true
+  /// Turned back on: the account's Easels are downloading again
+  /// (`easelsDownloaded()`).
+  @MainActor public var easelsResuming = false
   @MainActor public var now: () -> Date = Date.init
 
   struct SavedMirror: Codable {
@@ -339,8 +344,27 @@ public final class CompassSpacesBridge: DataTypeBridge, @unchecked Sendable {
       n.clearSavedTitle()
     }
     if node.isFolder, node.collapsed { n.collapsed = true } else { n.clearCollapsed() }
+    // A folder's color (#35), as a palette index; absent for none.
+    if node.isFolder, let color = node.color { n.color = color.rawValue } else { n.clearColor() }
     // A tab tree (docs/design/sidebar.md, "Tree-style tabs").
     if node.isFolder, node.tabTree { n.tabTree = true } else { n.clearTabTree() }
+    // A split's layout and pane sizes (docs/design/sidebar.md, "Split
+    // layouts"). A layout this client doesn't know stays, as long as it
+    // doesn't change the layout.
+    if node.isSplit {
+      if (SplitLayout(rawValue: Int(n.splitLayout)) ?? .sideBySide) != node.splitLayout {
+        if node.splitLayout == .sideBySide {
+          n.clearSplitLayout()
+        } else {
+          n.splitLayout = Int32(node.splitLayout.rawValue)
+        }
+      }
+      let shares = node.splitShares.map { Float($0) }
+      if n.splitShares != shares { n.splitShares = shares }
+    } else {
+      n.clearSplitLayout()
+      n.splitShares = []
+    }
     // Where a folder's name came from (docs/design/ai-sidebar.md): unset for
     // the user's. A value this client doesn't know is passed on as it is.
     let nameSource = node.isFolder ? protoNameSource(node.nameSource) : 0
@@ -710,7 +734,7 @@ public final class CompassSpacesBridge: DataTypeBridge, @unchecked Sendable {
     collectFavicons()
     if isHome && (!memories.isEmpty || !deletedMemories.isEmpty) { onMemories?(memories, deletedMemories) }
     if isHome && (!boosts.isEmpty || !deletedBoosts.isEmpty) { onBoosts?(boosts, deletedBoosts) }
-    if isHome && (!easels.isEmpty || !deletedEasels.isEmpty) { onEasels?(easels, deletedEasels) }
+    if isHome && easelsSyncing && (!easels.isEmpty || !deletedEasels.isEmpty) { onEasels?(easels, deletedEasels) }
   }
 
   @MainActor
@@ -784,6 +808,11 @@ public final class CompassSpacesBridge: DataTypeBridge, @unchecked Sendable {
         // Claude here too.
         if node.isFolder, let source = Self.nameSource(proto: n.nameSource) { store.rawSetNameSource(node, source) }
         if node.isFolder { store.rawSetTabTree(node, n.tabTree && !node.isLiveFolder) }
+        if node.isFolder { store.rawSetFolderColor(node, SpaceColor(folderIndex: n.color)) }
+        if node.isSplit {
+          store.rawSetSplitLayout(
+            node, SplitLayout(rawValue: Int(n.splitLayout)) ?? .sideBySide, shares: n.splitShares.map(Double.init))
+        }
         if node.isLiveFolder {
           if let live = Self.liveSource(n) {
             // Its settings, changed on another device.
@@ -811,6 +840,11 @@ public final class CompassSpacesBridge: DataTypeBridge, @unchecked Sendable {
         if kind == .folder, section == .pinned, let live = Self.liveSource(n) { store.rawSetLiveSource(node, live) }
         if kind == .folder, let source = Self.nameSource(proto: n.nameSource) { store.rawSetNameSource(node, source) }
         if kind == .folder, n.tabTree, node.liveSource == nil { store.rawSetTabTree(node, true) }
+        if kind == .folder { store.rawSetFolderColor(node, SpaceColor(folderIndex: n.color)) }
+        if kind == .split {
+          store.rawSetSplitLayout(
+            node, SplitLayout(rawValue: Int(n.splitLayout)) ?? .sideBySide, shares: n.splitShares.map(Double.init))
+        }
         store.rawInsert(node, into: root)
         if n.hasSavedURL { store.rawSetSavedURL(node, url: n.savedURL, title: n.savedTitle) }
       }
@@ -1016,7 +1050,7 @@ public final class CompassSpacesBridge: DataTypeBridge, @unchecked Sendable {
     if isHome, let boosts = localBoosts?() {
       for boost in boosts { add(boost.id, desired(boost)) }
     }
-    if isHome, let easels = localEasels?() {
+    if isHome, easelsSyncing, !easelsResuming, let easels = localEasels?() {
       for s in easelSpecifics(easels) { add(Self.uuid(of: s) ?? "", s) }
     }
     for (id, specifics) in localLinkRules { add(id, specifics) }

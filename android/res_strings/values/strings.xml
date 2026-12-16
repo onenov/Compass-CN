@@ -212,6 +212,7 @@
   <string name="compass_sync_type_reading_list">Reading list</string>
   <string name="compass_sync_type_open_tabs">Open tabs</string>
   <string name="compass_sync_type_spaces">Spaces</string>
+  <string name="compass_sync_type_easels">Easels</string>
   <string name="compass_sync_title">Sync</string>
   <string name="compass_sync_unavailable">Sync isn\'t available in this profile.</string>
   <string name="compass_sync_restart_to_start">Restart Compass to start syncing.</string>
@@ -476,6 +477,8 @@
   <string name="compass_settings_license_lgpl_about">More tracking parameters for Remove Tracking from Copied Links.</string>
   <string name="compass_settings_license_unicode_title">Unicode emoji data (Unicode License V3)</string>
   <string name="compass_settings_license_unicode_about">The emoji, their names and keywords in the space emoji picker.</string>
+  <string name="compass_settings_license_solar_title">Solar icons, by 480 Design (CC BY 4.0)</string>
+  <string name="compass_settings_license_solar_about">Compass\'s icons, converted to vector drawables and recolored.</string>
   <string name="compass_settings_license_about">%1$s Source: %2$s.</string>
   <string name="compass_settings_license_missing">The license text is missing from this build.</string>
   <!-- ExtensionsUi.kt, Extensions.java -->
@@ -548,11 +551,21 @@
   <string name="compass_sidebar_expand_tree">Show Tabs Under It</string>
   <string name="compass_sidebar_collapse_tree">Hide Tabs Under It</string>
   <string name="compass_sidebar_rename_folder">Rename Folder</string>
+  <!-- A folder's color (#35, docs/design/sidebar.md, "Folder colors") -->
+  <string name="compass_sidebar_folder_color">Color</string>
+  <string name="compass_sidebar_folder_color_ellipsis">Color…</string>
+  <string name="compass_sidebar_folder_color_none">None</string>
   <string name="compass_sidebar_split_with">Split With</string>
   <string name="compass_sidebar_add_to_split">Add to Split</string>
   <string name="compass_sidebar_split_with_ellipsis">Split With…</string>
   <string name="compass_sidebar_add_to_split_ellipsis">Add to Split…</string>
   <string name="compass_sidebar_separate_tabs">Separate Tabs</string>
+  <string name="compass_split_layout">Layout</string>
+  <string name="compass_split_layout_ellipsis">Layout…</string>
+  <string name="compass_split_layout_side_by_side">Side by Side</string>
+  <string name="compass_split_layout_stacked">Stacked</string>
+  <string name="compass_split_layout_grid">Grid</string>
+  <string name="compass_split_resize">Resize panes</string>
   <string name="compass_easel_share">Share Easel…</string>
   <string name="compass_sidebar_use_page_as_favorite_url">Use This Page as Favorite URL</string>
   <string name="compass_sidebar_use_page_as_pinned_url">Use This Page as Pinned URL</string>
@@ -592,38 +605,15 @@
   <string name="compass_theme_aurora">Aurora</string>
   <string name="compass_theme_sand">Sand</string>
   <string name="compass_theme_slate">Slate</string>
-  <!-- SpaceIconUi.kt: a space's icon (docs/design/spaces.md, "Space icons"), the desktop's symbols and emoji picker. -->
-  <!-- A symbol's name, its accessible name in the icon chooser. "Compass" is the navigation instrument, not the browser. -->
-  <string name="compass_space_icon_home">Home</string>
-  <string name="compass_space_icon_work">Work</string>
-  <string name="compass_space_icon_person">Person</string>
-  <string name="compass_space_icon_code">Code</string>
-  <string name="compass_space_icon_database">Database</string>
-  <string name="compass_space_icon_tools">Tools</string>
-  <string name="compass_space_icon_school">School</string>
-  <string name="compass_space_icon_book">Book</string>
-  <string name="compass_space_icon_idea">Idea</string>
-  <string name="compass_space_icon_art">Art</string>
-  <string name="compass_space_icon_photos">Photos</string>
-  <string name="compass_space_icon_music">Music</string>
-  <string name="compass_space_icon_podcast">Podcast</string>
-  <string name="compass_space_icon_video">Video</string>
-  <string name="compass_space_icon_games">Games</string>
-  <string name="compass_space_icon_travel">Travel</string>
-  <string name="compass_space_icon_world">World</string>
-  <string name="compass_space_icon_compass">Compass</string>
-  <string name="compass_space_icon_car">Car</string>
-  <string name="compass_space_icon_shopping">Shopping</string>
-  <string name="compass_space_icon_wallet">Wallet</string>
-  <string name="compass_space_icon_finance">Finance</string>
-  <string name="compass_space_icon_science">Science</string>
-  <string name="compass_space_icon_law">Law</string>
-  <string name="compass_space_icon_security">Security</string>
-  <string name="compass_space_icon_private">Private</string>
-  <string name="compass_space_icon_party">Party</string>
-  <string name="compass_space_icon_energy">Energy</string>
+  <!-- SpaceIconUi.kt: a space's icon (docs/design/spaces.md, "Space icons"): no icon, a glyph (labels in SpaceSymbols.kt, from ui/space_glyphs/space_glyphs.json) or an emoji. -->
   <string name="compass_space_icon_none">No icon</string>
   <string name="compass_space_icon_emoji">Emoji</string>
+  <!-- The glyph button, beside the emoji one; it opens the glyph picker. A glyph is a space's symbol (SpaceSymbols.kt). -->
+  <string name="compass_space_glyph_button">More symbols</string>
+  <string name="compass_space_glyph_picker_title">Symbols</string>
+  <!-- Glyphs are searched by their label in the current language and in English, their name and their category. -->
+  <string name="compass_space_glyph_search">Search symbols</string>
+  <string name="compass_space_glyph_no_results">No symbols found</string>
   <!-- Emoji names are searched in English. -->
   <string name="compass_emoji_search">Search emoji</string>
   <string name="compass_emoji_categories">Emoji categories</string>

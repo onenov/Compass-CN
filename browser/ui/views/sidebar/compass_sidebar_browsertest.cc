@@ -46,6 +46,7 @@
 #include "chrome/browser/ui/views/frame/contents_web_view.h"
 #include "chrome/browser/ui/views/frame/custom_corners_background.h"
 #include "chrome/browser/ui/views/frame/multi_contents_view.h"
+#include "chrome/browser/ui/views/frame/multi_contents_view_mini_toolbar.h"
 #include "chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h"
 #include "chrome/browser/ui/views/side_panel/side_panel.h"
 #include "chrome/browser/ui/views/tabs/common/tab_strip_view.h"
@@ -111,6 +112,7 @@
 #include "ui/views/controls/label.h"
 #include "compass/browser/ui/views/sidebar/sidebar_swap.h"
 #include "compass/browser/ui/views/sidebar/sidebar_tint.h"
+#include "compass/browser/ui/views/sidebar/space_icon_image.h"
 #include "compass/browser/ui/views/sidebar/compass_sidebar_view.h"
 #include "compass/browser/ui/webui/sidebar/compass_sidebar_ui.h"
 #include "compass/browser/sidebar/sidebar_store.h"
@@ -126,6 +128,7 @@
 #include "ui/color/color_id.h"
 #include "ui/color/color_provider.h"
 #include "ui/events/event.h"
+#include "components/tabs/public/tab_interface.h"
 #include "ui/events/event_constants.h"
 #include "ui/events/event_utils.h"
 #include "ui/events/keycodes/keyboard_codes.h"
@@ -1770,6 +1773,34 @@ constexpr char kDrag[] = R"(
     return true;
   })($1, $2, $3))";
 
+// An entry's drag carries its id as a type of Compass's own, not as text:
+// an app that takes text would otherwise take the drop, and the entry
+// wouldn't open in a little window there (docs/design/sidebar.md,
+// "Dragging out of the sidebar").
+IN_PROC_BROWSER_TEST_F(CompassSidebarBrowserTest, EntryDragsCarryNoText) {
+  ASSERT_TRUE(ui_test_utils::NavigateToURL(
+      browser(), GURL("data:text/html,<title>One</title>")));
+  content::WebContents* contents = sidebar_contents();
+  ASSERT_EQ(true,
+            content::EvalJs(contents,
+                            content::JsReplace(kWaitForTitles,
+                                               base::ListValue().Append("One"))));
+  EXPECT_EQ(base::ListValue().Append("application/x-compass-sidebar-entry"),
+            content::EvalJs(contents, R"(
+    (() => {
+      const app = document.querySelector('compass-sidebar-app');
+      const row = [...app.shadowRoot.querySelectorAll('.row')]
+          .find(r => r.title === 'One' || r.textContent.trim() === 'One');
+      const init = {bubbles: true, cancelable: true, composed: true,
+                    dataTransfer: new DataTransfer()};
+      row.dispatchEvent(new DragEvent('dragstart', init));
+      const types = [...init.dataTransfer.types];
+      init.dataTransfer.dropEffect = 'move';
+      row.dispatchEvent(new DragEvent('dragend', init));
+      return types;
+    })())"));
+}
+
 // A press that lands while two fingers scroll moves like a drag; the
 // sidebar leaves it to the scroll rather than picking up the row under the
 // pointer. A drag once the scroll has stopped starts as usual.
@@ -1796,6 +1827,8 @@ IN_PROC_BROWSER_TEST_F(CompassSidebarBrowserTest, NoDragMidScroll) {
       const init = {bubbles: true, cancelable: true, composed: true,
                     dataTransfer: new DataTransfer()};
       const started = row.dispatchEvent(new DragEvent('dragstart', init));
+      // Taken: not dropped outside the windows.
+      init.dataTransfer.dropEffect = 'move';
       row.dispatchEvent(new DragEvent('dragend', init));
       return started;
     })($1))";
@@ -1831,8 +1864,10 @@ IN_PROC_BROWSER_TEST_F(CompassSidebarBrowserTest, PinnedCloseUnloadsAtOnce) {
       const root = document.querySelector('compass-sidebar-app').shadowRoot;
       const close = () => root.querySelector('#pinned .close');
       while (!close()) await new Promise(r => setTimeout(r, 20));
-      return close().textContent === '\u2212' &&
-          root.querySelector('#today .close').textContent === '\u00d7';
+      const icon = button => button.querySelector('compass-icon').getAttribute(
+          'name');
+      return icon(close()) === 'minus' &&
+          icon(root.querySelector('#today .close')) === 'close';
     })())"));
   constexpr char kClickPinnedClose[] = R"(
     (async () => {
@@ -1862,7 +1897,8 @@ IN_PROC_BROWSER_TEST_F(CompassSidebarBrowserTest, PinnedCloseUnloadsAtOnce) {
     (() => {
       const close = document.querySelector('compass-sidebar-app').shadowRoot
           .querySelector('#pinned .close');
-      return close.hasAttribute('armed') && close.textContent === '\u00d7';
+      return close.hasAttribute('armed') &&
+          close.querySelector('compass-icon').getAttribute('name') === 'close';
     })())"));
   EXPECT_EQ(model.pinned_root()->children().size(), 1u);
   ASSERT_EQ(true, content::EvalJs(contents, kClickPinnedClose));
@@ -2041,6 +2077,33 @@ IN_PROC_BROWSER_TEST_F(CompassSidebarBrowserTest, DroppingALinkOpensIt) {
   EXPECT_EQ(tabs->GetActiveWebContents()->GetVisibleURL(), url);
   // The sidebar itself didn't navigate.
   EXPECT_EQ(contents->GetLastCommittedURL(), GURL("chrome://compass-sidebar/"));
+}
+
+// The spaces are centered under the sidebar; "+" sits at its trailing edge,
+// on their first row.
+IN_PROC_BROWSER_TEST_F(CompassSidebarBrowserTest, AddSpaceSitsAtTheEnd) {
+  content::WebContents* contents = sidebar_contents();
+  EXPECT_EQ(true, content::EvalJs(contents, R"(
+    new Promise(resolve => {
+      const check = () => {
+        const root = document.querySelector('compass-sidebar-app').shadowRoot;
+        const bar = root.querySelector('#spaces');
+        const add = root.querySelector('#addSpace');
+        const space = root.querySelector('.space');
+        if (!bar || !add || !space || !bar.getBoundingClientRect().width) {
+          setTimeout(check, 50);
+          return;
+        }
+        const b = bar.getBoundingClientRect();
+        const a = add.getBoundingClientRect();
+        const s = space.getBoundingClientRect();
+        const centered = Math.abs((s.left + s.right) / 2 -
+                                  (b.left + b.right) / 2) <= 1;
+        resolve(Math.abs(a.right - b.right) <= 1 && centered &&
+                Math.abs((a.top + a.bottom) / 2 - (s.top + s.bottom) / 2) <= 1);
+      };
+      check();
+    }))"));
 }
 
 IN_PROC_BROWSER_TEST_F(CompassSidebarBrowserTest, SwitchesSpaces) {
@@ -2875,6 +2938,98 @@ IN_PROC_BROWSER_TEST_F(CompassSidebarBrowserTest,
       base::test::RunUntil([] { return !GetSpaceEditorContentsForTesting(); }));
 }
 
+// The space editor's glyph button opens the glyph picker in its place:
+// every glyph of the catalog by category, a search (labels, names and
+// categories), the chosen one Bold. Picking one beyond the row saves
+// "symbol:<name>", the button then shows it, and native menus draw it.
+IN_PROC_BROWSER_TEST_F(CompassSidebarBrowserTest, SpaceEditorPicksAGlyph) {
+  SpaceModel& space = WindowFeatures::From(browser())->space_model();
+  content::WebContents* contents = sidebar_contents();
+  ASSERT_TRUE(OpenSpaceEditor(contents, RightClickSpace(0)));
+
+  // The picker: categories with headings, far more glyphs than the row,
+  // and a search that narrows them; ArrowDown from it reaches the first.
+  EXPECT_EQ(true, InSpaceEditor(R"(
+      (await until(() => root.querySelector('#glyphButton'))).click();
+      const picker = await until(
+          () => root.querySelector('compass-glyph-picker')?.shadowRoot);
+      await until(() => picker.querySelector('.glyph'));
+      if (picker.querySelector('#list').getAttribute('role') !==
+          'radiogroup') return 'no radiogroup';
+      if (picker.querySelectorAll('section h2').length < 10) return 'sections';
+      if (picker.querySelectorAll('.glyph[role="radio"]').length < 200)
+        return 'glyphs';
+      if (picker.querySelectorAll('.glyph[tabindex="0"]').length !== 1)
+        return 'tab stops';
+      const search = picker.querySelector('#search');
+      search.value = 'ghost';
+      search.dispatchEvent(new Event('input', {bubbles: true}));
+      const ghost = await until(() => {
+        const glyphs = picker.querySelectorAll('.glyph');
+        return glyphs.length === 1 && glyphs[0];
+      });
+      if (ghost.dataset.glyph !== 'ghost_smile') return ghost.dataset.glyph;
+      // By category: "Weather" finds the weather glyphs.
+      search.value = 'weather';
+      search.dispatchEvent(new Event('input', {bubbles: true}));
+      await until(() => picker.querySelector('.glyph[data-glyph="cloud_rain"]'));
+      search.value = 'ghost';
+      search.dispatchEvent(new Event('input', {bubbles: true}));
+      await until(() => picker.querySelectorAll('.glyph').length === 1);
+      search.dispatchEvent(new KeyboardEvent(
+          'keydown', {key: 'ArrowDown', bubbles: true, composed: true}));
+      if (picker.activeElement?.dataset.glyph !== 'ghost_smile')
+        return 'focus';
+      picker.activeElement.click();
+      // Back to the editor, whose glyph button shows it, Bold.
+      const button = await until(() => {
+        const button = root.querySelector('#glyphButton');
+        return button?.hasAttribute('selected') && button;
+      });
+      return button.querySelector('compass-icon').getAttribute('name') ===
+          'space-ghost_smile' &&
+          button.querySelector('compass-icon').hasAttribute('filled');)"));
+  ASSERT_TRUE(base::test::RunUntil(
+      [&] { return space.icon() == *SpaceIcon::Symbol("ghost_smile"); }));
+  // Saved and synced as "symbol:ghost_smile".
+  EXPECT_EQ(space.icon().kind(), SpaceIcon::Kind::kSymbol);
+  EXPECT_EQ(space.icon().value(), "ghost_smile");
+
+  // Reopened, the picker shows it chosen: checked, Bold, the tab stop.
+  EXPECT_EQ(true, InSpaceEditor(R"(
+      root.querySelector('#glyphButton').click();
+      const picker = await until(
+          () => root.querySelector('compass-glyph-picker')?.shadowRoot);
+      const chosen = await until(
+          () => picker.querySelector('.glyph[aria-checked="true"]'));
+      return chosen.dataset.glyph === 'ghost_smile' &&
+          chosen.tabIndex === 0 &&
+          chosen.querySelector('compass-icon').hasAttribute('filled');)"));
+
+  // The switcher draws it.
+  EXPECT_EQ(true, content::EvalJs(contents, R"(
+    (async () => {
+      const root = document.querySelector('compass-sidebar-app').shadowRoot;
+      const symbol = () =>
+          root.querySelectorAll('.space')[0].querySelector('.space-symbol');
+      while (symbol()?.getAttribute('name') !== 'space-ghost_smile') {
+        await new Promise(r => setTimeout(r, 20));
+      }
+      return true;
+    })())"));
+
+  // Native menus (the little window's spaces, the context menus) draw it
+  // from the glyph table; a name this build doesn't know draws nothing.
+  const ui::ImageModel image = GetSpaceIconImage(space.icon(), 16);
+  EXPECT_TRUE(image.IsVectorIcon());
+  ASSERT_FALSE(image.GetVectorIcon().is_empty());
+  EXPECT_STREQ(image.GetVectorIcon().vector_icon()->name,
+               "compass_space_ghost_smile");
+  EXPECT_EQ(image.Size(), gfx::Size(16, 16));
+  EXPECT_TRUE(
+      GetSpaceIconImage(*SpaceIcon::Symbol("no_such_glyph"), 16).IsEmpty());
+}
+
 // The space editor's Theme opens the theme editor in its place: the palette
 // (colors, then gradients and any color), the pad's dots and their count,
 // the intensity wave, the grain dial and the mode; Esc goes back, then
@@ -3066,6 +3221,47 @@ IN_PROC_BROWSER_TEST_F(CompassSidebarBrowserTest, FolderCollapseIsShared) {
                                   content::JsReplace(kWaitForFolder, false)));
   EXPECT_EQ(true, content::EvalJs(second_contents,
                                   content::JsReplace(kWaitForFolder, false)));
+}
+
+// Folder colors and compact favorites (#35): the page draws a folder in its
+// color, and favorites smaller with the setting on.
+IN_PROC_BROWSER_TEST_F(CompassSidebarBrowserTest, FolderColorsAndCompactFavorites) {
+  SpaceModel& model = WindowFeatures::From(browser())->space_model();
+  SidebarNode* folder = model.AddFolder(model.pinned_root(), 0, u"Work");
+  model.SetFolderColor(folder, 5);
+  content::WebContents* contents = sidebar_contents();
+  ASSERT_EQ(true, content::EvalJs(
+                      contents, content::JsReplace(kWaitForFolder, false)));
+  // The folder's icon in red (#ef4444), drawn at full strength.
+  EXPECT_EQ("rgb(239, 68, 68)", content::EvalJs(contents, R"(
+    new Promise(resolve => {
+      const look = () => {
+        const icon = document.querySelector('compass-sidebar-app').shadowRoot
+            .querySelector('.folder-icon[colored]');
+        if (icon) {
+          resolve(getComputedStyle(icon).color);
+        } else {
+          setTimeout(look, 50);
+        }
+      };
+      look();
+    }))"));
+
+  browser()->GetProfile()->GetPrefs()->SetBoolean(prefs::kCompactFavorites,
+                                                   true);
+  EXPECT_EQ(true, content::EvalJs(contents, R"(
+    new Promise(resolve => {
+      const look = () => {
+        const favorites = document.querySelector('compass-sidebar-app')
+            .shadowRoot.querySelector('#favorites');
+        if (favorites && favorites.hasAttribute('compact')) {
+          resolve(true);
+        } else {
+          setTimeout(look, 50);
+        }
+      };
+      look();
+    }))"));
 }
 
 // Right-clicks the first element matching selector $1 in the sidebar page,
@@ -3612,6 +3808,194 @@ IN_PROC_BROWSER_TEST_F(CompassSidebarBrowserTest, SplitsOfFourShowSideBySide) {
   model.Unsplit(split);
   ASSERT_TRUE(base::test::RunUntil([&] { return !view->IsInSplitView(); }));
   EXPECT_EQ(shown().size(), 1u);
+}
+
+// Split layouts (docs/design/sidebar.md, "Split layouts", issue #33): a
+// split of four stacked, then in a grid, sized as its entry says; down to
+// three, two above one across the bottom.
+IN_PROC_BROWSER_TEST_F(CompassSidebarBrowserTest, SplitsShowStackedAndAsGrid) {
+  using Layout = SidebarNode::SplitLayout;
+  content::WebContents* contents = sidebar_contents();
+  OpenThreeTabs(browser(), contents);
+  ASSERT_TRUE(ui_test_utils::NavigateToURLWithDisposition(
+      browser(), GURL("data:text/html,<title>Four</title>"),
+      WindowOpenDisposition::kNewForegroundTab,
+      ui_test_utils::BROWSER_TEST_WAIT_FOR_LOAD_STOP));
+  SpaceModel& model = WindowFeatures::From(browser())->space_model();
+  ASSERT_TRUE(base::test::RunUntil(
+      [&] { return model.today_root()->children().size() == 4u; }));
+  BrowserView* browser_view = BrowserView::GetBrowserViewForBrowser(browser());
+  MultiContentsView* view = browser_view->multi_contents_view();
+  // The panes that show, in the split's order.
+  auto shown = [&] {
+    std::vector<ContentsContainerView*> panes;
+    for (ContentsContainerView* pane : view->contents_container_views()) {
+      if (pane->GetVisible() && pane->contents_view()->web_contents()) {
+        panes.push_back(pane);
+      }
+    }
+    return panes;
+  };
+  SidebarNode* split = model.Split(model.today_root()->children()[0].get(),
+                                   model.today_root()->children()[1].get());
+  model.Split(split, model.today_root()->children()[1].get());
+  model.Split(split, model.today_root()->children()[1].get());
+  ASSERT_TRUE(base::test::RunUntil([&] { return shown().size() == 4u; }));
+
+  // Stacked: each a fair share of the height, across the whole width.
+  model.SetSplitLayout(split, Layout::kStacked);
+  views::test::RunScheduledLayout(browser_view);
+  std::vector<ContentsContainerView*> panes = shown();
+  ASSERT_EQ(panes.size(), 4u);
+  for (size_t i = 0; i < panes.size(); ++i) {
+    EXPECT_GT(panes[i]->height(), view->height() / 8);
+    EXPECT_GT(panes[i]->width(), view->width() / 2);
+    if (i > 0) {
+      EXPECT_LE(panes[i - 1]->bounds().bottom(), panes[i]->y());
+    }
+  }
+
+  // A grid, its first column 30% wide and its first row 60% high.
+  model.SetSplitLayout(split, Layout::kGrid, {30, 60});
+  views::test::RunScheduledLayout(browser_view);
+  panes = shown();
+  ASSERT_EQ(panes.size(), 4u);
+  EXPECT_EQ(panes[0]->y(), panes[1]->y());
+  EXPECT_LT(panes[0]->bounds().right(), panes[1]->x());
+  EXPECT_LT(panes[0]->bounds().bottom(), panes[2]->y());
+  EXPECT_EQ(panes[2]->y(), panes[3]->y());
+  EXPECT_EQ(panes[0]->x(), panes[2]->x());
+  EXPECT_LT(panes[0]->width(), panes[1]->width());
+  EXPECT_GT(panes[0]->height(), panes[2]->height());
+
+  // Three: two above one across the bottom.
+  browser()->tab_strip_model()->CloseWebContentsAt(
+      browser()->tab_strip_model()->GetIndexOfWebContents(
+          panes[3]->contents_view()->web_contents()),
+      CLOSE_NONE);
+  ASSERT_TRUE(base::test::RunUntil([&] { return shown().size() == 3u; }));
+  views::test::RunScheduledLayout(browser_view);
+  panes = shown();
+  EXPECT_EQ(panes[0]->y(), panes[1]->y());
+  EXPECT_LT(panes[0]->bounds().bottom(), panes[2]->y());
+  EXPECT_GT(panes[2]->width(), panes[0]->width() + panes[1]->width());
+  EXPECT_EQ(split->split_layout(), Layout::kGrid);
+}
+
+// A pane dragged by its mini toolbar onto another pane (issue #33): side by
+// side, it goes before or after that pane; in a grid, the two swap.
+IN_PROC_BROWSER_TEST_F(CompassSidebarBrowserTest, DraggingAPaneMovesIt) {
+  content::WebContents* contents = sidebar_contents();
+  OpenThreeTabs(browser(), contents);
+  SpaceModel& model = WindowFeatures::From(browser())->space_model();
+  BrowserView* browser_view = BrowserView::GetBrowserViewForBrowser(browser());
+  MultiContentsView* view = browser_view->multi_contents_view();
+  SidebarNode* split = model.Split(model.today_root()->children()[0].get(),
+                                   model.today_root()->children()[1].get());
+  model.Split(split, model.today_root()->children()[1].get());
+  ASSERT_TRUE(base::test::RunUntil([&] {
+    size_t count = 0;
+    for (ContentsContainerView* pane : view->contents_container_views()) {
+      count += pane->GetVisible() && pane->contents_view()->web_contents();
+    }
+    return count == 3u;
+  }));
+  views::test::RunScheduledLayout(browser_view);
+  auto container_of = [&](const SidebarNode* pane) -> ContentsContainerView* {
+    for (ContentsContainerView* container : view->contents_container_views()) {
+      content::WebContents* page = container->contents_view()->web_contents();
+      if (container->GetVisible() && page &&
+          WindowFeatures::From(browser())->tab_strip_bridge().GetShownNode(
+              tabs::TabInterface::GetFromContents(page)) == pane) {
+        return container;
+      }
+    }
+    return nullptr;
+  };
+  // Drags |pane| by its toolbar to |fraction| across |onto|'s width.
+  auto drag = [&](const SidebarNode* pane, const SidebarNode* onto,
+                  double fraction) {
+    ContentsContainerView* from = container_of(pane);
+    ContentsContainerView* to = container_of(onto);
+    ASSERT_TRUE(from && to);
+    views::View* toolbar = from->mini_toolbar();
+    ASSERT_TRUE(toolbar);
+    gfx::Point target(to->x() + to->width() * fraction, to->y() + 20);
+    views::View::ConvertPointToTarget(view, toolbar, &target);
+    const gfx::Point start(2, 2);
+    toolbar->OnMousePressed(ui::MouseEvent(
+        ui::EventType::kMousePressed, start, start, base::TimeTicks::Now(),
+        ui::EF_LEFT_MOUSE_BUTTON, ui::EF_LEFT_MOUSE_BUTTON));
+    for (const gfx::Point& point : {start + gfx::Vector2d(10, 0), target}) {
+      toolbar->OnMouseDragged(ui::MouseEvent(
+          ui::EventType::kMouseDragged, point, point, base::TimeTicks::Now(),
+          ui::EF_LEFT_MOUSE_BUTTON, 0));
+    }
+    toolbar->OnMouseReleased(ui::MouseEvent(
+        ui::EventType::kMouseReleased, target, target, base::TimeTicks::Now(),
+        ui::EF_LEFT_MOUSE_BUTTON, ui::EF_LEFT_MOUSE_BUTTON));
+  };
+  SidebarNode* a = split->children()[0].get();
+  SidebarNode* b = split->children()[1].get();
+  SidebarNode* c = split->children()[2].get();
+
+  // The first onto the right half of the last: after it.
+  drag(a, c, 0.75);
+  EXPECT_EQ(split->children()[0].get(), b);
+  EXPECT_EQ(split->children()[1].get(), c);
+  EXPECT_EQ(split->children()[2].get(), a);
+  ASSERT_TRUE(base::test::RunUntil([&] {
+    views::test::RunScheduledLayout(browser_view);
+    ContentsContainerView* first = container_of(b);
+    ContentsContainerView* last = container_of(a);
+    return first && last && first->x() < last->x();
+  }));
+
+  // In a grid, the two swap.
+  model.SetSplitLayout(split, SidebarNode::SplitLayout::kGrid);
+  views::test::RunScheduledLayout(browser_view);
+  drag(a, b, 0.25);
+  EXPECT_EQ(split->children()[0].get(), a);
+  EXPECT_EQ(split->children()[1].get(), c);
+  EXPECT_EQ(split->children()[2].get(), b);
+}
+
+// In the sidebar, a split picked up by a pane and dropped on another pane
+// of its own row moves that pane there (issue #33).
+IN_PROC_BROWSER_TEST_F(CompassSidebarBrowserTest, DroppingAPaneOnItsSplitMovesIt) {
+  content::WebContents* contents = sidebar_contents();
+  OpenThreeTabs(browser(), contents);
+  SpaceModel& model = WindowFeatures::From(browser())->space_model();
+  SidebarNode* split = model.Split(model.today_root()->children()[0].get(),
+                                   model.today_root()->children()[1].get());
+  model.Split(split, model.today_root()->children()[1].get());
+  const std::u16string first = split->children()[0]->title();
+  ASSERT_EQ(true, content::EvalJs(contents, R"(
+    (async () => {
+      const root = document.querySelector('compass-sidebar-app').shadowRoot;
+      let panes;
+      while ((panes = root.querySelectorAll('#today .split .pane')).length !==
+             3) {
+        await new Promise(r => setTimeout(r, 20));
+      }
+      const row = panes[0].closest('.row');
+      const from = panes[0].getBoundingClientRect();
+      const to = panes[2].getBoundingClientRect();
+      const at = (rect, fraction) => ({
+        bubbles: true, cancelable: true, composed: true,
+        dataTransfer: new DataTransfer(),
+        clientX: rect.left + rect.width * fraction,
+        clientY: rect.top + rect.height / 2,
+      });
+      row.dispatchEvent(new DragEvent('dragstart', at(from, 0.5)));
+      panes[2].dispatchEvent(new DragEvent('dragover', at(to, 0.75)));
+      panes[2].dispatchEvent(new DragEvent('drop', at(to, 0.75)));
+      row.dispatchEvent(new DragEvent('dragend', at(to, 0.75)));
+      return true;
+    })())"));
+  ASSERT_TRUE(base::test::RunUntil(
+      [&] { return split->children()[2]->title() == first; }));
+  EXPECT_EQ(split->children().size(), 3u);
 }
 
 IN_PROC_BROWSER_TEST_F(CompassSidebarBrowserTest, DropOnATabSplitsThem) {

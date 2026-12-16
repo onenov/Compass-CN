@@ -321,6 +321,28 @@ void SpacesBridge::Unsplit(JNIEnv* env, const std::string& split_id) {
   }
 }
 
+void SpacesBridge::SetSplitLayout(JNIEnv* env,
+                                  const std::string& split_id,
+                                  int32_t layout,
+                                  const std::vector<int32_t>& share_tenths) {
+  SidebarNode* split = spaces_->FindNode(base::Uuid::ParseLowercase(split_id));
+  if (split && split->type() != SidebarNode::Type::kSplit) {
+    split = split->parent();
+  }
+  if (!split || split->type() != SidebarNode::Type::kSplit || layout < 0 ||
+      layout > static_cast<int32_t>(SidebarNode::SplitLayout::kGrid)) {
+    return;
+  }
+  std::vector<double> shares;
+  for (int32_t tenths : share_tenths) {
+    shares.push_back(tenths / 10.0);
+  }
+  if (SpaceModel* space = spaces_->list().FindSpaceOf(split)) {
+    space->SetSplitLayout(split, static_cast<SidebarNode::SplitLayout>(layout),
+                          std::move(shares));
+  }
+}
+
 void SpacesBridge::RemoveNode(JNIEnv* env, const std::string& node_id) {
   SidebarNode* node = spaces_->FindNode(base::Uuid::ParseLowercase(node_id));
   if (!node) {
@@ -372,6 +394,23 @@ void SpacesBridge::UndoFolderName(JNIEnv* env, const std::string& folder_id) {
   }
   if (SpaceModel* space = spaces_->list().FindSpaceOf(node)) {
     space->UndoFolderName(node);
+  }
+}
+
+void SpacesBridge::SetFolderColor(JNIEnv* env,
+                                  const std::string& folder_id,
+                                  int32_t color) {
+  SidebarNode* node =
+      spaces_->FindNode(base::Uuid::ParseLowercase(folder_id));
+  if (!node || node->type() != SidebarNode::Type::kFolder) {
+    return;
+  }
+  SpaceList& list = spaces_->list();
+  SpaceModel* space = list.favorites().Contains(node) ? &list.favorites()
+                                                       : list.FindSpaceOf(node);
+  if (space) {
+    space->SetFolderColor(node,
+                          IsFolderColor(color) ? color : kFolderColorNone);
   }
 }
 

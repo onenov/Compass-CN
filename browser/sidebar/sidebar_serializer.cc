@@ -58,8 +58,18 @@ constexpr char kUrlKey[] = "url";
 constexpr char kChildrenKey[] = "children";
 constexpr char kLastActiveKey[] = "last_active";
 constexpr char kCollapsedKey[] = "collapsed";
+// Folders: present only with a color, its palette index
+// (SidebarNode::color()).
+constexpr char kFolderColorKey[] = "color";
 // Present (true) only for a tab tree (SidebarNode::tab_tree()).
 constexpr char kTabTreeKey[] = "tab_tree";
+// Splits: present only when not side by side (SidebarNode::split_layout()).
+constexpr char kSplitLayoutKey[] = "layout";
+constexpr char kSplitLayoutStacked[] = "stacked";
+constexpr char kSplitLayoutGrid[] = "grid";
+// Splits: present only when resized, the panes' sizes in percent
+// (SidebarNode::split_shares()).
+constexpr char kSplitSharesKey[] = "shares";
 constexpr char kCustomTitleKey[] = "custom_title";
 constexpr char kMutedKey[] = "muted";
 constexpr char kSavedUrlKey[] = "saved_url";
@@ -205,6 +215,9 @@ std::optional<base::DictValue> SerializeNode(const SidebarNode& node,
       if (node.collapsed()) {
         dict.Set(kCollapsedKey, true);
       }
+      if (IsFolderColor(node.color())) {
+        dict.Set(kFolderColorKey, node.color());
+      }
       if (node.tab_tree()) {
         dict.Set(kTabTreeKey, true);
       }
@@ -228,6 +241,23 @@ std::optional<base::DictValue> SerializeNode(const SidebarNode& node,
       break;
     case SidebarNode::Type::kSplit:
       dict.Set(kTypeKey, kSplit);
+      switch (node.split_layout()) {
+        case SidebarNode::SplitLayout::kSideBySide:
+          break;
+        case SidebarNode::SplitLayout::kStacked:
+          dict.Set(kSplitLayoutKey, kSplitLayoutStacked);
+          break;
+        case SidebarNode::SplitLayout::kGrid:
+          dict.Set(kSplitLayoutKey, kSplitLayoutGrid);
+          break;
+      }
+      if (!node.split_shares().empty()) {
+        base::ListValue shares;
+        for (double share : node.split_shares()) {
+          shares.Append(share);
+        }
+        dict.Set(kSplitSharesKey, std::move(shares));
+      }
       break;
     case SidebarNode::Type::kRoot:
       NOTREACHED();
@@ -382,6 +412,8 @@ bool DeserializeNode(const base::DictValue& dict,
       }
     }
     model.SetCollapsed(folder, dict.FindBool(kCollapsedKey).value_or(false));
+    model.SetFolderColor(folder,
+                         dict.FindInt(kFolderColorKey).value_or(kFolderColorNone));
     if (const std::string* source = dict.FindString(kNameSourceKey)) {
       if (*source == kNameSourceOpener) {
         model.SetNameSource(folder, SidebarNode::NameSource::kOpener);
@@ -438,6 +470,21 @@ bool DeserializeNode(const base::DictValue& dict,
     for (const base::DictValue* pane : panes) {
       AddSavedTab(*pane, model, split, split->children().size());
     }
+    SidebarNode::SplitLayout layout = SidebarNode::SplitLayout::kSideBySide;
+    if (const std::string* saved = dict.FindString(kSplitLayoutKey)) {
+      if (*saved == kSplitLayoutStacked) {
+        layout = SidebarNode::SplitLayout::kStacked;
+      } else if (*saved == kSplitLayoutGrid) {
+        layout = SidebarNode::SplitLayout::kGrid;
+      }
+    }
+    std::vector<double> shares;
+    if (const base::ListValue* saved = dict.FindList(kSplitSharesKey)) {
+      for (const base::Value& share : *saved) {
+        shares.push_back(share.GetIfDouble().value_or(0));
+      }
+    }
+    model.SetSplitLayout(split, layout, std::move(shares));
     return true;
   }
   return false;

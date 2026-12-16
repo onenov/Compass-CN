@@ -7,7 +7,9 @@
 
 #include <optional>
 
+#include "ui/gfx/geometry/point.h"
 #include "ui/gfx/geometry/rect.h"
+#include "ui/gfx/native_ui_types.h"
 
 namespace views {
 class Widget;
@@ -39,6 +41,12 @@ void KeepOtherWindowsBehind(views::Widget* little, const OpenerWindow& opener);
 // window. Not once another Compass window has been key (the user went on in
 // Compass, or "Open in" moved the page to a space).
 void ReturnToOpenerOnClose(views::Widget* little, const OpenerWindow& opener);
+
+// The window on top at |point| (screen coordinates) if it's a visible
+// Compass window, else null: another app's window, the desktop, or a
+// Compass window hidden under another app's or on another desktop (Space)
+// isn't.
+gfx::NativeWindow GetCompassWindowOnTopAt(const gfx::Point& point);
 
 }  // namespace compass
 

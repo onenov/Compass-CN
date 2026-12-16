@@ -44,8 +44,14 @@ and close it, or keep it and move it into a space.
   onto another or from the menu.
 - The page isn't in the sidebar while it's in a little window; it becomes
   an entry when it moves into a space.
-- A sidebar entry dragged out of the windows opens in a little window where
-  it's dropped ([sidebar.md](sidebar.md), "Dragging out of the windows").
+- A sidebar entry dragged out of the sidebar (onto a page, another app or
+  the desktop) opens in a little window centered on the display it's
+  dropped on ([sidebar.md](sidebar.md), "Dragging out of the sidebar").
+- Over a full-screen app (or a full-screen Compass window), a little window
+  opens in that app's Space, on top of it, as picture-in-picture does,
+  instead of macOS switching to a desktop
+  (`Widget::SetCanAppearInExistingFullscreenSpaces()`). It can't go full
+  screen itself.
 - Links that open a new tab go to the last active window, as from any
   popup. Extensions work in the page (content scripts, permissions,
   downloads); the window has no extension buttons.
@@ -123,9 +129,9 @@ mix) opens as upstream does.
   `ui::SimpleMenuModel` of the profile's `SpaceList`; same-profile spaces
   only (a WebContents can't change profile). Each item shows its space's
   icon (`GetSpaceIconImage()`, `views/sidebar/space_icon_image.h`): a
-  symbol as a vector icon made at run time from `space_icons.ts`'s path
-  (embedded with `build/embed_text.py`, parsed by `SkParsePath`; macOS
-  menus show it as a template image), an emoji drawn into an image.
+  glyph as a vector icon from `space_glyphs_table.h` (generated from the
+  glyph catalog, made into a `gfx::VectorIcon` once; macOS menus show it
+  as a template image), an emoji drawn into an image.
 - Cmd+Option+N: `kNewLittleWindowCommand` (`compass_command_ids.h`, 39950,
   outside upstream's IDs) in the shortcuts outside the main menu
   (`AdjustShortcutsNotInMenu()`); `IDC_NEW_SPLIT_TAB` loses its key

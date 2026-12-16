@@ -45,6 +45,15 @@ struct LiveSource {
   std::string plugin_sha256;
 };
 
+// A folder's colors, the space palette's (SpaceColor) without grey, numbered
+// as CompassSpace.color in compass_spaces_specifics.proto.
+inline constexpr int kFolderColorNone = 0;
+inline constexpr int kFolderColorFirst = 2;  // blue
+inline constexpr int kFolderColorLast = 8;   // green
+constexpr bool IsFolderColor(int color) {
+  return color >= kFolderColorFirst && color <= kFolderColorLast;
+}
+
 // One node in a space's sidebar tree. Nodes are created and changed only
 // through SpaceModel, which enforces the tree's invariants.
 class SidebarNode {
@@ -56,6 +65,18 @@ class SidebarNode {
     kTab,
     // One sidebar entry that shows its child tabs (panes) side by side.
     kSplit,
+  };
+
+  // How a split's panes are laid out (docs/design/sidebar.md, "Split
+  // layouts"). Saved and synced.
+  enum class SplitLayout {
+    // In a row.
+    kSideBySide,
+    // In a column, one above the other.
+    kStacked,
+    // In two rows: two panes in each, or two above one that spans the
+    // split. Splits of two panes show side by side.
+    kGrid,
   };
 
   // Where a folder's name came from (docs/design/ai-sidebar.md, "Names for
@@ -124,12 +145,25 @@ class SidebarNode {
   // Whether a folder shows only its own row. Shared by every window, and
   // saved. False for other nodes.
   bool collapsed() const { return collapsed_; }
+  // A folder's color (#35, docs/design/sidebar.md, "Folder colors"): a
+  // palette index as CompassSpace.color numbers them, 2 blue to 8 green
+  // (kFolderColor*), or 0 for none. Saved and synced. 0 for other nodes.
+  int color() const { return color_; }
   // Whether a folder is a tab tree (docs/design/sidebar.md, "Tree-style
   // tabs"): drawn as its first entry, a tab or a split, with the rest of its
   // entries (the tabs opened from it) under that one, and no row of its own.
   // Saved and synced; a client that doesn't know it shows a plain folder.
   // False for other nodes.
   bool tab_tree() const { return tab_tree_; }
+  // A split's layout, as chosen; kSideBySide for other nodes. See
+  // GetSplitLayout() (split_layout.h) for the one it shows.
+  SplitLayout split_layout() const { return split_layout_; }
+  // A split's pane sizes, in percent, by place: one per pane in a row or a
+  // column, the first column's width and the first row's height in a grid.
+  // Empty for equal sizes, and for other nodes. Kept when panes come or
+  // go, but then ignored until they match again (see GetSplitFractions()).
+  // Saved and synced.
+  const std::vector<double>& split_shares() const { return split_shares_; }
   // Whether a tab is muted: its live tab is, and it will be when it next
   // opens. Follows the live tab's mute state, and saved. False for other
   // nodes (docs/design/sidebar.md, "Sound").
@@ -175,7 +209,10 @@ class SidebarNode {
   std::u16string saved_title_;
   base::Time last_active_;
   bool collapsed_ = false;
+  int color_ = 0;
   bool tab_tree_ = false;
+  SplitLayout split_layout_ = SplitLayout::kSideBySide;
+  std::vector<double> split_shares_;
   bool muted_ = false;
   std::optional<LiveSource> live_source_;
   base::Time live_refreshed_;

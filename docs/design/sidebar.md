@@ -542,18 +542,35 @@ file URLs only). The entry opens in the foreground. The document takes every
 drag that no drop target took, with `dropEffect = 'none'`, so nothing
 navigates the sidebar's own page.
 
-**Dragging out of the windows.** An entry dropped outside every Compass
-window opens there, in a little window ([little-window.md](little-window.md))
-whose bar is under the pointer (within its display). A live tab moves as
+**Dragging out of the sidebar.** An entry dropped anywhere but on a
+sidebar, over a page (its own window's too), another app or the desktop,
+opens in a little window ([little-window.md](little-window.md)) centered
+on the display it's dropped on. A live tab moves as
 it is, as when a little window's page moves the other way; an unloaded
 entry's page loads there.
 
-- The page: a drag that ends (`dragend`) with `dropEffect` `'none'` and an
-  entry still being dragged (a drop on the sidebar ends the drag first)
-  calls `PageHandler.DropNodeOutside(id)`.
-- The handler reads the pointer (`display::Screen::GetCursorScreenPoint()`)
-  and does nothing if it's over a Compass window that shows
-  (`IsOutsideCompassWindows()`), or for a folder, a split or a pane.
+- The page: the drag carries the entry's id as
+  `application/x-compass-sidebar-entry`, not as text, so no other app (a
+  text editor, a chat) takes the drop. A drag that ends (`dragend`) with
+  `dropEffect` `'none'` and an entry still being dragged (a drop on the
+  sidebar ends the drag first) calls `PageHandler.DropNodeOutside(id, x,
+  y)` with the event's `clientX` and `clientY`.
+- The handler adds them to the sidebar's origin on screen (it's always at
+  100%) for the drop point. Not the pointer at the call: macOS slides a
+  refused drag's image back first, and the pointer may have moved on. Not
+  the event's `screenX` and `screenY`, which macOS flips by the wrong
+  display's height on a second display.
+- It does nothing if a Compass sidebar is on top there
+  (`IsOverCompassSidebar()`: the window on top, of any app, is a Compass
+  window, and a `CompassSidebarView` in it shows at the point), or for a
+  folder, a split or a pane. On top, not any Compass window whose bounds
+  hold the point: one under another app's window, or on another desktop
+  (macOS Space, Windows virtual desktop), would make a drop there do
+  nothing. macOS asks the window server
+  (`+[NSWindow windowNumberAtPoint:belowWindowWithWindowNumber:]`),
+  Windows `WindowFromPoint()`'s top-level window, Linux
+  `display::Screen::GetWindowAtScreenPoint()` (X11 knows the stacking;
+  Wayland only the window under the pointer, if it's Compass's).
 - A live tab, in this window or another one showing the space, leaves
   through its window's `TabStripBridge::ReleaseTab()`: the strip removal
   isn't mirrored (no placeholder), and the node goes as if the tab had
@@ -563,8 +580,17 @@ entry's page loads there.
   new little window.
 - An unloaded Today entry is removed, and its URL opens in a new little
   window (`OpenLittleWindowAt()`); a pinned one or a favorite stays.
-- A drag cancelled with Esc outside the windows can't be told from a drop
-  there, so it opens a little window too.
+- The little window stays in front. On macOS, Chromium runs a page's drop
+  even when the page refused it, and then brings the page's window to the
+  front (`WebDragBookmarkHandlerMac::OnDrop()`), racing with the sidebar's
+  `dragend`: not for a sidebar entry (`web_drag_dest_mac.mm`, patches/).
+  A window left on its empty page opens the command bar, which shows
+  without taking the activation while its window isn't active
+  (`CommandBarBubble::ShowUI()`): a key child window would bring its window
+  to the front.
+- A drag cancelled with Esc outside the sidebar can't be told from a drop
+  there, so it opens a little window too. So does a drop on a page that
+  takes nothing; a page that takes any drop (a drop zone) keeps it.
 
 Hover cards and keyboard navigation came later (see their sections).
 
@@ -572,7 +598,8 @@ Hover cards and keyboard navigation came later (see their sections).
 sidebar, that resizing and collapsing work, and that a dropped link opens
 in Pinned without navigating the sidebar; `ReleasingATabRemovesItsTodayNode`,
 `ReleasingAPinnedTabUnloadsItsEntry` and
-`LittleWindowBrowserTest.DraggedOutTabMovesThere` for dragging out.
+`LittleWindowBrowserTest.DraggedOutTabMovesThere` and
+`EntryDragsCarryNoText` for dragging out.
 
 ## Today auto-archive
 
@@ -967,7 +994,7 @@ an entry's menu under its row.
 | Today tab | Copy Link, Duplicate, Reload, Mute Tab, Hibernate Tab · Pin, Add to Favorites, Move to Space ▸ · Close Tab |
 | Pinned tab | Copy Link, Duplicate, Use This Page as Pinned URL, Back to Pinned URL, Reload, Mute Tab, Hibernate Tab · Unpin, Add to Favorites, Move to Space ▸ · Close Tab, Remove from Pinned |
 | Favorite | Copy Link, Duplicate, Use This Page as Favorite URL, Back to Favorite URL, Reload, Mute Tab, Hibernate Tab · Close Tab, Remove from Favorites |
-| Folder | New Folder, Rename, Undo Name or Suggest a Name (Claude, docs/design/ai-sidebar.md), Move to Space ▸ · Delete Folder |
+| Folder | New Folder, Rename, Color ▸ ("Folder colors"), Undo Name or Suggest a Name (Claude, docs/design/ai-sidebar.md), Move to Space ▸ · Delete Folder |
 | Split | Pin or Unpin, Move to Space ▸ · Close Split |
 | Pane | Copy Link, Reload, Mute Tab, Hibernate Tab · Close Tab |
 
@@ -1096,21 +1123,59 @@ restart (issue #11).
   every row, pane and tile of that page loads it again on the next render.
   `chrome://favicon2` ignores parameters it doesn't know.
 
+## Folder colors
+
+#35 ("Colored folders like Dia"): a folder can have one of the space
+palette's colors (blue, purple, pink, red, orange, yellow, green), or none.
+
+- **Model.** `SidebarNode::color()`, the palette index as
+  `CompassSpace.color` numbers them (2 blue to 8 green; 0 none),
+  `SpaceModel::SetFolderColor()`; `FolderColorToSpaceColor()` gives the
+  color. Saved as the folder's `"color"` (only with one); synced as
+  `CompassNode.color` (field 20, absent for none), also in rooms. A client
+  that predates it leaves the field as received; an unknown index is none.
+- **Desktop.** The folder's menu has **Color ▸**: None, then the seven
+  colors, each with a folder in its color, the folder's own checked
+  (`NodeMenu::AddFolderColor()`, `kFolderColorFirst` + index). The page
+  gets `Node.color` as `#rrggbb` and draws the folder's icon in it, filled
+  (`.folder-icon[colored]`: Solar's Bold folder instead of the Linear one).
+- **iOS and Android.** The same menu (iOS a Color submenu, Android
+  "Color…" in the long-press menu) and a folder glyph in the color
+  (ios.md; android.md, "Folder colors").
+- Live folders have none: their icon is their source's.
+- **Tests:** `SidebarSerializerTest.RoundTripsFolderColors`,
+  `CompassSpacesSyncBridgeTest.FolderColorsSync`,
+  `SidebarPageHandlerTest.FolderColors`; iOS `FolderColorTests`,
+  `FolderColorSyncTests`; Android `SidebarStateTest.readsFolderColors`.
+
 ## Now playing
 
 Goal: as in Arc, a tab that plays media (or paused it) and isn't on screen
 gets a "now playing" widget at the bottom of the sidebar, above the space
-switcher: the tab's icon, previous, play/pause, next and a speaker. Several
-tabs, several widgets, stacked. Its title row (the media's title, a
-picture-in-picture button and ×) shows when the pointer is on it, and on
-every widget when there are several, to tell them apart.
+switcher. Several tabs, several widgets, stacked. Since Discord "UI
+Refresh" idea 6 (a clip of another browser's player), one row: the tab's
+icon, the media's title with the site under it, a level meter whose four
+bars bounce while it plays (flat paused or muted; still with reduced
+motion), previous and next only when the site handles them, play/pause
+(the two glyphs cross-fade with a turn) and a speaker. Picture in picture
+and × sit in a small pill over the card's top right corner while the
+pointer is on it. The card comes in from below with a little spring.
+While the pointer is on the card, a volume slider slides open under it:
+the tab's own volume, which scales every `<video>` and `<audio>` of the
+tab (frames of other sites included) on top of the page's own volume, so
+the site's control keeps its level. It's Chromium's ducking multiplier,
+times the tab's (`MediaSession::SetUserVolumeMultiplier()`, a patch), and
+lasts as long as the tab. Web Audio doesn't go through it, so once the
+page plays sound with an `AudioContext` the slider hides until the page
+changes (`WebContentsObserver::AudioContextPlaybackStarted`); it also hides
+while muted. The speaker mutes, as before.
 
 - `NowPlayingTracker` (`browser/ui/webui/sidebar/`), one per sidebar page,
   finds media sessions through the audio focus manager (every session that
   ever requests focus, so a tab is watched only once it plays) and follows
   each with a `MediaSessionObserver` (state, title, actions), a
-  `WebContentsObserver` (muting, title) and its tab's visibility and
-  insert/detach callbacks, until its contents go. Not until its focus
+  `WebContentsObserver` (muting, title, Web Audio) and its tab's
+  visibility and insert/detach callbacks, until its contents go. Not until its focus
   request is released: pausing from the widget abandons focus, and the
   paused widget must stay. Updates are coalesced in a posted task.
 - A session shows in a window if it's the profile's, controllable, not
@@ -1126,7 +1191,7 @@ every widget when there are several, to tell them apart.
   previous/next track and picture-in-picture through
   `content::MediaSession`; mute through `SetTabAudioMuted()` as the
   speakers do; the icon and the title show the tab (`RevealParkedTab()` for a
-  parked one). Previous and next are dimmed unless the site handles them;
+  parked one). Previous and next show only when the site handles them;
   the picture-in-picture button shows only when the session offers it.
 - Muting a tab takes its players out of its media session (Chromium's
   rule), which goes inactive. Its widget stays, as the session last was,
@@ -1281,11 +1346,8 @@ side by side. The bridge keeps the two in step (`TabStripBridge`):
 patches extend it (patches/README.md): `TabStripModel::AddToNewSplit()`
 takes up to four tabs, and `MultiContentsView` has four contents
 containers and three resize areas (`kMaxPanes`). A split shows its
-panes in a row (side by side) or a column (stacked: the pane menu's
-orientation toggle), each the same size until a resize area between two
-of them is dragged; the shares stay with the split while other tabs show
-(`MultiContentsView::pane_sizes_`, by split, not saved). A click (focus) in any
-pane makes it the active tab. Two panes work exactly as upstream's.
+panes as its layout says (see "Split layouts" below). A click (focus) in
+any pane makes it the active tab. Two panes work as upstream's.
 
 The context menu has "Open in Split View" on an entry that can go next to
 the window's active entry (it splits them and shows the split), and
@@ -1304,18 +1366,76 @@ to the active entry's split the same way, at its end.
 A split's row holds its panes side by side, so four panes share the
 sidebar's width (favicons, and as much of each title as fits).
 
-Not yet: dragging onto the page itself, a grid of four, and the upstream
-split's layout and shares (not saved).
+Not yet: dragging a sidebar entry onto the page itself.
+
+### Split layouts
+
+Issue #33. A split's entry keeps its layout and its panes' sizes, saved
+and synced, so every device lays it out alike (`SidebarNode::split_layout()`,
+`split_shares()`; the rules in `split_layout.h`, `SplitLayout.swift` on
+iOS):
+
+- **Layouts:** side by side (a row, the default), stacked (a column), or
+  a grid of two rows for three or four panes: two above two, or two above
+  one that spans the split. A grid down to two panes shows side by side
+  (`GetSplitLayout()`), and is a grid again when a third pane joins.
+- **Sizes** are percentages of the split, by place, not by pane, so
+  reordering keeps them: one per pane in a row or a column, adding up to
+  100; a grid's first column's width and first row's height. None means
+  equal sizes; sizes that don't fit the panes (a pane joined or left) are
+  ignored, not dropped (`GetSplitFractions()`). Each is at least 10%.
+  Picking a layout makes them equal.
+- **Sync:** `CompassNode.split_layout` (18; not set for side by side) and
+  `split_shares` (19). A client that doesn't know a layout shows side by
+  side and keeps the field while it doesn't change the layout.
+
+On the desktop, `MultiContentsView` draws every split as its entry says
+(`compass::SplitPanesSource`; `GetSplitLayout()` reads the entry), and a
+resize of more than two panes, or of a grid, goes to the entry when it
+ends. Upstream's split knows a row or a column and the ratio of two panes:
+`TabStripBridge` gives it the entry's when the split is made
+(`VisualDataFor()`, a grid is a row to it) and the ratio whenever the
+entry changes, and takes back upstream's ratio (a resize of two panes,
+once it ends or pauses: upstream doesn't say when a resize ends on the
+ratio it already had) and layout (its orientation toggle, a link dragged
+to the bottom of the page). It doesn't change upstream's layout of a
+split already made: `UpdateSplitLayout()` has the browser view name the
+split's tabs in the tab strip the sidebar hides, which `CHECK`s. A split
+rebuilt after a reorder keeps its layout and sizes.
+
+The sidebar's context menu on a split or a pane has **Layout** (Side by
+Side, Stacked, and Grid for three or four panes), and Claude's
+`split_tabs` takes a `layout`.
+
+**Rearranging panes:**
+
+- In the sidebar, a split picked up by one of its panes and dropped on
+  another pane of its own row moves that pane before or after it (the
+  half it's dropped on); dropped anywhere else, the split moves whole.
+  With Alt (Option) the pane is picked up alone, and dropped elsewhere it
+  leaves the split.
+- On the page, a pane drags by its mini toolbar (`compass::PaneDrag`; the
+  active pane keeps its favicon there to drag it by). Over another pane a
+  highlight shows where it goes: in a row or a column the half it's over,
+  before or after that pane; in a grid that pane, the two swapping. The
+  entry changes, and the window follows.
+
+iOS and Android tablets lay splits out the same way: see ios.md and
+android.md, "Splits".
 
 **Tests:** `UnsplitPutsThePanesInItsPlace`, `SplitRespectsPaneLimit`,
 `RemovingAPaneOfThreeKeepsTheSplit`, the bridge's
 `ModelSplitsSplitTheWindow`, `ModelSplitsOfFourSplitTheWindow`,
 `UpstreamSplitsSplitTheModel`,
-`StripMovesOutOfASplitSeparateIt`, `ClosingAPinnedPaneKeepsItsSplit`, the
-handler's `SplitsAndSeparatesFromTheMenu` and
-`DroppingATabOnAnotherSplitsThem` (a third pane too), and the browser
-tests `SplitsShowSideBySide`, `DropOnATabSplitsThem` and
-`SplitsOfFourShowSideBySide`.
+`StripMovesOutOfASplitSeparateIt`, `ClosingAPinnedPaneKeepsItsSplit`,
+`SplitLayoutsFollowTheModel`, `SplitLayoutsOutliveARebuild`,
+`UpstreamStackedSplitsStackTheModel`, `SplitLayoutTest.*`,
+`RoundTripsSplitLayouts`, `SplitLayoutsRoundTrip`, the handler's
+`SplitsAndSeparatesFromTheMenu` and `DroppingATabOnAnotherSplitsThem` (a
+third pane too), and the browser tests `SplitsShowSideBySide`,
+`DropOnATabSplitsThem`, `SplitsOfFourShowSideBySide`,
+`SplitsShowStackedAndAsGrid`, `DraggingAPaneMovesIt` and
+`DroppingAPaneOnItsSplitMovesIt`.
 
 ## Link folders
 

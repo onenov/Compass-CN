@@ -60,6 +60,19 @@ class SidebarState {
          * first entry (its head, a tab or a split), with the rest under it.
          */
         @JvmField val tabTree: Boolean = false,
+        /**
+         * A split's layout (docs/design/sidebar.md, "Split layouts"; 0 side by side, 1 stacked, 2
+         * grid): as chosen, as it shows (a grid of two is a row), and its panes' sizes for the
+         * latter: one fraction per pane, or a grid's first column's width and first row's height.
+         */
+        @JvmField val layout: Int = 0,
+        @JvmField val shownLayout: Int = 0,
+        @JvmField val fractions: List<Double> = emptyList(),
+        /**
+         * A folder's color (#35, docs/design/sidebar.md, "Folder colors"): a palette index as
+         * CompassSpace.color numbers them, FOLDER_COLORS (2 blue to 8 green), or 0 for none.
+         */
+        @JvmField val color: Int = 0,
     ) {
         val isFolder: Boolean
             get() = type == "folder"
@@ -71,6 +84,11 @@ class SidebarState {
         /** A pinned tab or favorite that's on another page than its pinned URL. */
         val isAwayFromSavedUrl: Boolean
             get() = type == "tab" && savedUrl.isNotEmpty() && url != savedUrl
+
+        companion object {
+            /** A folder's colors (sidebar_node.h, kFolderColor*): SpaceTheme.PALETTE[color - 1]. */
+            val FOLDER_COLORS = 2..8
+        }
     }
 
     /** An archived Today entry: a tab, or a split's panes (title: theirs, joined). */
@@ -129,6 +147,8 @@ class SidebarState {
      */
     var shared by mutableStateOf<Map<String, String>>(emptyMap())
     var canShare by mutableStateOf(false)
+    /** Splits can be laid out here: the window is wide (a docked sidebar, Spaces.isDocked()). */
+    var splitLayouts by mutableStateOf(false)
     var roomNotices by mutableStateOf<List<Pair<String, String>>>(emptyList())
 
     /** The members of the shared item |node| is (a folder, or an easel's tab), or null. */
@@ -241,6 +261,12 @@ class SidebarState {
                 it.optBoolean("claude_name"),
                 it.optBoolean("can_undo_name"),
                 it.optBoolean("tab_tree"),
+                it.optInt("layout"),
+                it.optInt("shown_layout"),
+                it.optJSONArray("fractions").let { list ->
+                    if (list == null) emptyList() else (0 until list.length()).map { i -> list.optDouble(i) }
+                },
+                it.optInt("color").takeIf { color -> color in Node.FOLDER_COLORS } ?: 0,
             )
         }
 

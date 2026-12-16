@@ -15,7 +15,7 @@ settings:
     SWIFT_VERSION: "6.0"
     DEVELOPMENT_TEAM: 4M33B5HNDS
     CODE_SIGN_STYLE: Automatic
-    MARKETING_VERSION: "0.2.0"
+    MARKETING_VERSION: "0.3.0"
     CURRENT_PROJECT_VERSION: "1"
     # BergamotKit (page translation's engine) has arm64 only: simulators on
     # Apple silicon.
@@ -53,6 +53,11 @@ targets:
       # links"). A folder, so the two LICENSE files keep their own paths
       # (strip_on_share/MPL2/LICENSE, strip_on_share/LGPL/LICENSE).
       - path: ../third_party/strip_on_share
+        type: folder
+        buildPhase: resources
+      # Solar's license, for Settings (the icons themselves are in the asset
+      # catalog, docs/design/icons.md): solar/LICENSE.
+      - path: ../third_party/solar
         type: folder
         buildPhase: resources
       # Picture-in-picture for calls, shared with the desktop
@@ -322,6 +327,9 @@ targets:
     platform: iOS
     sources:
       - path: Share
+      # The space glyphs on the space chips: their own catalog (Solar image
+      # sets "space.<name>", docs/design/ios.md, "Space icons").
+      - path: App/SpaceGlyphs.xcassets
     entitlements:
       path: Share/Share.entitlements
       properties:
@@ -357,6 +365,9 @@ targets:
     sources:
       - path: Widgets
       - path: Shared
+      # The space glyphs: their own catalog (Solar image sets
+      # "space.<name>", docs/design/ios.md, "Space icons").
+      - path: App/SpaceGlyphs.xcassets
     entitlements:
       path: Widgets/Widgets.entitlements
       properties:

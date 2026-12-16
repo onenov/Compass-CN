@@ -124,10 +124,21 @@ class SidebarPageHandler : public sidebar::mojom::PageHandler,
     // Discards a live tab in the background; it loads again when shown
     // (docs/design/sidebar.md, "Hibernating").
     kHibernate,
+    // A split's Layout submenu and its items (docs/design/sidebar.md,
+    // "Split layouts").
+    kSplitLayout,
+    kLayoutSideBySide,
+    kLayoutStacked,
+    kLayoutGrid,
+    // A folder's Color submenu (#35, docs/design/sidebar.md, "Folder
+    // colors").
+    kFolderColor,
     // Then one per space in the "Move to Space" submenu, in their order.
     kMoveToSpaceFirst = 100,
     // Then one per device in "Send to Your Devices", in their order.
     kSendToDeviceFirst = 200,
+    // Then a folder's colors: this plus the palette index (none is 0).
+    kFolderColorFirst = 300,
   };
 
   // At most this many devices in "Send to Your Devices" (as Chromium's page
@@ -199,7 +210,7 @@ class SidebarPageHandler : public sidebar::mojom::PageHandler,
   void SplitNode(const std::string& id,
                  const std::string& target_id,
                  bool first) override;
-  void DropNodeOutside(const std::string& id) override;
+  void DropNodeOutside(const std::string& id, int32_t x, int32_t y) override;
   void SetFolderCollapsed(const std::string& id, bool collapsed) override;
   void DeleteNode(const std::string& id) override;
   void SwitchSpace(const std::string& id) override;
@@ -253,6 +264,7 @@ class SidebarPageHandler : public sidebar::mojom::PageHandler,
   void ShowContextMenu(const std::string& id, int32_t x, int32_t y) override;
   void ActOnNowPlaying(const std::string& id,
                        sidebar::mojom::NowPlayingAction action) override;
+  void SetNowPlayingVolume(const std::string& id, double volume) override;
   void ActOnUpdateNotice(sidebar::mojom::UpdateNoticeAction action) override;
   void ActOnWhatsNewNotice(
       sidebar::mojom::WhatsNewNoticeAction action) override;
@@ -291,6 +303,9 @@ class SidebarPageHandler : public sidebar::mojom::PageHandler,
   // Carries out |command|, other than a move to a space or a send, on node
   // |id|.
   void ExecuteMenuCommand(const std::string& id, int command);
+  // Gives the folder |id| the palette color |color| (kFolderColorNone for
+  // none).
+  void SetFolderColor(const std::string& id, int color);
   // The menu of several selected entries (docs/design/sidebar.md,
   // "Selecting several entries"), or null when fewer than two of |ids| are
   // still entries of the window's space. Its commands act on those still
@@ -400,6 +415,7 @@ class SidebarPageHandler : public sidebar::mojom::PageHandler,
   void SendNowPlaying();
   void SendUpdateReady();
   // The "Compass updated" card (docs/design/whats-new.md).
+  void SendCompactFavorites();
   void SendWhatsNew();
   // Both cards, which follow the same switch on the About page.
   void SendUpdateCards();
@@ -473,6 +489,8 @@ class SidebarPageHandler : public sidebar::mojom::PageHandler,
       rooms_observation_{this};
   // Tidy Today's switch and the key: whether Today's header offers Tidy.
   PrefChangeRegistrar tidy_prefs_;
+  // prefs::kCompactFavorites, sent to the page.
+  PrefChangeRegistrar look_prefs_;
   // What Page.TidyChanged() last said: available, busy.
   std::optional<std::pair<bool, bool>> tidy_state_;
   // The window's now playing widgets. Only with a page: unit tests have no

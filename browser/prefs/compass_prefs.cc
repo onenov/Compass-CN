@@ -5,6 +5,7 @@
 #include "compass/browser/prefs/compass_prefs.h"
 
 #include <string>
+#include <utility>
 
 #include "base/values.h"
 #include "compass/browser/claude/claude_prefs.h"
@@ -41,6 +42,17 @@ void RegisterCompassProfilePrefs(PrefRegistrySimple* registry) {
   // compass::kDefaultContentFrameInset, which this target can't include.
   registry->RegisterIntegerPref(prefs::kFrameWidth, 8);
   registry->RegisterBooleanPref(prefs::kToolbarActionsInSiteInfo, true);
+  registry->RegisterBooleanPref(prefs::kShowReaderButton, true);
+  {
+    base::ListValue address_actions;
+    address_actions.Append("translate");
+    address_actions.Append("shield");
+    address_actions.Append("copy_link");
+    registry->RegisterListPref(prefs::kAddressActions,
+                               std::move(address_actions));
+  }
+  registry->RegisterBooleanPref(prefs::kDownloadsInRow, false);
+  registry->RegisterBooleanPref(prefs::kCompactFavorites, false);
   registry->RegisterBooleanPref(prefs::kShowToolbar, false);
   registry->RegisterBooleanPref(prefs::kSidebarOnRight, false);
   registry->RegisterIntegerPref(

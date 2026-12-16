@@ -82,13 +82,15 @@ BrowserWindowInterface* OpenNewLittleWindow(BrowserWindowInterface* from);
 // a link from it would open (on the pointer's display without one).
 BrowserWindowInterface* OpenNewLittleWindowOverOtherApp(Profile* profile);
 
-// A sidebar entry dragged out of the windows (docs/design/sidebar.md, "Drag
-// and drop"): whether |point|, in screen coordinates, is outside every
-// Compass window on screen.
-bool IsOutsideCompassWindows(const gfx::Point& point);
+// A sidebar entry dragged out of the sidebar (docs/design/sidebar.md,
+// "Dragging out of the sidebar"): whether |point|, in screen coordinates, is
+// over a Compass sidebar on top there. A page, the toolbar, another app or
+// the desktop isn't; nor is a Compass window under another app's, or on
+// another desktop.
+bool IsOverCompassSidebar(const gfx::Point& point);
 
 // Opens |tab|, taken out of a window, in a new little window of |profile|
-// with its bar under |point| (screen coordinates), and returns it.
+// centered on |point|'s display (screen coordinates), and returns it.
 BrowserWindowInterface* OpenTabInLittleWindowAt(
     Profile* profile,
     std::unique_ptr<tabs::TabModel> tab,

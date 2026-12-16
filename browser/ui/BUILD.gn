@@ -7,22 +7,6 @@ import("//components/on_device_translation/buildflags/features.gni")
 import("//components/signin/features.gni")
 import("//printing/buildflags/buildflags.gni")
 
-# The space symbols' paths (resources/sidebar/space_icons.ts, the page's) as
-# a string constant, compass/browser/ui/space_icons_ts.h, for native menus
-# (views/sidebar/space_icon_image.h).
-action("space_icons_ts") {
-  script = "//compass/build/embed_text.py"
-  inputs = [ "//compass/resources/sidebar/space_icons.ts" ]
-  outputs = [ "$target_gen_dir/space_icons_ts.h" ]
-  args = [
-    "--out",
-    rebase_path(outputs[0], root_build_dir),
-    "--namespace",
-    "compass::space_icons_ts",
-    "kSpaceIcons=" + rebase_path(inputs[0], root_build_dir),
-  ]
-}
-
 # Compass's browser UI. Linked into //chrome/browser/ui, which also allows our
 # includes of its headers (see patches/chrome-browser-ui-BUILD.gn.patch), the
 # same way upstream does for //chrome/browser/ui/webui/tab_search.
@@ -52,6 +36,8 @@ source_set("ui") {
     "claude/sidebar_spaces.h",
     "claude/today_tidier.cc",
     "claude/today_tidier.h",
+    "context_menu/context_menu_icons.cc",
+    "context_menu/context_menu_icons.h",
     "live_folders/claude_plugins.cc",
     "live_folders/claude_plugins.h",
     "live_folders/live_folder_host.cc",
@@ -69,6 +55,8 @@ source_set("ui") {
     "new_tab/new_tab_page.cc",
     "new_tab/new_tab_page.h",
     "views/adblock/adblock_page_info.cc",
+    "views/adblock/compass_shield.cc",
+    "views/adblock/compass_shield.h",
     "views/bubble_look.cc",
     "views/bubble_look.h",
     "views/claude/claude_panel.cc",
@@ -99,10 +87,14 @@ source_set("ui") {
     "views/frame/frame_width.h",
     "views/frame/load_bar.cc",
     "views/frame/load_bar.h",
+    "views/frame/pane_drag.cc",
+    "views/frame/pane_drag.h",
     "views/frame/sidebar_side.cc",
     "views/frame/sidebar_side.h",
     "views/frame/space_fade.cc",
     "views/frame/space_fade.h",
+    "views/frame/split_panes.cc",
+    "views/frame/split_panes.h",
     "views/frame/window_frame.cc",
     "views/frame/window_frame.h",
     "views/little_window/little_window.cc",
@@ -128,6 +120,8 @@ source_set("ui") {
     "views/sidebar/sidebar_header.h",
     "send_tab/send_to_devices.cc",
     "send_tab/send_to_devices.h",
+    "views/site_actions/address_actions.cc",
+    "views/site_actions/address_actions.h",
     "views/site_actions/site_actions_view.cc",
     "views/site_actions/site_actions_view.h",
     "views/sidebar/sidebar_hover_card.cc",
@@ -136,6 +130,7 @@ source_set("ui") {
     "views/sidebar/sidebar_swap.h",
     "views/sidebar/sidebar_tint.cc",
     "views/sidebar/sidebar_tint.h",
+    "views/sidebar/space_glyphs_table.h",
     "views/sidebar/space_icon_image.cc",
     "views/sidebar/space_icon_image.h",
     "views/sidebar/tab_preview_view.cc",
@@ -272,7 +267,6 @@ source_set("ui") {
     "//chrome/browser/ui/views:bubble_anchor_util_views",
   ]
   deps = [
-    ":space_icons_ts",
     "//chrome/browser/first_run",
     "//chrome/browser/importer",
     "//compass/browser/arc_import",
@@ -651,6 +645,13 @@ source_set("page_info_hooks") {
   ]
 }
 
+# Icons beside the page's context menu items (see
+# patches/chrome-browser-renderer_context_menu-render_view_context_menu.cc.patch);
+# defined in :ui.
+source_set("context_menu_icons_hooks") {
+  public = [ "context_menu/context_menu_icons.h" ]
+}
+
 # Copy Text from Image in upstream's context menu (see
 # patches/chrome-browser-renderer_context_menu-render_view_context_menu.cc.patch);
 # defined in :ui.
@@ -723,10 +724,12 @@ source_set("browser_tests") {
     "claude/link_folder_namer_browsertest.cc",
     "claude/short_titler_browsertest.cc",
     "claude/today_tidier_browsertest.cc",
+    "context_menu/context_menu_icons_browsertest.cc",
     "live_folders/claude_plugins_browsertest.cc",
     "live_folders/live_folder_runtime_browsertest.cc",
     "removed_features_browsertest.cc",
     "text_from_image/text_from_image_browsertest.cc",
+    "views/adblock/compass_shield_browsertest.cc",
     "views/claude/claude_panel_browsertest.cc",
     "views/command_bar/command_bar_ask_browsertest.cc",
     "views/command_bar/command_bar_browsertest.cc",
@@ -802,6 +805,10 @@ source_set("browser_tests") {
     "//chrome/test:test_support_ui",
     "//chrome/test/base:profile_lifecycle_test_utils",
     "//components/lens:features",
+    "//compass/browser/adblock",
+    "//compass/browser/adblock:prefs",
+    "//chrome/browser/content_settings:content_settings_factory",
+    "//components/prefs",
     "//compass/browser/arc_import",
     "//compass/browser/boosts:share",
     "//compass/browser/boosts:store",

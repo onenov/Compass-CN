@@ -385,7 +385,8 @@
   "patches/chrome-browser-renderer_context_menu-BUILD.gn.patch": "build",
   "patches/chrome-browser-renderer_context_menu-render_view_context_menu.cc.patch": {
     "tests": [
-      "ReaderModeBrowserTest.ContextMenuOpensReader"
+      "ReaderModeBrowserTest.ContextMenuOpensReader",
+      "ContextMenuIconsBrowserTest.PageAndLinkItems"
     ]
   },
   "patches/chrome-browser-resources-downloads-downloads.html.patch": {
@@ -604,7 +605,10 @@
     "gap": "CompassRemovedFeaturesBrowserTest: a new profile's kTabSearchPinnedToTabstrip and kEverythingMenuPinnedToTabstrip default to false and kVerticalTabsEnabled to true."
   },
   "patches/chrome-browser-ui-tabs-vertical_tab_strip_state.h.patch": {
-    "gap": "CompassSidebarBrowserTest.CollapsesAndResizes should expect the literal 180 minimum width (the 8 collapsed width is a static_assert in sidebar_header.cc)."
+    "tests": [
+      "SidebarHeaderBrowserTest.ShowsNavButtonsAndPill",
+      "SidebarHeaderBrowserTest.FitsAtTheMinimumWidth"
+    ]
   },
   "patches/chrome-browser-ui-tabs-vertical_tab_strip_state_controller_impl.cc.patch": {
     "tests": [
@@ -676,12 +680,18 @@
       "DownloadsBubbleBrowserTest.ListsTheFoldersWithoutRecentDownloads"
     ]
   },
+  "patches/chrome-browser-ui-views-extensions-BUILD.gn.patch": "build",
   "patches/chrome-browser-ui-views-extensions-extension_keybinding_registry_views.cc.patch": {
     "tests": [
       "CompassProfileSwitchBrowserTest.ExtensionShortcutsMoveWithTheView"
     ]
   },
   "patches/chrome-browser-ui-views-extensions-extension_keybinding_registry_views.h.patch": "build",
+  "patches/chrome-browser-ui-views-extensions-extensions_menu_view.cc.patch": {
+    "tests": [
+      "SidebarHeaderSiteActionsBrowserTest.ExtensionsMenuTileOpensTheMenu"
+    ]
+  },
   "patches/chrome-browser-ui-views-frame-BUILD.gn.patch": "build",
   "patches/chrome-browser-ui-views-frame-base_tab_strip_region_view.cc.patch": {
     "tests": [
@@ -748,12 +758,24 @@
   "patches/chrome-browser-ui-views-frame-multi_contents_view.cc.patch": {
     "tests": [
       "CompassSidebarBrowserTest.SplitsShowSideBySide",
-      "CompassSidebarBrowserTest.SplitsOfFourShowSideBySide"
+      "CompassSidebarBrowserTest.SplitsOfFourShowSideBySide",
+      "CompassSidebarBrowserTest.SplitsShowStackedAndAsGrid"
     ]
   },
   "patches/chrome-browser-ui-views-frame-multi_contents_view.h.patch": {
     "tests": [
-      "CompassSidebarBrowserTest.SplitsOfFourShowSideBySide"
+      "CompassSidebarBrowserTest.SplitsOfFourShowSideBySide",
+      "CompassSidebarBrowserTest.SplitsShowStackedAndAsGrid"
+    ]
+  },
+  "patches/chrome-browser-ui-views-frame-multi_contents_view_mini_toolbar.cc.patch": {
+    "tests": [
+      "CompassSidebarBrowserTest.DraggingAPaneMovesIt"
+    ]
+  },
+  "patches/chrome-browser-ui-views-frame-multi_contents_view_mini_toolbar.h.patch": {
+    "tests": [
+      "CompassSidebarBrowserTest.DraggingAPaneMovesIt"
     ]
   },
   "patches/chrome-browser-ui-views-frame-picture_in_picture_browser_frame_view.cc.patch": {
@@ -878,12 +900,12 @@
   },
   "patches/chrome-browser-ui-views-toolbar-toolbar_button.cc.patch": {
     "tests": [
-      "SidebarHeaderBrowserTest.ReloadLinesUpWithTheAppMenuAndButtonsAreRoundedRects"
+      "SidebarHeaderBrowserTest.ReloadIsInThePillAndButtonsAreRoundedRects"
     ]
   },
   "patches/chrome-browser-ui-views-toolbar-toolbar_ink_drop_util.cc.patch": {
     "tests": [
-      "SidebarHeaderBrowserTest.ReloadLinesUpWithTheAppMenuAndButtonsAreRoundedRects"
+      "SidebarHeaderBrowserTest.ReloadIsInThePillAndButtonsAreRoundedRects"
     ]
   },
   "patches/chrome-browser-ui-views-toolbar-toolbar_view.cc.patch": {
@@ -1178,9 +1200,33 @@
   "patches/components-resources-default_200_percent-chromium-favicon_product.png.patch": "build",
   "patches/components-resources-default_200_percent-chromium-product_logo.png.patch": "build",
   "patches/components-resources-default_200_percent-chromium-product_logo_white.png.patch": "build",
+  "patches/components-subresource_filter-content-browser-content_subresource_filter_throttle_manager.cc.patch": {
+    "tests": [
+      "AdBlockBrowserTest.CountsWhatItBlocked",
+      "CompassShieldBrowserTest.ShowsTheCount"
+    ]
+  },
   "patches/components-subresource_filter-content-browser-profile_interaction_manager.cc.patch": {
     "tests": [
       "AdBlockBrowserTest.NoAdsBlockedUi"
+    ]
+  },
+  "patches/components-subresource_filter-content-browser-subresource_filter_observer.h.patch": {
+    "tests": [
+      "AdBlockBrowserTest.CountsWhatItBlocked",
+      "CompassShieldBrowserTest.ShowsTheCount"
+    ]
+  },
+  "patches/components-subresource_filter-content-browser-subresource_filter_observer_manager.cc.patch": {
+    "tests": [
+      "AdBlockBrowserTest.CountsWhatItBlocked",
+      "CompassShieldBrowserTest.ShowsTheCount"
+    ]
+  },
+  "patches/components-subresource_filter-content-browser-subresource_filter_observer_manager.h.patch": {
+    "tests": [
+      "AdBlockBrowserTest.CountsWhatItBlocked",
+      "CompassShieldBrowserTest.ShowsTheCount"
     ]
   },
   "patches/components-subresource_filter-content-renderer-subresource_filter_agent.h.patch": {
@@ -1216,8 +1262,12 @@
   "patches/components-unified_consent-unified_consent_service.cc.patch": {
     "gap": "Add a test (e.g. PrivacyDefaultsBrowserTest or a UnifiedConsentService unit test) that turning on history sync leaves kUrlKeyedAnonymizedDataCollectionEnabled off."
   },
+  "patches/components-vector_icons-aggregate_vector_icons.py.patch": {
+    "manual": "Menus, page info and the sidebar header show Solar's Linear icons (thin rounded strokes): the app menu's New Tab, History, Downloads, Settings; page info's lock and permissions; the header's back, forward and reload (docs/design/icons.md)."
+  },
   "patches/components-vector_icons-chromium-product.icon.patch": "build",
   "patches/components-vector_icons-chromium-product_refresh.icon.patch": "build",
+  "patches/components-vector_icons-vector_icons.gni.patch": "build",
   "patches/components-viz-service-display-ca_layer_overlay.cc.patch": {
     "gap": "Add a compass_unittests test feeding CALayerOverlayProcessor a kVideoHole quad (root and nested pass) and expecting an external_layer_id candidate / underlay."
   },
@@ -1240,7 +1290,21 @@
   },
   "patches/content-browser-media-session-media_session_impl.cc.patch": {
     "tests": [
-      "CompassCallPipBrowserTest.CallInAFrame"
+      "CompassCallPipBrowserTest.CallInAFrame",
+      "NowPlayingBrowserTest.Volume"
+    ]
+  },
+  "patches/content-browser-media-session-media_session_impl.h.patch": {
+    "tests": [
+      "NowPlayingBrowserTest.Volume"
+    ]
+  },
+  "patches/content-browser-web_contents-web_drag_dest_mac.mm.patch": {
+    "manual": "On macOS, drag a tab from the sidebar onto a web page of its window: it opens in a little window there, in front of that window."
+  },
+  "patches/content-public-browser-media_session.h.patch": {
+    "tests": [
+      "NowPlayingBrowserTest.Volume"
     ]
   },
   "patches/content-renderer-BUILD.gn.patch": "build",
@@ -1331,6 +1395,12 @@
   "patches/media-mojo-services-media_foundation_service.cc.patch": {
     "manual": "On Windows, Compass offers software secure PlayReady (SL2000): requestMediaKeySystemAccess('com.microsoft.playready.recommendation.2000', avc1) resolves, and Netflix in Edge mode plays on a 1080p screen (docs/design/playready.md, \"Software secure\")."
   },
+  "patches/services-shape_detection-text_detection_impl_win.cc.patch": {
+    "tests": [
+      "TextFromImageBrowserTest.CopiesTheText",
+      "TextFromImageBrowserTest.SaysWhenThereIsNoText"
+    ]
+  },
   "patches/third_party-blink-renderer-core-html-html_anchor_element.cc.patch": {
     "gap": "Add a PeekBrowserTest case that Option+click shows Peek without the ui::kDoubleClickTimeMs delay (e.g. a mock clock or a navigation started before the delay)."
   },
@@ -1374,9 +1444,18 @@
   "patches/ui-accelerated_widget_mac-ca_renderer_layer_tree.mm.patch": {
     "manual": "Play a WebKit-player video on macOS, also inside a CSS effect, and check the picture shows instead of a black hole."
   },
+  "patches/ui-gfx-paint_vector_icon.cc.patch": {
+    "manual": "A stroked icon's corners are round, not pointed: the back arrow's tip in the sidebar header (docs/design/icons.md)."
+  },
   "patches/ui-gl-ca_renderer_layer_params.h.patch": "build",
+  "patches/ui-menus-cocoa-menu_controller.mm.patch": {
+    "manual": "On macOS, right-click a page, a link, an image and selected text: the items show their icons."
+  },
   "patches/ui-message_center-vector_icons-chrome_product.icon.patch": "build",
   "patches/ui-message_center-vector_icons-product_old.icon.patch": "build",
+  "patches/ui-views-controls-button-toggle_button.cc.patch": {
+    "manual": "Page info's and dialogs' switches look like macOS's: a 34x20 rounded track in the accent color when on, a white thumb with a shadow inset 2 DIP, no ripple (docs/design/switches.md)."
+  },
   "patches/ui-views-controls-menu-menu_config.cc.patch": {
     "manual": "Open a context menu and check rows highlight as inset rounded tiles with 12 DIP menu corners."
   },

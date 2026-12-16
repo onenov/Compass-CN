@@ -124,6 +124,29 @@ inline constexpr char kBrowserShortcutsFirst[] =
 inline constexpr char kToolbarActionsInSiteInfo[] =
     "compass.sidebar.toolbar_actions_in_site_info";
 
+// Whether the Reader button shows in the sidebar's address pill on an
+// article; off, Reader is a tile in the site information popup instead
+// (docs/design/reader-mode.md, "Where Reader shows"). On by default.
+inline constexpr char kShowReaderButton[] = "compass.sidebar.show_reader_button";
+
+// The site's actions with a button in the sidebar's address pill as well as
+// a tile in site information (docs/design/command-bar.md, "Address
+// actions"): a list of ids (pin_tab, screenshot, share, copy_link,
+// translate, shield); Reader's is kShowReaderButton. Changed with a right
+// click on a tile or button.
+inline constexpr char kAddressActions[] = "compass.sidebar.address_actions";
+
+// Whether the Downloads button shows in the row under the sidebar's address
+// with the pinned extensions, while site information holds the toolbar
+// actions (kToolbarActionsInSiteInfo); off by default, it's then only a tile
+// in site information. Changed with a right click (Pin, Unpin).
+inline constexpr char kDownloadsInRow[] = "compass.sidebar.downloads_in_row";
+
+// Smaller favorites tiles and icons in the sidebar (#35;
+// docs/design/sidebar.md, "Compact favorites"). Off by default.
+inline constexpr char kCompactFavorites[] =
+    "compass.sidebar.compact_favorites";
+
 // Whether the sidebar is on the window's right instead of its left (#25;
 // docs/design/window-frame.md, "Sidebar on the right"): the other side from
 // the UI's leading edge, so the right in left-to-right languages. The page's

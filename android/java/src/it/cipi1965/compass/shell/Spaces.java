@@ -258,6 +258,7 @@ public class Spaces implements SidebarUi.Listener, PinPickerUi.Listener {
             if (dock) onDismiss();
         }
         showPane(mDocked && !mPaneHidden);
+        mState.setSplitLayouts(mDocked);
         notifyPaneChanged();
     }
 
@@ -937,6 +938,16 @@ public class Spaces implements SidebarUi.Listener, PinPickerUi.Listener {
     }
 
     @Override
+    public void onSetSplitLayout(String splitId, int layout) {
+        mBridge.setSplitLayout(splitId, layout, new int[0]);
+    }
+
+    /** Keeps a split's pane sizes (in tenths of a percent), in the layout it shows (SplitView). */
+    public void setSplitShares(String splitId, int layout, int[] shareTenths) {
+        mBridge.setSplitLayout(splitId, layout, shareTenths);
+    }
+
+    @Override
     public void onCloseNode(String nodeId) {
         // Closing a Today entry's tab sends the entry to the archive (SpacesAndroid::TabClosed());
         // undo is the shell's toast (UndoToast). One with no tab goes there directly. A tab tree's
@@ -1158,6 +1169,11 @@ public class Spaces implements SidebarUi.Listener, PinPickerUi.Listener {
     @Override
     public void onUndoName(String folderId) {
         mBridge.undoFolderName(folderId);
+    }
+
+    @Override
+    public void onSetFolderColor(String folderId, int color) {
+        mBridge.setFolderColor(folderId, color);
     }
 
     @Override

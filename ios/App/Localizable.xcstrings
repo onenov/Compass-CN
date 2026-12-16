@@ -2551,6 +2551,18 @@
         }
       }
     },
+    "Compass's icons, converted and recolored" : {
+      "comment" : "Third-party licenses: what the Solar icons are used for",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le icone di Compass, convertite e ricolorate"
+          }
+        }
+      }
+    },
     "Compass's own models translate most languages; Apple's translate the ones Compass doesn't, or go first if you choose. Apple's models are shared with Safari and managed in the Settings app. Both stay on this device." : {
       "comment" : "Settings › Translation: footer of Translate With.",
       "localizations" : {
@@ -3307,6 +3319,16 @@
         }
       }
     },
+    "Easel boards and what's on them. Shared Easels sync with the people they're shared with either way." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le lavagne Easel e ciò che contengono. Gli Easel condivisi si sincronizzano comunque con le persone con cui li condividi."
+          }
+        }
+      }
+    },
     "Easels" : {
       "comment" : "Address bar: the list of Easels (canvas boards; a feature name).",
       "localizations" : {
@@ -3479,6 +3501,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Inserisci questo codice sull’altro dispositivo."
+          }
+        }
+      }
+    },
+    "Equal Sizes" : {
+      "comment" : "VoiceOver action on the line between split panes: give the panes equal sizes.",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stesse dimensioni"
           }
         }
       }
@@ -3844,6 +3877,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cartella"
+          }
+        }
+      }
+    },
+    "Folder color: none" : {
+      "comment" : "Item of a sidebar folder's Color submenu: the folder has no color.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "None"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessuno"
           }
         }
       }
@@ -4828,6 +4879,17 @@
         }
       }
     },
+    "Layout" : {
+      "comment" : "Menu of a split: how its panes are laid out (side by side, stacked, grid).",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disposizione"
+          }
+        }
+      }
+    },
     "Leave" : {
       "localizations" : {
         "it" : {
@@ -5317,6 +5379,17 @@
         }
       }
     },
+    "More Symbols" : {
+      "comment" : "Onboarding: VoiceOver name of the button that opens every space glyph.",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Altri simboli"
+          }
+        }
+      }
+    },
     "More colors" : {
       "localizations" : {
         "it" : {
@@ -5731,6 +5804,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nessun server? Configurane uno gratuito su Cloudflare"
+          }
+        }
+      }
+    },
+    "No Symbols Found" : {
+      "comment" : "Space glyph picker: nothing matches the search.",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessun simbolo trovato"
           }
         }
       }
@@ -7389,6 +7473,17 @@
         }
       }
     },
+    "Resize Panes" : {
+      "comment" : "VoiceOver: the line between two panes of a split, which resizes them.",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ridimensiona riquadri"
+          }
+        }
+      }
+    },
     "Restyle it with CSS or JavaScript" : {
       "comment" : "Page menu: Boost This Site subtitle with no Boosts.",
       "localizations" : {
@@ -7686,6 +7781,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Motore di ricerca"
+          }
+        }
+      }
+    },
+    "Search Symbols" : {
+      "comment" : "Space glyph picker: the search field's placeholder.",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerca simboli"
           }
         }
       }
@@ -8424,6 +8530,17 @@
         }
       }
     },
+    "Side by Side" : {
+      "comment" : "Split layout menu: the panes in a row.",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Affiancate"
+          }
+        }
+      }
+    },
     "Sidebar" : {
       "comment" : "Settings, Start screen option: the app opens on the sidebar.",
       "localizations" : {
@@ -8602,6 +8719,18 @@
         }
       }
     },
+    "Solar icons, by 480 Design (CC BY 4.0)" : {
+      "comment" : "Third-party license title",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Icone Solar, di 480 Design (CC BY 4.0)"
+          }
+        }
+      }
+    },
     "Some parts of it may not work on iPhone." : {
       "localizations" : {
         "it" : {
@@ -8715,6 +8844,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dividi con"
+          }
+        }
+      }
+    },
+    "Stacked" : {
+      "comment" : "Split layout menu: the panes one above the other.",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impilate"
           }
         }
       }
@@ -8838,6 +8978,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Passa alla scheda"
+          }
+        }
+      }
+    },
+    "Symbols" : {
+      "comment" : "Space glyph picker: the sheet's title.",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Simboli"
           }
         }
       }
@@ -10767,6 +10918,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Benvenuto in Compass"
+          }
+        }
+      }
+    },
+    "What Syncs" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cosa si sincronizza"
           }
         }
       }

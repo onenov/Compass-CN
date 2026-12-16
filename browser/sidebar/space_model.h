@@ -83,6 +83,29 @@ inline constexpr SpaceColor SpaceColor::kYellow =
     SpaceColor::FromRGB(234, 179, 8);
 inline constexpr SpaceColor SpaceColor::kGreen = SpaceColor::FromRGB(34, 197, 94);
 
+// A folder's color (SidebarNode::color(), a palette index) as the palette's
+// color; grey for none.
+constexpr SpaceColor FolderColorToSpaceColor(int color) {
+  switch (color) {
+    case 2:
+      return SpaceColor::kBlue;
+    case 3:
+      return SpaceColor::kPurple;
+    case 4:
+      return SpaceColor::kPink;
+    case 5:
+      return SpaceColor::kRed;
+    case 6:
+      return SpaceColor::kOrange;
+    case 7:
+      return SpaceColor::kYellow;
+    case 8:
+      return SpaceColor::kGreen;
+    default:
+      return SpaceColor::kGrey;
+  }
+}
+
 // A space's color and its gradient colors, at most this many in all.
 inline constexpr size_t kMaxSpaceGradientColors = 3;
 
@@ -120,8 +143,9 @@ inline constexpr auto kSpaceColorPalette = std::to_array<NamedSpaceColor>({
 });
 
 // A space's icon, which the switcher shows instead of the name's first
-// letter: none, an emoji, or a symbol of Compass's set (named as the sidebar
-// page's SPACE_SYMBOLS, resources/sidebar/space_icons.ts). See
+// letter: none, an emoji, or a glyph of Compass's set (named as in
+// ui/space_glyphs/space_glyphs.json; a name this build doesn't know shows
+// no icon). See
 // docs/design/spaces.md, "Space icons".
 class SpaceIcon {
  public:
@@ -138,7 +162,7 @@ class SpaceIcon {
   // without whitespace or control characters. Whether it's one emoji is the
   // page's to check.
   static std::optional<SpaceIcon> Emoji(std::string_view emoji);
-  // nullopt unless |name| is 1-kMaxSymbolBytes of [a-z0-9-].
+  // nullopt unless |name| is 1-kMaxSymbolBytes of [a-z0-9_-].
   static std::optional<SpaceIcon> Symbol(std::string_view name);
 
   SpaceIcon(const SpaceIcon&);
@@ -462,6 +486,14 @@ class SpaceModel {
   // Puts |split|'s panes in its place, in order, as standalone tabs.
   void Unsplit(SidebarNode* split);
 
+  // Lays out |split|'s panes (docs/design/sidebar.md, "Split layouts"), at
+  // |shares| (in percent, see SidebarNode::split_shares(); cleaned up by
+  // NormalizeSplitShares(), empty for equal sizes). Observers see one
+  // OnNodeChanged() if either changes.
+  void SetSplitLayout(SidebarNode* split,
+                      SidebarNode::SplitLayout layout,
+                      std::vector<double> shares = {});
+
   // Removes |node| and its subtree.
   void Remove(SidebarNode* node);
 
@@ -542,6 +574,9 @@ class SpaceModel {
   void SetLastActive(SidebarNode* tab, base::Time time);
   // Observers see OnNodeChanged().
   void SetCollapsed(SidebarNode* folder, bool collapsed);
+  // Observers see OnNodeChanged(). |color| is kFolderColorNone or
+  // IsFolderColor(); others are taken as none.
+  void SetFolderColor(SidebarNode* folder, int color);
   // Observers see OnNodeChanged(). Doesn't touch a live tab: LiveTabRegistry
   // and SpaceService keep the two in step.
   void SetMuted(SidebarNode* tab, bool muted);

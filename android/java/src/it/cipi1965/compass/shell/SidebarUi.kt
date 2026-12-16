@@ -65,6 +65,7 @@ import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -248,6 +249,9 @@ object SidebarUi {
         /** Separate Tabs: a split's panes go in its place. */
         fun onUnsplit(splitId: String)
 
+        /** A split's Layout: 0 side by side, 1 stacked, 2 grid; its panes' sizes even again. */
+        fun onSetSplitLayout(splitId: String, layout: Int)
+
         fun onUnpinNode(nodeId: String)
 
         /**
@@ -320,6 +324,12 @@ object SidebarUi {
 
         /** Undo Name: a folder Claude named gets its name from before back. */
         fun onUndoName(folderId: String)
+
+        /**
+         * Colors a folder (#35, docs/design/sidebar.md, "Folder colors"): a palette index
+         * (SidebarState.Node.FOLDER_COLORS), or 0 for none.
+         */
+        fun onSetFolderColor(folderId: String, color: Int)
 
         /** Suggest a Name: Claude names the folder from its tabs. */
         fun onSuggestName(folderId: String)
@@ -621,7 +631,7 @@ private fun FavoritesGrid(state: SidebarState, listener: SidebarUi.Listener) {
     }
 }
 
-/** The space's name and its ⋯ menu (rename, theme, the archive, delete). */
+/** The space's name, Settings (#35: at the top) and its ⋯ menu (rename, theme, the archive, delete). */
 @Composable
 private fun SpaceHeader(state: SidebarState, listener: SidebarUi.Listener) {
     val space = state.activeSpace ?: return
@@ -650,6 +660,15 @@ private fun SpaceHeader(state: SidebarState, listener: SidebarUi.Listener) {
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+        }
+        val settings = stringResource(R.string.compass_settings)
+        Box(
+            Modifier.size(32.dp).clip(CircleShape).background(CompassStyle.fill)
+                .clickable { listener.onOpenSettings() }
+                .semantics { contentDescription = settings },
+            contentAlignment = Alignment.Center,
+        ) {
+            Sym(R.drawable.compass_sym_settings, 15f)
         }
         Box {
             Box(
@@ -1149,7 +1168,12 @@ private fun NodeRow(
                             else -> R.drawable.compass_sym_folder_fill
                         },
                         15f,
-                        if (sparkling) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                        when {
+                            sparkling -> MaterialTheme.colorScheme.primary
+                            // Its color (#35) tints the folder, not a live folder's symbol.
+                            else -> folderColor(node.color)?.takeIf { !node.isLiveFolder }
+                                ?: MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                        },
                     )
                     FolderMenu(menu, { menu = false }, node, state, listener)
                 }
@@ -1250,8 +1274,9 @@ private fun TreeDisclosure(tabTree: SidebarState.Node, listener: SidebarUi.Liste
 }
 
 /**
- * A folder's long-press menu: Rename, and Claude's names (docs/design/ai-sidebar.md): Undo Name
- * while its name is Claude's, else Suggest a Name (a folder with entries, not a live one).
+ * A folder's long-press menu: Rename, Color (#35; not a live folder's), and Claude's names
+ * (docs/design/ai-sidebar.md): Undo Name while its name is Claude's, else Suggest a Name (a folder
+ * with entries, not a live one).
  */
 @Composable
 private fun FolderMenu(
@@ -1262,15 +1287,38 @@ private fun FolderMenu(
     listener: SidebarUi.Listener,
 ) {
     var renaming by remember { mutableStateOf(false) }
-    DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
+    // Color… lists the colors in place of the menu while this is set.
+    var colors by remember { mutableStateOf(false) }
+    DropdownMenu(expanded = expanded, onDismissRequest = {
+        colors = false
+        onDismiss()
+    }) {
         @Composable
         fun Item(label: String, icon: Int, action: () -> Unit) {
             MenuItem(label, icon) {
+                colors = false
                 onDismiss()
                 action()
             }
         }
+        // Its color (#35, docs/design/sidebar.md, "Folder colors"): None and the palette, each
+        // with its dot, the one it has checked.
+        if (colors) {
+            MenuItem(stringResource(R.string.compass_sidebar_folder_color), R.drawable.compass_sym_chevron_left) { colors = false }
+            HorizontalDivider()
+            for (color in listOf(0) + SidebarState.Node.FOLDER_COLORS) {
+                FolderColorItem(color, node.color == color) {
+                    colors = false
+                    onDismiss()
+                    listener.onSetFolderColor(node.id, color)
+                }
+            }
+            return@DropdownMenu
+        }
         Item(stringResource(R.string.compass_rename), R.drawable.compass_sym_edit) { renaming = true }
+        if (!node.isLiveFolder) {
+            MenuItem(stringResource(R.string.compass_sidebar_folder_color_ellipsis), R.drawable.compass_sym_palette) { colors = true }
+        }
         // Sharing a pinned folder with other people.
         if (state.canShare && !node.isLiveFolder && state.pinned.any { it.contains(node.id) }) {
             Item(stringResource(if (state.shared.containsKey(node.id)) R.string.compass_sidebar_sharing else R.string.compass_share_ellipsis), R.drawable.compass_sym_person_add) {
@@ -1289,6 +1337,36 @@ private fun FolderMenu(
             renaming = false
         }) { renaming = false }
     }
+}
+
+/** A folder color (#35; 0: none, SidebarState.Node.FOLDER_COLORS), or null for none. */
+private fun folderColor(color: Int): Color? =
+    if (color in SidebarState.Node.FOLDER_COLORS) Rgb.parse(SpaceTheme.PALETTE[color - 1])?.color else null
+
+/** A folder color's item in a folder's menu: its dot (none: an outline), its name, a check if it's the folder's. */
+@Composable
+private fun FolderColorItem(color: Int, checked: Boolean, onClick: () -> Unit) {
+    val fill = folderColor(color)
+    val outline = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f)
+    DropdownMenuItem(
+        text = {
+            Text(
+                stringResource(if (fill == null) R.string.compass_sidebar_folder_color_none else SpaceTheme.PALETTE_NAMES[color - 1]),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+        },
+        leadingIcon = {
+            Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) {
+                Box(
+                    Modifier.size(12.dp).clip(CircleShape)
+                        .then(if (fill != null) Modifier.background(fill) else Modifier.border(1.5.dp, outline, CircleShape))
+                )
+            }
+        },
+        trailingIcon = { if (checked) Sym(R.drawable.compass_sym_check, 15f, MaterialTheme.colorScheme.primary) },
+        onClick = onClick,
+    )
 }
 
 /** An entry's long-press menu: where else it can go, its link, and closing it. */
@@ -1316,6 +1394,22 @@ private fun EntryMenu(
                 onDismiss()
                 action()
             }
+        }
+        // A split's Layout (docs/design/sidebar.md, "Split layouts"): the one it shows checked.
+        if (sub == "layout") {
+            MenuItem(stringResource(R.string.compass_split_layout), R.drawable.compass_sym_chevron_left) { sub = "" }
+            HorizontalDivider()
+            val layouts = buildList {
+                add(0 to R.string.compass_split_layout_side_by_side)
+                add(1 to R.string.compass_split_layout_stacked)
+                if (node.children.size >= 3) add(2 to R.string.compass_split_layout_grid)
+            }
+            for ((layout, label) in layouts) {
+                Item(stringResource(label), if (node.shownLayout == layout) R.drawable.compass_sym_check else R.drawable.compass_sym_split) {
+                    listener.onSetSplitLayout(node.id, layout)
+                }
+            }
+            return@DropdownMenu
         }
         if (sub.isNotEmpty()) {
             MenuItem(stringResource(if (sub == "with") R.string.compass_sidebar_split_with else R.string.compass_sidebar_add_to_split), R.drawable.compass_sym_chevron_left) { sub = "" }
@@ -1346,6 +1440,9 @@ private fun EntryMenu(
         }
         if (node.type == "split") {
             Item(stringResource(R.string.compass_sidebar_separate_tabs), R.drawable.compass_sym_split_off) { listener.onUnsplit(node.id) }
+            if (state.splitLayouts) {
+                MenuItem(stringResource(R.string.compass_split_layout_ellipsis), R.drawable.compass_sym_split) { sub = "layout" }
+            }
         }
         // An easel's tab: share the board.
         val easel = easelOf(node.url)
@@ -1403,19 +1500,15 @@ private fun EntryMenu(
     }
 }
 
-/** Settings, the spaces (the shown one larger, in its color), a new space; a new tab. */
+/** The spaces (the shown one larger, in its color), a new space; a new tab. Settings is in the header (#35). */
 @Composable
 private fun SpacesBar(state: SidebarState, listener: SidebarUi.Listener) {
     Row(
         Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, bottom = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            Modifier.size(44.dp).clip(CircleShape).clickable { listener.onOpenSettings() },
-            contentAlignment = Alignment.Center,
-        ) {
-            Sym(R.drawable.compass_sym_settings, 18f)
-        }
+        // As wide as the new tab button, so the spaces stay centered.
+        Spacer(Modifier.size(44.dp))
         LazyRow(
             Modifier.weight(1f),
             horizontalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterHorizontally),

@@ -23,6 +23,7 @@
 #include "compass/browser/sidebar/pin_toggle.h"
 #include "compass/browser/sidebar/sidebar_node.h"
 #include "compass/browser/sidebar/sidebar_store.h"
+#include "compass/browser/sidebar/split_layout.h"
 #include "compass/browser/ui/easels/easel_titles.h"
 #include "compass/browser/window_sync/space_directory.h"
 #include "content/public/browser/web_contents.h"
@@ -237,7 +238,7 @@ std::string SpacesAndroid::Snapshot(const base::Uuid& space_id) const {
     dict.Set("emoji", space->icon().kind() == SpaceIcon::Kind::kEmoji
                           ? space->icon().value()
                           : std::string());
-    // A symbol of SpaceSymbols.kt's (the desktop's space_icons.ts); one this
+    // A glyph of SpaceSymbols.kt's (ui/space_glyphs/space_glyphs.json); one this
     // version doesn't know shows the initial.
     dict.Set("symbol", space->icon().kind() == SpaceIcon::Kind::kSymbol
                            ? space->icon().value()
@@ -292,6 +293,11 @@ base::ListValue SpacesAndroid::SnapshotSection(const SidebarNode& root) const {
       case SidebarNode::Type::kFolder:
         dict.Set("type", "folder");
         dict.Set("collapsed", node.collapsed());
+        // Its color (#35, docs/design/sidebar.md, "Folder colors"): a
+        // palette index (kFolderColor*); none is left out.
+        if (IsFolderColor(node.color())) {
+          dict.Set("color", node.color());
+        }
         // A tab tree (docs/design/sidebar.md, "Tree-style tabs"): drawn as
         // its first entry, with the rest under it.
         if (node.tab_tree()) {
@@ -310,9 +316,20 @@ base::ListValue SpacesAndroid::SnapshotSection(const SidebarNode& root) const {
           }
         }
         break;
-      case SidebarNode::Type::kSplit:
+      case SidebarNode::Type::kSplit: {
         dict.Set("type", "split");
+        // Its layout (docs/design/sidebar.md, "Split layouts"): as chosen,
+        // as it shows (a grid of two is a row), and its panes' sizes for
+        // the latter (GetSplitFractions()).
+        dict.Set("layout", static_cast<int>(node.split_layout()));
+        dict.Set("shown_layout", static_cast<int>(GetSplitLayout(node)));
+        base::ListValue fractions;
+        for (double fraction : GetSplitFractions(node)) {
+          fractions.Append(fraction);
+        }
+        dict.Set("fractions", std::move(fractions));
         break;
+      }
       default:
         dict.Set("type", "tab");
         if (node.unseen()) {

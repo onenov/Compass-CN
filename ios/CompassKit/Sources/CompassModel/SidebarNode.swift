@@ -109,12 +109,24 @@ public final class SidebarNode: Identifiable {
   public internal(set) var archivedAt: Date?
   /// Folders: whether only the folder's own row shows.
   public internal(set) var collapsed: Bool
+  /// Folders: the folder's color (#35, "Colored folders"), never grey; nil
+  /// for none, and for other nodes. Saved and synced (CompassNode.color).
+  public internal(set) var color: SpaceColor?
   /// Folders: whether it's a tab tree (docs/design/sidebar.md, "Tree-style
   /// tabs"; the desktop's SidebarNode::tab_tree()): drawn as its first
   /// entry, a tab or a split (its head), with the rest of its entries, the
   /// tabs opened from it, under that one, and no row of its own. Saved and
   /// synced. False for other nodes.
   public internal(set) var tabTree = false
+  /// Splits: how its panes are laid out, as chosen (see `shownSplitLayout`).
+  /// `.sideBySide` for other nodes. Saved and synced.
+  public internal(set) var splitLayout: SplitLayout = .sideBySide
+  /// Splits: the panes' sizes in percent, by place: one per pane in a row or
+  /// a column; the first column's width and the first row's height in a
+  /// grid. Empty for equal sizes, and for other nodes. Kept when panes come
+  /// or go, but ignored until they match again (`splitFractions`). Saved
+  /// and synced.
+  public internal(set) var splitShares: [Double] = []
   /// Among its siblings; children are kept sorted by it.
   public internal(set) var position: UniquePosition
   public internal(set) var children: [SidebarNode] = []

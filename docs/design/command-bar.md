@@ -152,10 +152,9 @@ per change:
 - **Commands**: a fixed list (new space, pin or unpin the current entry,
   add it to or remove it from Favorites, route this site to a space, copy
   URL, reload, history, downloads, extensions, settings), matched by name. Each shows a symbol of
-  its own: `kCommands[]` names it (`Result.command_symbol`), and the page
-  draws it from `command_icons.ts`, Material Symbols outline paths in the
-  space symbols' 960-unit view box (the sparkle's own is 24 units, the
-  book's 20, from upstream's `menu_book.icon`), sized
+  its own: `kCommands[]` names it (`Result.command_symbol`, Material
+  Symbols' names), and the page draws the Solar icon `command_icons.ts`
+  maps it to (ui/solar_icons/webui.json, [icons.md](icons.md)), sized
   and colored as the other rows' icons, in light and dark: add (New
   space), cloud_off (on this device), keep and keep_off (Pin, Unpin), star
   and do_not_disturb_on (Add to and Remove from Favorites), alt_route
@@ -168,7 +167,9 @@ per change:
   in Reader), code (Development Mode for This Site and Leave Development
   Mode, [dev-mode.md](dev-mode.md), for a web page), chat_bubble (Claude's
   chat row) and auto_awesome (Ask
-  Claude's answer row). A name the page doesn't know shows the old "›". Commands that need an
+  Claude's answer row). A name the page doesn't know shows a chevron, as rows without an icon
+  of their own show one (a space without a symbol the spaces icon, Ask
+  Claude the AI sparkles, others a globe). Commands that need an
   entry are left out when there's none. Pin and unpin are left out for a
   favorite. "Add to Favorites" puts the entry at the end of the grid (a
   pane leaves its split); its tab stays. "Remove from Favorites" moves it to
@@ -380,6 +381,8 @@ to views.
   stop mode and menu), wired as `ToolbarView` wires them: back and forward
   run `IDC_BACK`/`IDC_FORWARD`, and the header observes the commands'
   enabled state. Reload switches to stop while the active tab loads.
+  Since GitHub #35 (item 2) reload sits at the pill's right end and the app
+  menu takes its place in the top row, before back ("Layout").
 - **URL pill**: a full-width button under the row showing the active tab's
   host (`www.` dropped), or its full URL for schemes without a host, and
   "Search or enter URL" for a new tab page. Clicking it opens the command
@@ -398,6 +401,11 @@ sidebar (window-frame.md). Expanded:
   edge, they move to a row of their own under upstream's layout.
 - The pill takes a row under everything else, with the region's horizontal
   padding.
+- At the pill's right end, on web and file pages, a link button copies the
+  page's address, as Arc's (#35; `SidebarHeader::copy_link_`,
+  `IDC_COPY_URL`, the same toast as site info's Copy Link). Then, leftwards:
+  Reader, Translate, the content setting icons. Test:
+  `SidebarHeaderBrowserTest.CopyLinkButton`.
 
 The combo button's two parts (Everything menu, tab search) are user prefs.
 Compass defaults both to unpinned (tab_strip_prefs patch): the command bar
@@ -439,7 +447,7 @@ appear in the sidebar with no further change:
 |---|---|---|
 | Extensions container (pinned extensions and the extensions button) | `kToolbarExtensionsContainerElementId` | a row under the pill |
 | Pinned toolbar actions (downloads while there are any, actions the user pinned) | `kPinnedToolbarActionsContainerElementId` | next to the extensions, without upstream's divider after them |
-| App menu button | `VIEW_ID_APP_MENU` | the end of the pill's row |
+| App menu button | `VIEW_ID_APP_MENU` | the top row, right before back |
 
 The profile menu is a submenu of the app menu, so the avatar button stays in
 the hidden toolbar. Everything else in the toolbar (home, the split tabs
@@ -536,7 +544,14 @@ Collapsed, the header isn't drawn, so neither works (window-frame.md).
 
 ### Layout
 
-Expanded: the pill row is `[pill][app menu]`, and the extensions and pinned
+Expanded: the top row ends `[app menu][back][forward]` (GitHub #35, item
+2: the menu at the top, by the nav buttons), forward at the trailing column.
+Reload is a pill button at the pill's right end (`PillReloadButton`,
+upstream's `ReloadButton` with the pill's icon size and corners: stop while
+loading, its menu and modifiers as upstream's), with copy link, the Shield,
+Reader and Translate before it. Three buttons is what fits after the caption
+buttons and the collapse button at the default width; four would wrap the
+row. The pill row is the pill alone, and the extensions and pinned
 actions (downloads among them) always have a row of their own under it,
 aligned right; without any, there's no row. The pinned actions' divider,
 which upstream puts before the app menu, is squeezed to no size while the
@@ -792,6 +807,57 @@ The setting applies at once (a `PrefChangeRegistrar`).
   info button stays while the setting is on, with a sliders icon ("Extensions
   and downloads"): it opens a popup of its own (`ShowSiteActionsBubble()`)
   with the Extensions grid alone. Off, it's hidden there, as before.
+
+### Pinned extensions
+
+With the setting on, pinned extensions keep a row of their own under the
+pill (Discord "UI Refresh", idea 1), and the popup still lists them,
+first, beside the others and the extensions menu; the row goes with the
+last one unpinned (`SidebarHeader::ShowsPinnedExtensionsRow()`, which follows the
+profile's `ToolbarActionsModel`). Downloads and the other pinned actions
+stay in the popup. The row is the pinned extensions only: the extensions
+button hides while the popup holds the toolbar actions (its Extensions tile
+opens the same menu; `SidebarHeader::UpdateExtensionsLook()`, shown again
+back in the toolbar), and the hover outline around them is transparent
+(`kColorToolbarIconContainerBorder`, `compass_color_mixers.cc`). Downloads
+can join them at the row's end: a right click on its tile in the popup
+pins it there (Pin), one on its button there unpins it (Unpin;
+`DownloadsRowMenu`, `compass.sidebar.downloads_in_row`, off by default;
+upstream's menu again in the toolbar); its tile stays in the popup. Tests:
+`SidebarHeaderSiteActionsBrowserTest.DownloadsPinsToTheRow` and
+`SidebarHeaderSiteActionsBrowserTest.PinnedExtensionsHaveARow`.
+
+### Address actions
+
+The site's actions are tiles in the site information popup, and the user
+chooses which also have a button in the pill (2026-12-15):
+
+- **Which:** Pin Tab (or Unpin), Screenshot, Share, Copy Link, Reader (on
+  an article), Translate (on a page in another language; disabled
+  otherwise) and Compass Shield (on a web page while the ad blocker is on).
+  Their tiles always show, in that order, disabled where the page doesn't
+  have them (`SiteActionsView::AddQuickActions()`).
+- **Pinning:** a right click on a tile shows Pin to Address Bar, or Unpin
+  from Address Bar; on a button in the pill, Unpin from Address Bar
+  (Translate's menu has it at the end). `AddressActionMenu`
+  (`views/site_actions/address_actions.h`).
+- **Where it's kept:** `compass.sidebar.address_actions`, a list of ids
+  (`pin_tab`, `screenshot`, `share`, `copy_link`, `translate`, `shield`),
+  by default Translate, Shield and Copy Link, as the pill had them; Reader
+  is `compass.sidebar.show_reader_button` (its setting in General). Not
+  synced.
+- **The pill:** right to left, reload, Copy Link, Compass Shield, Reader,
+  Translate, then Share, Screenshot and Pin Tab; each shows while pinned,
+  the page has it, and (except Reader and Translate) the sidebar is wide
+  enough. The tiles and buttons run the same code: `TogglePinTab()`,
+  `TakeScreenshot()`, `SharePopup` (the system's picker on macOS, a menu
+  elsewhere); Translate and Shield through the header
+  (`SidebarHeader::PressTranslate()`, `ToggleShieldPanel()`), whose menu
+  and panel point at site info while their button isn't in the pill.
+  Pin Tab's button shows Pin or Unpin however the tab gets in or out of
+  Pinned (a drag, the command bar): the header watches the window's space
+  (`SidebarHeader::PinStateObserver`), and stops as the window closes.
+- **Test:** `SidebarHeaderSiteActionsBrowserTest.AddressActionsPinAndUnpin`.
 
 ### The site information popup
 

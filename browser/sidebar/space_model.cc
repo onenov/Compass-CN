@@ -18,6 +18,7 @@
 #include "base/strings/utf_string_conversions.h"
 #include "base/uuid.h"
 #include "compass/browser/sidebar/sidebar_serializer.h"
+#include "compass/browser/sidebar/split_layout.h"
 #include "url/gurl.h"
 
 namespace compass {
@@ -51,7 +52,8 @@ std::optional<SpaceIcon> SpaceIcon::Emoji(std::string_view emoji) {
 std::optional<SpaceIcon> SpaceIcon::Symbol(std::string_view name) {
   if (name.empty() || name.size() > kMaxSymbolBytes ||
       !std::ranges::all_of(name, [](char c) {
-        return base::IsAsciiLower(c) || base::IsAsciiDigit(c) || c == '-';
+        return base::IsAsciiLower(c) || base::IsAsciiDigit(c) || c == '-' ||
+               c == '_';
       })) {
     return std::nullopt;
   }
@@ -614,6 +616,21 @@ void SpaceModel::Unsplit(SidebarNode* split) {
   Move(split->children()[0].get(), parent, index);
 }
 
+void SpaceModel::SetSplitLayout(SidebarNode* split,
+                                SidebarNode::SplitLayout layout,
+                                std::vector<double> shares) {
+  CHECK_EQ(split->type(), Type::kSplit);
+  shares = NormalizeSplitShares(layout, std::move(shares));
+  if (split->split_layout_ == layout && split->split_shares_ == shares) {
+    return;
+  }
+  split->split_layout_ = layout;
+  split->split_shares_ = std::move(shares);
+  for (auto& observer : observers_) {
+    observer.OnNodeChanged(*split);
+  }
+}
+
 void SpaceModel::Remove(SidebarNode* node) {
   CHECK(node);
   CHECK_NE(node->type(), Type::kRoot);
@@ -920,6 +937,20 @@ void SpaceModel::SetCollapsed(SidebarNode* folder, bool collapsed) {
     return;
   }
   folder->collapsed_ = collapsed;
+  for (auto& observer : observers_) {
+    observer.OnNodeChanged(*folder);
+  }
+}
+
+void SpaceModel::SetFolderColor(SidebarNode* folder, int color) {
+  CHECK_EQ(folder->type(), Type::kFolder);
+  if (!IsFolderColor(color)) {
+    color = kFolderColorNone;
+  }
+  if (folder->color_ == color) {
+    return;
+  }
+  folder->color_ = color;
   for (auto& observer : observers_) {
     observer.OnNodeChanged(*folder);
   }
