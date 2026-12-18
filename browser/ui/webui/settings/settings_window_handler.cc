@@ -12,6 +12,7 @@
 #include "base/functional/bind.h"
 #include "base/json/json_reader.h"
 #include "base/json/json_writer.h"
+#include "build/build_config.h"
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/content_settings/host_content_settings_map_factory.h"
 #include "chrome/browser/lifetime/application_lifetime.h"
@@ -19,6 +20,8 @@
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/profiles/profile_manager.h"
 #include "chrome/browser/search_engines/template_url_service_factory.h"
+#include "chrome/browser/themes/theme_service.h"
+#include "chrome/browser/themes/theme_service_factory.h"
 #include "chrome/browser/ui/navigator/browser_navigator.h"
 #include "chrome/browser/ui/navigator/browser_navigator_params.h"
 #include "chrome/browser/ui/search_engines/keyword_editor_controller.h"
@@ -93,6 +96,16 @@ SettingsWindowHandler::SettingsWindowHandler(
   }
   profile_prefs_.Init(profile_->GetPrefs());
   local_prefs_.Init(g_browser_process->local_state());
+#if BUILDFLAG(IS_MAC)
+  local_prefs_.Add(
+      prefs::kAppIcon,
+      base::BindRepeating(
+          [](SettingsWindowHandler* handler) {
+            handler->page_->AppIconChanged(
+                g_browser_process->local_state()->GetString(prefs::kAppIcon));
+          },
+          base::Unretained(this)));
+#endif
   language_prefs_.Init(profile_->GetPrefs());
   // The languages' prefs, for General › Languages.
   for (const char* name : {::language::prefs::kAcceptLanguages,
@@ -176,9 +189,50 @@ sidebar::mojom::SpaceColorPtr SettingsWindowHandler::GetAccentColor() {
                                          SkColorGetB(tint));
 }
 
-void SettingsWindowHandler::GetAccent(GetAccentCallback callback) {
-  std::move(callback).Run(GetAccentColor());
+double SettingsWindowHandler::GetAccentTranslucency() {
+#if BUILDFLAG(IS_MAC)
+  SpaceList* list = GetSpaceList();
+  if (!list || profile_->IsOffTheRecord()) {
+    return 0;
+  }
+  const ThemeService* theme_service =
+      ThemeServiceFactory::GetForProfile(profile_);
+  if (theme_service && theme_service->UsingExtensionTheme()) {
+    return 0;
+  }
+  return list->active_space().translucency();
+#else
+  // Windows' backdrop needs the browser window's host (window_frame_win.cc).
+  return 0;
+#endif
 }
+
+void SettingsWindowHandler::GetAccent(GetAccentCallback callback) {
+  const double translucency = GetAccentTranslucency();
+  if (SettingsWindow* window = SettingsWindow::FromWebContents(web_contents_)) {
+    window->SetTranslucent(translucency > 0);
+  }
+  std::move(callback).Run(GetAccentColor(), translucency);
+}
+
+void SettingsWindowHandler::SendAccent() {
+  const double translucency = GetAccentTranslucency();
+  if (SettingsWindow* window = SettingsWindow::FromWebContents(web_contents_)) {
+    window->SetTranslucent(translucency > 0);
+  }
+  page_->SetAccent(GetAccentColor(), translucency);
+}
+
+#if !BUILDFLAG(IS_MAC)
+void SettingsWindowHandler::GetAppIcons(GetAppIconsCallback callback) {
+  std::move(callback).Run({}, {});
+}
+
+void SettingsWindowHandler::SetAppIcon(const std::string& id,
+                                       SetAppIconCallback callback) {
+  std::move(callback).Run(false);
+}
+#endif
 
 void SettingsWindowHandler::SetContentHeight(int32_t height) {
   if (SettingsWindow* window = SettingsWindow::FromWebContents(web_contents_)) {
@@ -215,7 +269,7 @@ void SettingsWindowHandler::OnSpaceAdded(SpaceModel& space) {
 void SettingsWindowHandler::OnSpaceUpdated(const SpaceModel& space) {
   SpaceList* list = GetSpaceList();
   if (list && &list->active_space() == &space) {
-    page_->SetAccent(GetAccentColor());
+    SendAccent();
   }
   if (!directory()) {
     SendProfilesAndSpaces();
@@ -235,7 +289,7 @@ void SettingsWindowHandler::OnSpaceMoved(const SpaceModel& space) {
 }
 
 void SettingsWindowHandler::OnActiveSpaceChanged() {
-  page_->SetAccent(GetAccentColor());
+  SendAccent();
 }
 
 void SettingsWindowHandler::ShowPath(const std::string& path) {

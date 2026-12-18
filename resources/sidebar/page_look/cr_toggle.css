@@ -7,13 +7,13 @@
  * #scheme=relative
  * #css_wrapper_metadata_end */
 
-/* cr-toggle as the settings window's switch (window.css, input.switch): a
+/* cr-toggle as the settings window's switch (Compass UI's switch.css): a
  * pill track in the accent when on, and a white knob with a shadow. */
 
 #bar {
   background: var(--line-strong);
   border: none;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   height: 20px;
   transition: background-color 150ms;
   width: 34px;

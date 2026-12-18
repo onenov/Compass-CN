@@ -54,7 +54,6 @@ source_set("ui") {
     "live_folders/tab_preview_service.h",
     "new_tab/new_tab_page.cc",
     "new_tab/new_tab_page.h",
-    "views/adblock/adblock_page_info.cc",
     "views/adblock/compass_shield.cc",
     "views/adblock/compass_shield.h",
     "views/bubble_look.cc",
@@ -70,6 +69,7 @@ source_set("ui") {
     "views/dev_mode/dev_mode_controller.cc",
     "views/dev_mode/dev_mode_controller.h",
     "views/dark_mode/dark_mode_page_info.cc",
+    "views/dark_mode/dark_mode_page_info.h",
     "views/dev_mode/dev_mode_page_info.cc",
     "views/webkit_player/webkit_player_page_info.cc",
     "views/downloads_bubble/downloads_bubble.cc",
@@ -231,6 +231,7 @@ source_set("ui") {
     ":downloads_bubble_hooks",
     ":page_info_hooks",
     ":page_look_hooks",
+    ":corner_radius",
     ":toast_look_hooks",
     ":chrome_browser_public_deps",
     "//compass/browser/site_search",
@@ -545,6 +546,8 @@ source_set("ui") {
     sources += [
       "arc_import/arc_importer_mac.mm",
       "browser_import/app_icon_mac.mm",
+      "cocoa/app_icon_variants_mac.h",
+      "cocoa/app_icon_variants_mac.mm",
       "cocoa/spaces_menu_mac.mm",
       "text_from_image/text_recognizer_mac.mm",
       "views/frame/browser_view_exchange_mac.mm",
@@ -554,6 +557,7 @@ source_set("ui") {
       "views/settings_window/settings_window_mac.mm",
       "views/site_actions/share_picker_mac.h",
       "views/site_actions/share_picker_mac.mm",
+      "webui/settings/settings_window_app_icons_mac.mm",
     ]
     deps += [
       "//chrome/browser/ui/views/frame:browser_native_widget_mac",
@@ -608,6 +612,7 @@ source_set("app_menu_hooks") {
   public = [
     "app_menu_sync.h",
     "compass_command_ids.h",
+    "cocoa/restore_app_icon.h",
     "settings_window_hooks.h",
   ]
   public_deps = [ "//chrome/app:command_ids" ]
@@ -628,7 +633,7 @@ source_set("page_look_hooks") {
   public = [ "webui/page_look/page_look.h" ]
 }
 
-# The site information popup's ad blocker and development mode switches and
+# The site information popup's development mode and protected video switches and
 # its actions (Pin, Share, the extensions...), which upstream's
 # PageInfoMainView adds, and its look, which
 # PageInfoBubbleView installs (see
@@ -636,8 +641,6 @@ source_set("page_look_hooks") {
 # defined in :ui.
 source_set("page_info_hooks") {
   public = [
-    "views/adblock/adblock_page_info.h",
-    "views/dark_mode/dark_mode_page_info.h",
     "views/dev_mode/dev_mode_page_info.h",
     "views/page_info_look/page_info_look.h",
     "views/site_actions/site_actions_page_info.h",
@@ -659,6 +662,13 @@ source_set("text_from_image_hooks") {
   public = [ "text_from_image/text_from_image_menu.h" ]
 }
 
+# The corner radius scale (views/corner_radius.h), header only: Compass UI's
+# tokens (third_party/compass_ui).
+source_set("corner_radius") {
+  public = [ "views/corner_radius.h" ]
+  public_deps = [ "//compass/third_party/compass_ui:tokens" ]
+}
+
 # Where upstream's toasts go and how they come in (see
 # patches/chrome-browser-ui-toasts-toast_view.cc.patch); defined in :ui.
 source_set("toast_look_hooks") {
@@ -666,6 +676,7 @@ source_set("toast_look_hooks") {
     "views/toast_look/compass_toasts.h",
     "views/toast_look/toast_look.h",
   ]
+  public_deps = [ ":corner_radius" ]
 }
 
 source_set("unit_tests") {
@@ -678,6 +689,10 @@ source_set("unit_tests") {
     "webui/sidebar/sidebar_page_handler_unittest.cc",
     "webui/sync/compass_sync_page_handler_unittest.cc",
   ]
+  if (is_mac) {
+    sources += [ "cocoa/app_icon_variants_mac_unittest.mm" ]
+    data = [ "//compass/assets/mac/dock-icons/pixel-cat.icns" ]
+  }
   deps = [
     ":ui",
     "//base",

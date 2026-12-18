@@ -100,6 +100,9 @@ constexpr CatalogPref kCatalog[] = {
     {compass::prefs::kFrameWidth, Type::INTEGER, false,
      "How far the page is from the window's edges, in DIP: 0 (none), 2, 4, 8 "
      "(the default) or 12."},
+    {compass::prefs::kNoFrameInFullScreen, Type::BOOLEAN, false,
+     "No page frame while the window is in full screen, whatever the frame "
+     "width."},
     {compass::prefs::kToolbarActionsInSiteInfo, Type::BOOLEAN, false,
      "Show extensions and downloads in the site information popup instead "
      "of the sidebar header."},
@@ -115,6 +118,20 @@ constexpr CatalogPref kCatalog[] = {
     {compass::prefs::kSidebarOnRight, Type::BOOLEAN, false,
      "Show the sidebar on the window's right instead of its left; the side "
      "panel (AI chat, extensions) moves to the left."},
+    {compass::prefs::kSidebarHoverReveal, Type::INTEGER, false,
+     "How soon a collapsed sidebar opens when the pointer rests on it: 0 "
+     "the default wait, 1 fast, 2 instant."},
+    {compass::prefs::kFavoritesPerRow, Type::INTEGER, false,
+     "How many favorites share a row in the sidebar: 0 as many as fit, or "
+     "2, 3 or 4."},
+    {compass::prefs::kCompactToolbar, Type::BOOLEAN, false,
+     "With the toolbar shown: a shorter toolbar, with smaller buttons and "
+     "address field."},
+    {compass::prefs::kToolbarColor, Type::INTEGER, false,
+     "With the toolbar shown, its color: 0 the space's, 1 the page's."},
+    {compass::prefs::kTabsFromPage, Type::INTEGER, false,
+     "Where a Today page's background links go: 0 under it in a tab tree, "
+     "1 beside it in a flat list."},
     {compass::prefs::kCommandBarCentering, Type::INTEGER, false,
      "What the command bar is centered on: 0 the page beside the sidebar, 1 "
      "the whole window."},
@@ -257,8 +274,17 @@ bool IsValidValue(std::string_view name, const base::Value& value) {
     return value.GetInt() == 0 || value.GetInt() == 90 ||
            value.GetInt() == 365;
   }
-  if (name == compass::prefs::kNewTabPage) {
+  if (name == compass::prefs::kNewTabPage ||
+      name == compass::prefs::kSidebarHoverReveal) {
     return value.GetInt() >= 0 && value.GetInt() <= 2;
+  }
+  if (name == compass::prefs::kFavoritesPerRow) {
+    return value.GetInt() == 0 ||
+           (value.GetInt() >= 2 && value.GetInt() <= 4);
+  }
+  if (name == compass::prefs::kTabsFromPage ||
+      name == compass::prefs::kToolbarColor) {
+    return value.GetInt() == 0 || value.GetInt() == 1;
   }
   if (name == compass::prefs::kFrameWidth) {
     return SanitizeContentFrameInset(value.GetInt()) == value.GetInt();

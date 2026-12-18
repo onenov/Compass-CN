@@ -14,6 +14,8 @@ import {SettingsWindowBrowserProxy} from './browser_proxy.js';
 // [font name, display name].
 export type FontEntry = string[];
 import {getHtml} from './general_pane.html.js';
+import type {LayoutGroup} from '/compass_ui/layout.js';
+import {applyPics} from '/compass_ui/layout.js';
 import {i18n} from '../i18n.js';
 import type {PrefValue} from './prefs.js';
 import {prefs} from './prefs.js';
@@ -36,14 +38,25 @@ export const PREF_WEBKIT_PLAYER = 'compass.webkit_player.enabled';
 export const PREF_AUTO_HIDE_TITLE_BAR = 'compass.window.auto_hide_title_bar';
 // compass::prefs::kFrameWidth, one of compass::kContentFrameInsets.
 export const PREF_FRAME_WIDTH = 'compass.window.frame_width';
+// compass::prefs::kNoFrameInFullScreen.
+export const PREF_NO_FRAME_IN_FULL_SCREEN =
+    'compass.window.no_frame_in_full_screen';
 export const PREF_TOOLBAR_ACTIONS_IN_SITE_INFO =
     'compass.sidebar.toolbar_actions_in_site_info';
 // compass::prefs::kShowReaderButton.
 export const PREF_SHOW_READER_BUTTON = 'compass.sidebar.show_reader_button';
 // compass::prefs::kCompactFavorites.
 export const PREF_COMPACT_FAVORITES = 'compass.sidebar.compact_favorites';
+// compass::prefs::kFavoritesPerRow: 0 as many as fit, else 2 to 4.
+export const PREF_FAVORITES_PER_ROW = 'compass.sidebar.favorites_per_row';
+// compass::prefs::kCompactToolbar.
+export const PREF_COMPACT_TOOLBAR = 'compass.toolbar.compact';
+// compass::prefs::kToolbarColor: 0 the space's, 1 the page's.
+export const PREF_TOOLBAR_COLOR = 'compass.toolbar.color';
 // compass::prefs::CommandBarCentering.
 export const PREF_COMMAND_BAR_CENTERING = 'compass.command_bar.centering';
+export const PREF_SIDEBAR_HOVER_REVEAL = 'compass.sidebar.hover_reveal';
+export const PREF_TABS_FROM_PAGE = 'compass.tabs.from_page';
 // compass::prefs::kShowToolbar.
 export const PREF_SHOW_TOOLBAR = 'compass.toolbar.show';
 // compass::prefs::kSidebarOnRight.
@@ -56,6 +69,42 @@ export const PREF_NEW_TAB_IMAGE = 'compass.new_tab.image';
 export const PREF_NEW_TAB_URL = 'compass.new_tab.url';
 
 export type GeneralView = 'main'|'engines'|'languages'|'fonts';
+
+// The pane's rows as it grouped them before the window had pages: shown
+// where no page says otherwise (the standalone page, tests).
+const DEFAULT_LAYOUT: LayoutGroup[] = [
+  {
+    title: i18n('generalPaneBrowser'),
+    rows: ['defaultBrowser', 'search', 'searchEngines', 'bangs', 'siteSearch'],
+  },
+  {title: i18n('generalPanePip'), rows: ['pipOnLeavingWindow']},
+  {title: i18n('generalPaneProtectedVideo'), rows: ['webkitPlayer']},
+  {
+    title: i18n('generalPaneDownloads'),
+    rows: ['downloads', 'promptForDownload', 'downloadsOnHover'],
+  },
+  {
+    title: i18n('generalPaneAppearance'),
+    rows: [
+      'fontSize', 'zoom', 'darkModeSites', 'fonts', 'commandBarCentering',
+      'commandBarCompact', 'newTabOpensTab', 'tabsFromPage', 'startPage',
+      'startPageImage', 'startPageWebsite', 'frameWidth', 'noFrameInFullScreen',
+      'sidebarPosition',
+      'sidebarHoverReveal', 'showToolbar',
+      'toolbarActionsInSiteInfo', 'compactFavorites', 'favoritesPerRow',
+      'compactToolbar', 'toolbarColor', 'showReaderButton',
+      'autoHideTitleBar',
+    ],
+  },
+  {
+    title: i18n('generalPaneLanguages'),
+    rows: ['languages', 'translate', 'spellcheck'],
+  },
+  {
+    title: i18n('generalPaneSystem'),
+    rows: ['hardwareAcceleration', 'proxy'],
+  },
+];
 
 export interface FontPref {
   pref: string;
@@ -97,10 +146,16 @@ const ALL_PREFS = [
   PREF_SITE_SEARCH,
   PREF_AUTO_HIDE_TITLE_BAR,
   PREF_FRAME_WIDTH,
+  PREF_NO_FRAME_IN_FULL_SCREEN,
   PREF_TOOLBAR_ACTIONS_IN_SITE_INFO,
   PREF_SHOW_READER_BUTTON,
   PREF_COMPACT_FAVORITES,
+  PREF_FAVORITES_PER_ROW,
+  PREF_COMPACT_TOOLBAR,
+  PREF_TOOLBAR_COLOR,
   PREF_COMMAND_BAR_CENTERING,
+  PREF_SIDEBAR_HOVER_REVEAL,
+  PREF_TABS_FROM_PAGE,
   PREF_COMMAND_BAR_COMPACT,
   PREF_SHOW_TOOLBAR,
   PREF_SIDEBAR_ON_RIGHT,
@@ -182,6 +237,7 @@ export class CompassSettingsGeneralPaneElement extends CrLitElement {
       view_: {type: String},
       newTabImageFailed_: {type: Boolean},
       newTabUrlInvalid_: {type: Boolean},
+      layout: {type: Array},
     };
   }
 
@@ -199,6 +255,9 @@ export class CompassSettingsGeneralPaneElement extends CrLitElement {
   protected accessor newTabImageFailed_: boolean = false;
   // What was last typed as the start page's website isn't one.
   protected accessor newTabUrlInvalid_: boolean = false;
+  // The page's groups of this pane's rows (layout.ts), set by the window;
+  // the pane's own grouping without one.
+  accessor layout: LayoutGroup[]|null = null;
   // What the path asked to scroll to.
   private focus_ = '';
 
@@ -260,6 +319,7 @@ export class CompassSettingsGeneralPaneElement extends CrLitElement {
 
   override updated(changedProperties: PropertyValues<this>) {
     super.updated(changedProperties);
+    applyPics(this, this.getLayout_(), '/settings_window/pics/');
     if (this.focus_ && this.view_ === 'main') {
       this.querySelector(`[data-row="${CSS.escape(this.focus_)}"]`)
           ?.scrollIntoView({block: 'start'});
@@ -268,6 +328,10 @@ export class CompassSettingsGeneralPaneElement extends CrLitElement {
   }
 
   // Template helpers.
+
+  protected getLayout_(): LayoutGroup[] {
+    return this.layout || DEFAULT_LAYOUT;
+  }
 
   protected isView_(view: GeneralView): boolean {
     return this.view_ === view;
@@ -512,8 +576,10 @@ export class CompassSettingsGeneralPaneElement extends CrLitElement {
 
   private setView_(view: GeneralView) {
     this.view_ = view;
+    // The path of the page the pane is on ("design/pages").
     window.history.replaceState(
-        null, '', view === 'main' ? '/general' : `/general?view=${view}`);
+        null, '',
+        window.location.pathname + (view === 'main' ? '' : `?view=${view}`));
     // The window hides the pane's header while a view is shown (app.ts).
     this.toggleAttribute('nested', view !== 'main');
     this.dispatchEvent(new CustomEvent('settings-view', {bubbles: true}));

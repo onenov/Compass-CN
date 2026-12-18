@@ -27,7 +27,7 @@
   .compass-page .card {
     background: var(--color-sys-base-container,
         var(--cr-fallback-color-base-container, #f1f3f4));
-    border-radius: 12px;
+    border-radius: var(--radius-md);
     margin: 0 0 12px;
     padding: 14px 16px;
   }
@@ -81,7 +81,7 @@
         var(--cr-fallback-color-surface, #fff));
     border: 1px solid var(--color-sys-outline,
         var(--cr-fallback-color-outline, #747775));
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
     box-sizing: border-box;
     color: inherit;
     font: inherit;
@@ -105,7 +105,7 @@
         var(--cr-fallback-color-surface, #fff));
     border: 1px solid var(--color-sys-outline,
         var(--cr-fallback-color-outline, #747775));
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
     color: inherit;
     font: inherit;
     margin-inline-start: 4px;
@@ -128,7 +128,7 @@
     background: var(--color-sys-primary,
         var(--cr-fallback-color-primary, #0b57d0));
     border: none;
-    border-radius: 18px;
+    border-radius: var(--radius-full);
     color: var(--color-sys-on-primary,
         var(--cr-fallback-color-on-primary, #fff));
     cursor: pointer;
@@ -209,50 +209,9 @@
   .compass-page .badge {
     background: var(--color-sys-base-container,
         var(--cr-fallback-color-base-container, #f1f3f4));
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
     font-size: 11px;
     padding: 2px 8px;
-  }
-
-  /* A checkbox drawn as a switch. */
-  .compass-page input.switch {
-    appearance: none;
-    background: var(--color-sys-outline,
-        var(--cr-fallback-color-outline, #747775));
-    border-radius: 10px;
-    cursor: pointer;
-    flex: none;
-    height: 20px;
-    margin: 0;
-    position: relative;
-    transition: background 120ms;
-    width: 34px;
-  }
-
-  .compass-page input.switch::after {
-    background: #fff;
-    border-radius: 50%;
-    content: '';
-    height: 16px;
-    left: 2px;
-    position: absolute;
-    top: 2px;
-    transition: left 120ms;
-    width: 16px;
-  }
-
-  .compass-page input.switch:checked {
-    background: var(--color-sys-primary,
-        var(--cr-fallback-color-primary, #0b57d0));
-  }
-
-  .compass-page input.switch:checked::after {
-    left: 16px;
-  }
-
-  .compass-page input.switch:disabled {
-    cursor: default;
-    opacity: 0.4;
   }
 
   .compass-page #words {
@@ -273,7 +232,7 @@
     width: 184px;
     height: 184px;
     margin: 4px 0 8px;
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
   }
 
   .compass-page #pairingExpiry {
@@ -302,7 +261,7 @@
     background: var(--color-sys-base,
         var(--cr-fallback-color-surface, #fff));
     border: none;
-    border-radius: 16px;
+    border-radius: var(--radius-md);
     box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
     color: inherit;
     max-width: 420px;

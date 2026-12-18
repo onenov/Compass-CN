@@ -12,6 +12,8 @@ namespace compass {
 
 namespace prefs {
 
+inline constexpr char kAppIcon[] = "compass.app_icon";
+
 // A profile imported from Arc: Arc's profile folder it came from ("Default",
 // "Profile 1", ...). Written with the copied preferences, before the profile
 // first loads (docs/design/arc-import.md).
@@ -147,11 +149,39 @@ inline constexpr char kDownloadsInRow[] = "compass.sidebar.downloads_in_row";
 inline constexpr char kCompactFavorites[] =
     "compass.sidebar.compact_favorites";
 
+// How many favorites tiles share a row in the sidebar: 0 as many as fit
+// (the default), else 2, 3 or 4 (#50; docs/design/sidebar.md, "Favorites per
+// row").
+inline constexpr char kFavoritesPerRow[] = "compass.sidebar.favorites_per_row";
+
 // Whether the sidebar is on the window's right instead of its left (#25;
 // docs/design/window-frame.md, "Sidebar on the right"): the other side from
 // the UI's leading edge, so the right in left-to-right languages. The page's
 // card, the side panel and the macOS caption buttons go with it. Default off.
 inline constexpr char kSidebarOnRight[] = "compass.sidebar.on_right";
+
+// How soon a collapsed sidebar opens when the pointer rests on it (#41;
+// docs/design/sidebar.md, "Opening on hover"): SidebarHoverReveal.
+inline constexpr char kSidebarHoverReveal[] = "compass.sidebar.hover_reveal";
+enum class SidebarHoverReveal {
+  // Upstream's heuristic: after the pointer slows down inside the strip,
+  // longer near its inner edge.
+  kDefault = 0,
+  // A shorter wait and a looser speed check.
+  kFast = 1,
+  // As soon as the pointer is on the strip.
+  kInstant = 2,
+};
+
+// Where a Today page's background links go (#45; docs/design/sidebar.md,
+// "Tree-style tabs"): TabsFromPage.
+inline constexpr char kTabsFromPage[] = "compass.tabs.from_page";
+enum class TabsFromPage {
+  // Under the page, in a tab tree.
+  kTabTree = 0,
+  // Beside it, at its level, as in Chrome and Arc.
+  kFlatList = 1,
+};
 
 // Whether the window keeps upstream's toolbar (back, forward, reload, the
 // address field, extensions, the app menu) across the top beside the
@@ -159,6 +189,16 @@ inline constexpr char kSidebarOnRight[] = "compass.sidebar.on_right";
 // (docs/design/command-bar.md, "Toolbar on top"). The sidebar header then
 // keeps only its top row. Default off.
 inline constexpr char kShowToolbar[] = "compass.toolbar.show";
+
+// With the toolbar shown: a shorter toolbar, with smaller buttons and
+// address field (#50; docs/design/command-bar.md, "Compact toolbar"). Default
+// off.
+inline constexpr char kCompactToolbar[] = "compass.toolbar.compact";
+
+// With the toolbar shown, its color: 0 the space's (the default), 1 the
+// page's, from its theme color, else its background (#50;
+// docs/design/command-bar.md, "Toolbar color").
+inline constexpr char kToolbarColor[] = "compass.toolbar.color";
 
 // Whether New Tab opens a tab, a "New Tab" entry in Today showing the empty
 // page (and the start page set below), instead of the command bar with no tab
@@ -207,6 +247,12 @@ inline constexpr char kAutoHideTitleBar[] =
 // as the default, 8. General › Appearance › "Page frame"
 // (docs/design/window-frame.md, "Frame width").
 inline constexpr char kFrameWidth[] = "compass.window.frame_width";
+
+// Whether the page has no frame while its window is in full screen, whatever
+// kFrameWidth says. General › Appearance › "No page frame in full screen"
+// (docs/design/window-frame.md, "Frame width"; #40). Default off.
+inline constexpr char kNoFrameInFullScreen[] =
+    "compass.window.no_frame_in_full_screen";
 
 // Whether sidebar hover cards show plugins' tab previews
 // (docs/design/live-folders.md, "Tab previews"). Default on.

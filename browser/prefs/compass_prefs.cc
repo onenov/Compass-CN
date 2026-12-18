@@ -8,6 +8,7 @@
 #include <utility>
 
 #include "base/values.h"
+#include "build/build_config.h"
 #include "compass/browser/claude/claude_prefs.h"
 #include "components/prefs/pref_registry_simple.h"
 #include "components/prefs/pref_service.h"
@@ -41,20 +42,24 @@ void RegisterCompassProfilePrefs(PrefRegistrySimple* registry) {
   registry->RegisterBooleanPref(prefs::kAutoHideTitleBar, false);
   // compass::kDefaultContentFrameInset, which this target can't include.
   registry->RegisterIntegerPref(prefs::kFrameWidth, 8);
+  registry->RegisterBooleanPref(prefs::kNoFrameInFullScreen, false);
   registry->RegisterBooleanPref(prefs::kToolbarActionsInSiteInfo, true);
-  registry->RegisterBooleanPref(prefs::kShowReaderButton, true);
-  {
-    base::ListValue address_actions;
-    address_actions.Append("translate");
-    address_actions.Append("shield");
-    address_actions.Append("copy_link");
-    registry->RegisterListPref(prefs::kAddressActions,
-                               std::move(address_actions));
-  }
+  // Nothing is pinned to the address for a new profile; older ones keep
+  // what they had (MigrateCompassProfilePrefs()).
+  registry->RegisterBooleanPref(prefs::kShowReaderButton, false);
+  registry->RegisterListPref(prefs::kAddressActions);
   registry->RegisterBooleanPref(prefs::kDownloadsInRow, false);
   registry->RegisterBooleanPref(prefs::kCompactFavorites, false);
+  registry->RegisterIntegerPref(prefs::kFavoritesPerRow, 0);
+  registry->RegisterBooleanPref(prefs::kCompactToolbar, false);
+  registry->RegisterIntegerPref(prefs::kToolbarColor, 0);
   registry->RegisterBooleanPref(prefs::kShowToolbar, false);
   registry->RegisterBooleanPref(prefs::kSidebarOnRight, false);
+  registry->RegisterIntegerPref(
+      prefs::kSidebarHoverReveal,
+      static_cast<int>(prefs::SidebarHoverReveal::kDefault));
+  registry->RegisterIntegerPref(
+      prefs::kTabsFromPage, static_cast<int>(prefs::TabsFromPage::kTabTree));
   registry->RegisterIntegerPref(
       prefs::kCommandBarCentering,
       static_cast<int>(prefs::CommandBarCentering::kPage));
@@ -73,6 +78,9 @@ void RegisterCompassProfilePrefs(PrefRegistrySimple* registry) {
 }
 
 void RegisterCompassLocalStatePrefs(PrefRegistrySimple* registry) {
+#if BUILDFLAG(IS_MAC)
+  registry->RegisterStringPref(prefs::kAppIcon, std::string());
+#endif
   // Sync's switches, for every profile of this device
   // (compass::sync::prefs::kDisabledTypes, components/sync/pref_names.h;
   // docs/design/sync.md, "Per profile or device-wide"). By name here: this
@@ -100,6 +108,25 @@ void MigrateCompassProfilePrefs(PrefService* prefs) {
         prefs::kToolbarActionsInSiteInfo,
         prefs->GetInitializationStatus() ==
             PrefService::INITIALIZATION_STATUS_CREATED_NEW_PREF_STORE);
+  }
+
+  // The actions pinned to the address: none for a profile made now; one
+  // made before keeps the old defaults (Translate, Shield, Copy Link and
+  // Reader) unless it changed them. Written either way, as above.
+  const bool new_profile =
+      prefs->GetInitializationStatus() ==
+      PrefService::INITIALIZATION_STATUS_CREATED_NEW_PREF_STORE;
+  if (!prefs->HasPrefPath(prefs::kShowReaderButton)) {
+    prefs->SetBoolean(prefs::kShowReaderButton, !new_profile);
+  }
+  if (!prefs->HasPrefPath(prefs::kAddressActions)) {
+    base::ListValue address_actions;
+    if (!new_profile) {
+      address_actions.Append("translate");
+      address_actions.Append("shield");
+      address_actions.Append("copy_link");
+    }
+    prefs->SetList(prefs::kAddressActions, std::move(address_actions));
   }
 }
 

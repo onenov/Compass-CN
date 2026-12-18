@@ -19,6 +19,7 @@
 #include "compass/browser/adblock/blocked_counter.h"
 #include "compass/browser/adblock/page_activation_throttle.h"
 #include "compass/browser/ui/views/bubble_look.h"
+#include "compass/browser/ui/views/corner_radius.h"
 #include "compass/browser/ui/views/frame/sidebar_side.h"
 #include "compass/browser/ui/views/settings_window/settings_window.h"
 #include "compass/strings/grit/compass_strings.h"
@@ -63,7 +64,7 @@ namespace {
 constexpr int kBubbleWidth = 320;
 constexpr int kInset = 12;
 constexpr int kCardPadding = 12;
-constexpr int kCardRadius = 12;
+constexpr int kCardRadius = radius::kMd;
 constexpr int kCardGap = 8;
 constexpr int kRowGap = 6;
 // How far a level's description moves up, toward its name.
@@ -239,7 +240,7 @@ void CompassShieldView::Update() {
   status_->SetText(
       on ? l10n_util::GetStringFUTF16(IDS_COMPASS_SHIELD_BLOCKED_ON_PAGE,
                                       base::FormatNumber(button_->count()))
-         : l10n_util::GetStringUTF16(IDS_COMPASS_ADBLOCK_PAGE_INFO_OFF));
+         : l10n_util::GetStringUTF16(IDS_COMPASS_SHIELD_OFF_FOR_SITE));
   if (GetWidget()) {
     // A label that wraps differently changes the bubble's height.
     PreferredSizeChanged();

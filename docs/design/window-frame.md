@@ -84,6 +84,13 @@ pref, 8; issue #18): None, Extra thin, Thin, Default or Thick, 0, 2, 4, 8 or
 the card's distance from the window's top, trailing and bottom edges, and
 from its leading edge with the sidebar collapsed.
 
+- **In full screen** (#40): "No page frame in full screen"
+  (`compass.window.no_frame_in_full_screen`, off) makes it 0 while the
+  window is in full screen, whatever the width chosen, so the page meets the
+  screen's edges and is square. `FrameWidth` watches the browser view's
+  bounds, which change on the way in and out, and lays out again when the
+  width it gives changes; its event monitor then keeps the hover strip
+  working over the page, as with no frame.
 - **Reading it.** `GetContentFrameInset(view)` finds the view's
   `BrowserView` and reads its profile's pref, at each layout; outside a
   browser window, the default. Upstream's layout (patch), the load bar,
@@ -143,13 +150,14 @@ from its leading edge with the sidebar collapsed.
 
 The sidebar is upstream's resize area on the region's trailing edge:
 dragged, it snaps to the default width (`kVerticalTabStripDefaultUncollapsedWidth`,
-260 rather than upstream's 240, so the header's top row, the traffic
-lights, collapse, the app menu, back and forward, stays one row with room
-to spare) when close to it, stops at 400, and collapses when dragged below half
+280 rather than upstream's 240, so the header's top row, the traffic
+lights, collapse, the app menu, back, forward and reload, stays one row
+with 13 DIP to spare after collapse; it fits from 271) when close to it, stops at 400, and collapses when dragged below half
 the minimum. The minimum is 150 rather than upstream's 126
 (`vertical_tab_strip_state.h` patch; 180 until #35 asked for narrower):
 narrower, the header's controls and the rows' titles don't fit. At 150 the
-nav buttons take a row of their own and the pill drops its copy-link
+nav buttons take a row of their own, without reload (⌘R and the app menu
+still reload), and the pill drops its copy-link
 button under a 170 DIP header (`kMinWidthForCopyLink`), so the address
 keeps room (`SidebarHeaderBrowserTest.FitsAtTheMinimumWidth`). A double click on the handle puts the default
 width back (`CreateSidebarResizeArea()` in `compass_sidebar_view.cc`, which

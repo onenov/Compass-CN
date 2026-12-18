@@ -352,6 +352,7 @@ def build(layout: Layout, config: str, targets, jobs: int | None = None,
           skip_patches: bool = False, cpu: str | None = None) -> Path:
   require_checkout(layout)
   require_buildable_layout(layout)
+  checkout.ensure_submodules(layout.root)
   out_dir = layout.out_dir(config, cpu)
   if not (out_dir / 'args.gn').exists():
     raise CommandError('%s is not set up; run `compass gen %s%s`' %
@@ -576,7 +577,8 @@ def sign_build(layout: Layout, args) -> Path:
   try:
     app_id, granted = mac_sign.prepare_app_identifier(
         out_dir / (product + '.app'), mac_sign.packaging_dir(out_dir, product),
-        mac_sign.team_id(name), provisioning_profile(args))
+        mac_sign.team_id(name), provisioning_profile(args),
+        identity=identity)
   except mac_sign.ProfileError as e:
     raise CommandError(str(e))
   if app_id:
@@ -593,6 +595,10 @@ def sign_build(layout: Layout, args) -> Path:
     if profile:
       run(['spctl', '--assess', '--type', 'open', '--context',
            'context:primary-signature', '--verbose', dmg], out_dir)
+    try:
+      print('starts: %s' % mac_sign.check_launches(dmg, product))
+    except mac_sign.LaunchError as e:
+      raise CommandError(str(e))
     print('signed: %s' % dmg)
   return output
 

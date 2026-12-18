@@ -27,6 +27,7 @@
 #include "chrome/browser/ui/views/toolbar/pinned_action_toolbar_button.h"
 #include "chrome/browser/ui/views/toolbar/pinned_toolbar_actions_container.h"
 #include "chrome/grit/generated_resources.h"
+#include "compass/browser/ui/views/corner_radius.h"
 #include "compass/browser/ui/views/reader/reader_mode.h"
 #include "compass/browser/prefs/compass_prefs.h"
 #include "components/prefs/pref_service.h"
@@ -35,7 +36,9 @@
 #include "compass/browser/sidebar/space_model.h"
 #include "compass/browser/ui/easels/easel_capture.h"
 #include "compass/browser/ui/send_tab/send_to_devices.h"
+#include "compass/browser/dark_mode/dark_mode.h"
 #include "compass/browser/ui/views/bubble_look.h"
+#include "compass/browser/ui/views/dark_mode/dark_mode_page_info.h"
 #include "compass/browser/ui/views/frame/sidebar_side.h"
 #include "compass/browser/ui/views/sidebar/sidebar_header.h"
 #include "compass/browser/ui/views/site_actions/site_actions_page_info.h"
@@ -88,7 +91,7 @@ constexpr int kColumns = 4;
 constexpr int kTileGap = 8;
 constexpr int kTileHeight = 44;
 constexpr int kTileMinWidth = 56;
-constexpr int kTileRadius = 10;
+constexpr int kTileRadius = radius::kMd;
 constexpr int kIconSize = 20;
 // Extension icons come with their badge, at the toolbar's size.
 constexpr int kExtensionIconSize = 28;
@@ -227,6 +230,7 @@ DEFINE_CLASS_ELEMENT_IDENTIFIER_VALUE(SiteActionsView, kReaderTileElementId);
 DEFINE_CLASS_ELEMENT_IDENTIFIER_VALUE(SiteActionsView,
                                       kTranslateTileElementId);
 DEFINE_CLASS_ELEMENT_IDENTIFIER_VALUE(SiteActionsView, kShieldTileElementId);
+DEFINE_CLASS_ELEMENT_IDENTIFIER_VALUE(SiteActionsView, kDarkModeTileElementId);
 DEFINE_CLASS_ELEMENT_IDENTIFIER_VALUE(SiteActionsView,
                                       kExtensionsGridElementId);
 DEFINE_CLASS_ELEMENT_IDENTIFIER_VALUE(SiteActionsView, kDownloadsTileElementId);
@@ -337,6 +341,19 @@ void SiteActionsView::AddQuickActions() {
                           base::Unretained(this)));
   shield->SetVectorIcon(vector_icons::kShieldIcon);
   shield->SetEnabled(header_ && header_->CanUseShield());
+
+  // Dark mode for the site, on a web page (docs/design/dark-mode.md).
+  content::WebContents* contents = contents_.get();
+  const bool dark = contents && dark_mode::IsEnabledFor(contents);
+  Tile* dark_mode = AddTile(
+      quick_grid_, kDarkModeTileElementId,
+      l10n_util::GetStringUTF16(dark ? IDS_COMPASS_COMMAND_BAR_LEAVE_DARK_MODE
+                                     : IDS_COMPASS_COMMAND_BAR_DARK_MODE),
+      base::BindRepeating(&SiteActionsView::OnDarkModePressed,
+                          base::Unretained(this)));
+  dark_mode->SetVectorIcon(GetDarkModeTileIcon(dark));
+  dark_mode->SetEnabled(contents &&
+                        dark_mode::CanEnable(contents->GetLastCommittedURL()));
 }
 
 SiteActionsView::Tile* SiteActionsView::AddAddressActionTile(
@@ -383,7 +400,7 @@ void SiteActionsView::AddToolbarActions() {
     downloads->SetVectorIcon(kDownloadIcon);
   }
 
-  // The other pinned actions that show (Compass pins none by default).
+  // The other pinned actions that show (none for a new profile).
   if (pinned) {
     for (views::View* child : pinned->children()) {
       auto* button = views::AsViewClass<PinnedActionToolbarButton>(child);
@@ -540,6 +557,14 @@ void SiteActionsView::OnTranslatePressed() {
   }
 }
 
+void SiteActionsView::OnDarkModePressed() {
+  content::WebContents* contents = contents_.get();
+  CloseBubble();
+  if (contents) {
+    SetDarkModeForSite(contents, !dark_mode::IsEnabledFor(contents));
+  }
+}
+
 void SiteActionsView::OnShieldPressed() {
   SidebarHeader* header = header_;
   CloseBubble();
@@ -606,7 +631,11 @@ void AddSiteActions(views::View* page, content::WebContents* contents) {
   BrowserWindowInterface* browser =
       tab ? tab->GetBrowserWindowInterface() : nullptr;
   SidebarHeader* header = browser ? SidebarHeader::From(browser) : nullptr;
-  if (!header || !header->HoldsToolbarControls() || !tab->IsActivated()) {
+  // In the sidebar's site info, or Compass's toolbar's (without the
+  // Extensions grid: the toolbar has them).
+  if (!header ||
+      !(header->HoldsToolbarControls() || header->StylesToolbar()) ||
+      !tab->IsActivated()) {
     return;
   }
   page->AddChildView(std::make_unique<SiteActionsView>(

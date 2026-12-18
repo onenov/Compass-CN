@@ -9,6 +9,8 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
   <!-- Common -->
   <string name="compass_cancel">Cancel</string>
+  <!-- A page bar's back button, as TalkBack says it. -->
+  <string name="compass_back">Back</string>
   <string name="compass_done">Done</string>
   <string name="compass_ok">OK</string>
   <string name="compass_delete">Delete</string>
@@ -375,6 +377,10 @@
     <item quantity="other">%d spaces</item>
   </plurals>
   <string name="compass_settings_profile_this_window">%1$s · This window</string>
+  <string name="compass_settings_profile_other_devices">Only on your other devices</string>
+  <string name="compass_settings_profile_remove_title">Remove “%1$s” from all your devices?</string>
+  <string name="compass_settings_profile_remove_text">Its spaces, tabs, history, passwords and other data go on each of them. Move spaces you want to keep to another profile first.</string>
+  <string name="compass_settings_profile_remove">Remove from All Devices</string>
   <string name="compass_settings_browsing">Browsing</string>
   <string name="compass_settings_default_browser">Default Browser</string>
   <string name="compass_settings_default_browser_on">Compass opens links from other apps</string>
@@ -511,6 +517,27 @@
   <string name="compass_passwords_save_to_profile">Save the password to</string>
   <string name="compass_passwords_saved">Saved to Compass passwords</string>
   <string name="compass_passwords_suggestion">Compass passwords…</string>
+  <!-- PasswordsActivity.kt: Settings → Passwords -->
+  <string name="compass_pwm_offer_to_save">Offer to Save Passwords</string>
+  <string name="compass_pwm_offer_to_save_summary">Ask to save the password when you sign in to a site</string>
+  <string name="compass_pwm_auto_sign_in">Sign In Automatically</string>
+  <string name="compass_pwm_auto_sign_in_summary">Sign in to sites with your saved details, without asking</string>
+  <string name="compass_pwm_saved">Saved Passwords</string>
+  <string name="compass_pwm_none">Compass offers to save a password when you sign in to a site. Saved passwords appear here.</string>
+  <string name="compass_pwm_no_results">No passwords match</string>
+  <string name="compass_pwm_unlock_title">Show your passwords</string>
+  <string name="compass_pwm_username">Username</string>
+  <string name="compass_pwm_password">Password</string>
+  <string name="compass_pwm_show">Show Password</string>
+  <string name="compass_pwm_hide">Hide Password</string>
+  <string name="compass_pwm_copy_username">Copy Username</string>
+  <string name="compass_pwm_copy_password">Copy Password</string>
+  <string name="compass_pwm_copied">Copied</string>
+  <string name="compass_pwm_edit">Edit Password</string>
+  <string name="compass_pwm_new_password">New password</string>
+  <string name="compass_pwm_delete_title">Delete this password?</string>
+  <string name="compass_pwm_delete_message">You won\'t be able to sign in to %1$s with it from Compass. Your account on the site stays as it is.</string>
+  <string name="compass_pwm_payments_addresses">Payment Methods and Addresses</string>
 
   <!-- Sidebar, spaces, themes, easels -->
   <!-- SidebarUi.kt -->
@@ -578,6 +605,9 @@
   <string name="compass_sidebar_remove_from_favorites">Remove from Favorites</string>
   <string name="compass_spaces_space_in_profile" translatable="false">%1$s, %2$s</string>
   <string name="compass_spaces_default_name">Space %1$d</string>
+  <!-- TalkBack actions on a space's icon in the sidebar's row of spaces: it moves a place (issue #48). -->
+  <string name="compass_spaces_move_left">Move left</string>
+  <string name="compass_spaces_move_right">Move right</string>
   <!-- SidebarUi.kt, PinPickerUi.kt, ThemeEditorUi.kt, Spaces.java -->
   <string name="compass_spaces_space">Space</string>
   <!-- PinPickerUi.kt -->

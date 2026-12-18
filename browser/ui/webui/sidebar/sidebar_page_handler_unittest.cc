@@ -216,6 +216,9 @@ class FakePage : public sidebar::mojom::Page {
     events_.push_back(std::string("compact favorites ") +
                       (compact ? "on" : "off"));
   }
+  void SetFavoritesPerRow(int32_t per_row) override {
+    events_.push_back("favorites per row " + base::NumberToString(per_row));
+  }
   void Swipe(sidebar::mojom::SwipePhase phase, float delta_x) override {}
 
   sidebar::mojom::TreePtr TakeTree() { return std::move(tree_); }
@@ -1284,6 +1287,46 @@ TEST_F(SidebarPageHandlerTest, TodayEntryMenu) {
   EXPECT_EQ(space_model().today_root()->children().size(), 1u);
 }
 
+// Every item of an entry's menu has an icon, as the page's context menu's
+// do (docs/design/context-menu-icons.md); separators none.
+TEST_F(SidebarPageHandlerTest, MenuIcons) {
+  SidebarNode* head = space_model().today_root()->children()[0].get();
+  SidebarNode* tree = space_model().AddTabTree(head, u"Head");
+  space_model().AddTab(tree, 1, GURL("https://under.test/"), u"Under");
+  std::unique_ptr<ui::SimpleMenuModel> menu =
+      handler_->CreateContextMenu(head->id().AsLowercaseString());
+  ASSERT_TRUE(menu);
+  for (size_t i = 0; i < menu->GetItemCount(); ++i) {
+    const bool separator =
+        menu->GetTypeAt(i) == ui::MenuModel::TYPE_SEPARATOR;
+    EXPECT_EQ(menu->GetIconAt(i).IsEmpty(), separator)
+        << "item " << i << ", command " << menu->GetCommandIdAt(i);
+  }
+}
+
+// A page with tabs under it has Flatten Tabs, after its own items (#45).
+TEST_F(SidebarPageHandlerTest, FlattenTabs) {
+  SidebarNode* head = space_model().today_root()->children()[0].get();
+  const std::string head_id = head->id().AsLowercaseString();
+  SidebarNode* tree = space_model().AddTabTree(head, u"Head");
+  space_model().AddTab(tree, 1, GURL("https://under.test/"), u"Under");
+  EXPECT_THAT(MenuCommands(head_id),
+              ElementsAre(Command::kRename, Command::kCopyLink,
+                          Command::kDuplicate, Command::kReload, Command::kMute,
+                          Command::kFlattenTabs, Command::kPin,
+                          Command::kAddToFavorites, Command::kCloseTab));
+  // Not on a tab under it.
+  EXPECT_THAT(MenuCommands(tree->children()[1]->id().AsLowercaseString()),
+              Not(Contains(Command::kFlattenTabs)));
+
+  Choose(head_id, Command::kFlattenTabs);
+  ASSERT_EQ(space_model().today_root()->children().size(), 3u);
+  for (const auto& entry : space_model().today_root()->children()) {
+    EXPECT_EQ(entry->type(), SidebarNode::Type::kTab);
+  }
+  EXPECT_EQ(space_model().today_root()->children()[0].get(), head);
+}
+
 // An incognito window's space has no Pinned (docs/design/sidebar.md,
 // "Incognito"): its profile's SpaceService takes it away, as this does.
 TEST_F(SidebarPageHandlerTest, NothingPinsWithoutPinned) {
@@ -1847,6 +1890,18 @@ TEST_F(SidebarPageHandlerTest, CompactFavorites) {
   profile()->GetPrefs()->SetBoolean(prefs::kCompactFavorites, false);
   Settle();
   EXPECT_THAT(page_.TakeEvents(), Contains("compact favorites off"));
+}
+
+// Favorites per row (#50) follows its setting; a value it doesn't take
+// reads as as many as fit.
+TEST_F(SidebarPageHandlerTest, FavoritesPerRow) {
+  page_.TakeEvents();
+  profile()->GetPrefs()->SetInteger(prefs::kFavoritesPerRow, 3);
+  Settle();
+  EXPECT_THAT(page_.TakeEvents(), Contains("favorites per row 3"));
+  profile()->GetPrefs()->SetInteger(prefs::kFavoritesPerRow, 7);
+  Settle();
+  EXPECT_THAT(page_.TakeEvents(), Contains("favorites per row 0"));
 }
 
 TEST_F(SidebarPageHandlerTest, RenamesTabs) {

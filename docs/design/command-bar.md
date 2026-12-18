@@ -381,8 +381,8 @@ to views.
   stop mode and menu), wired as `ToolbarView` wires them: back and forward
   run `IDC_BACK`/`IDC_FORWARD`, and the header observes the commands'
   enabled state. Reload switches to stop while the active tab loads.
-  Since GitHub #35 (item 2) reload sits at the pill's right end and the app
-  menu takes its place in the top row, before back ("Layout").
+  Since GitHub #35 (item 2) the app menu is in the top row, before back;
+  reload is after forward ("Layout").
 - **URL pill**: a full-width button under the row showing the active tab's
   host (`www.` dropped), or its full URL for schemes without a host, and
   "Search or enter URL" for a new tab page. Clicking it opens the command
@@ -544,14 +544,14 @@ Collapsed, the header isn't drawn, so neither works (window-frame.md).
 
 ### Layout
 
-Expanded: the top row ends `[app menu][back][forward]` (GitHub #35, item
-2: the menu at the top, by the nav buttons), forward at the trailing column.
-Reload is a pill button at the pill's right end (`PillReloadButton`,
-upstream's `ReloadButton` with the pill's icon size and corners: stop while
-loading, its menu and modifiers as upstream's), with copy link, the Shield,
-Reader and Translate before it. Three buttons is what fits after the caption
-buttons and the collapse button at the default width; four would wrap the
-row. The pill row is the pill alone, and the extensions and pinned
+Expanded: the top row ends `[app menu][back][forward][reload]` (GitHub
+#35, item 2: the menu at the top, by the nav buttons), reload at the
+trailing column: upstream's `ReloadButton` (stop while loading, its menu
+and modifiers). It was at the pill's right end for a while; it's back by
+the nav buttons, and the default width grew from 260 to 280 so the four
+fit after the caption buttons and the collapse button (they fit from 271;
+window-frame.md, "Width"). The pill's right end has copy link, the
+Shield, Reader and Translate. The pill row is the pill alone, and the extensions and pinned
 actions (downloads among them) always have a row of their own under it,
 aligned right; without any, there's no row. The pinned actions' divider,
 which upstream puts before the app menu, is squeezed to no size while the
@@ -647,6 +647,29 @@ its tabs.
   passes `IDC_FOCUS_LOCATION` on); New Tab still opens the command bar.
 - "Extensions and downloads in site info" is greyed out: the toolbar has
   them.
+
+### Compact toolbar and toolbar color
+
+Two settings under "Show the toolbar" in Design › Address bar, shown while
+it's on (#50):
+
+- **Compact toolbar** (`compass.toolbar.compact`, off): 36 DIP high instead
+  of 46 (on macOS with the sidebar collapsed, as tall as the traffic
+  lights' area, 38, since they're in it). Buttons are 28 DIP (their insets 3 less,
+  `GetCompactToolbarButtonInsetReduction()`, patch in
+  `ToolbarButton::GetTargetInsets()`), the address field 28
+  (`GetCompactLocationBarHeight()`, patch in `LocationBarView`'s sizes) and
+  the margins 4 above and below (`GetToolbarInteriorMargin()`, patch in
+  `ToolbarView::LayoutCommon()`). Only in Compass's toolbar; a change
+  re-themes the window, which sizes them again.
+- **Toolbar color** (`compass.toolbar.color`): Space (0, the default) or
+  Page (1). With Page, `ToolbarLook` paints the active page's theme color
+  (`<meta name="theme-color">`), else its background color, blended just
+  enough (`color_utils::BlendForMinContrast()`) that the toolbar's icons
+  and text, which follow the space's theme, stay readable. It repaints on
+  tab switches and when the page's colors change. The address field is then
+  a veil of the icons' color over it (`GetToolbarLocationBarColor()`), so
+  it suits any page without being made again.
 
 ### Its look
 
@@ -843,8 +866,11 @@ chooses which also have a button in the pill (2026-12-15):
   (`views/site_actions/address_actions.h`).
 - **Where it's kept:** `compass.sidebar.address_actions`, a list of ids
   (`pin_tab`, `screenshot`, `share`, `copy_link`, `translate`, `shield`),
-  by default Translate, Shield and Copy Link, as the pill had them; Reader
-  is `compass.sidebar.show_reader_button` (its setting in General). Not
+  empty for a new profile; Reader is `compass.sidebar.show_reader_button`
+  (its setting in General), off for a new profile. Profiles made before
+  that keep Translate, Shield, Copy Link and Reader unless they changed them:
+  `MigrateCompassProfilePrefs()` writes both prefs at the first start, as
+  the old defaults for an existing profile and empty for a new one. Not
   synced.
 - **The pill:** right to left, reload, Copy Link, Compass Shield, Reader,
   Translate, then Share, Screenshot and Pin Tab; each shows while pinned,
@@ -857,14 +883,28 @@ chooses which also have a button in the pill (2026-12-15):
   Pin Tab's button shows Pin or Unpin however the tab gets in or out of
   Pinned (a drag, the command bar): the header watches the window's space
   (`SidebarHeader::PinStateObserver`), and stops as the window closes.
-- **Test:** `SidebarHeaderSiteActionsBrowserTest.AddressActionsPinAndUnpin`.
+- **In the toolbar:** with "Show the toolbar" on (Compass's toolbar,
+  `SidebarHeader::StylesToolbar()`), the same buttons are in the toolbar's
+  address field, at its trailing end, pinned and unpinned the same way.
+  `LocationBarView::Init()` adds an empty slot (`CreateAddressButtonsSlot()`,
+  patch) that `LocationBarView::Layout()` places as its last trailing
+  decoration; `SidebarHeader::UpdateAddressButtonsPlace()` moves the
+  header's buttons into it while the toolbar shows and back into the pill
+  when it hides (and before the toolbar goes, `SetToolbar(nullptr)`), so
+  one set of buttons and one update path serve both. There they always
+  have room. The slot shows while one of them does.
+- **Test:** `SidebarHeaderSiteActionsBrowserTest.AddressActionsPinAndUnpin`,
+  `AddressActionsInTheToolbar`.
 
 ### The site information popup
 
 `compass::AddSiteActions()` (`browser/ui/views/site_actions/`), called by
 upstream's `PageInfoMainView` under its header (patch), adds a
 `SiteActionsView` for a tab of a window whose header holds the toolbar's
-controls, whatever the setting:
+controls, whatever the setting, or that shows Compass's toolbar (#50; there
+without the Extensions grid, which the toolbar has, and with the address
+field's site icon as the anchor of what a tile opens,
+`SidebarHeader::GetSiteInfoAnchorView()`):
 
 - A row of four tiles: **Pin tab** / **Unpin tab** (the command bar's
   move into or out of Pinned; disabled for a favorite and off the record),

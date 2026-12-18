@@ -211,6 +211,12 @@
   <message name="IDS_COMPASS_SETTINGS_WINDOW_GENERAL_FRAME_WIDTH_DETAIL" desc="Explains the 'Page frame' setting.">
     The border of the space's color around the page.
   </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_GENERAL_NO_FRAME_IN_FULL_SCREEN" desc="Switch in General › Appearance, under 'Page frame': no border around the web page while the window is in full screen.">
+    No page frame in full screen
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_GENERAL_NO_FRAME_IN_FULL_SCREEN_DETAIL" desc="Explains the 'No page frame in full screen' switch.">
+    In full screen the page fills the screen to its edges. The sidebar still opens when the pointer reaches the edge.
+  </message>
   <message name="IDS_COMPASS_SETTINGS_WINDOW_GENERAL_FRAME_WIDTH_NONE" meaning="Page frame width" desc="Option of the 'Page frame' menu: no border, the page goes to the window's edges.">
     None
   </message>
@@ -225,6 +231,33 @@
   </message>
   <message name="IDS_COMPASS_SETTINGS_WINDOW_GENERAL_FRAME_WIDTH_THICK" desc="Option of the 'Page frame' menu: a wider border around the page.">
     Thick
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_GENERAL_SIDEBAR_HOVER_REVEAL" desc="Setting in Design › Sidebar: a popup choosing how soon a collapsed (hidden) sidebar opens when the pointer rests at the window's edge.">
+    Open the sidebar on hover
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_GENERAL_SIDEBAR_HOVER_REVEAL_DETAIL" desc="Explains the 'Open the sidebar on hover' setting.">
+    How soon a hidden sidebar opens when the pointer reaches the edge of the window.
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_GENERAL_SIDEBAR_HOVER_REVEAL_INSTANT" desc="Choice in the 'Open the sidebar on hover' popup: the sidebar opens as soon as the pointer reaches it.">
+    Instant
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_GENERAL_SIDEBAR_HOVER_REVEAL_FAST" desc="Choice in the 'Open the sidebar on hover' popup: a short wait.">
+    Fast
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_GENERAL_SIDEBAR_HOVER_REVEAL_DEFAULT" desc="Choice in the 'Open the sidebar on hover' popup: the usual wait.">
+    Default
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_GENERAL_TABS_FROM_PAGE" desc="Setting in Tabs &amp; Links › Tabs: a popup choosing where tabs opened from a page's links go in the sidebar.">
+    Tabs opened from a page
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_GENERAL_TABS_FROM_PAGE_DETAIL" desc="Explains the 'Tabs opened from a page' setting and its two choices.">
+    Tab tree puts them under that page, and closing it closes them too. Flat list keeps every tab on one level.
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_GENERAL_TABS_FROM_PAGE_TREE" desc="Choice in the 'Tabs opened from a page' popup: tabs go under the page that opened them.">
+    Tab tree
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_GENERAL_TABS_FROM_PAGE_FLAT" desc="Choice in the 'Tabs opened from a page' popup: every tab at one level, as in Chrome.">
+    Flat list
   </message>
   <message name="IDS_COMPASS_SETTINGS_WINDOW_GENERAL_SIDEBAR_POSITION" desc="Setting in General › Appearance: a popup choosing which side of the window the sidebar (the vertical list of tabs, with the address field and spaces) is on.">
     Sidebar position
@@ -297,6 +330,33 @@
   </message>
   <message name="IDS_COMPASS_SETTINGS_WINDOW_GENERAL_COMPACT_FAVORITES_DETAIL" desc="Explains the Compact favorites setting.">
     Smaller tiles and icons, so more fit in a row.
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_GENERAL_FAVORITES_PER_ROW" desc="Setting in Design › Sidebar: a menu choosing how many favorites tiles share a row at the top of the sidebar.">
+    Favorites per row
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_GENERAL_FAVORITES_PER_ROW_DETAIL" desc="Explains the 'Favorites per row' setting.">
+    How many favorites share a row at the top of the sidebar.
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_GENERAL_FAVORITES_PER_ROW_AUTO" desc="Option of the 'Favorites per row' menu: as many tiles as the sidebar's width fits, more as it widens.">
+    As many as fit
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_GENERAL_COMPACT_TOOLBAR" desc="Setting in Design › Address bar, shown while 'Show the toolbar' is on: a switch that makes the toolbar across the top of the window shorter.">
+    Compact toolbar
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_GENERAL_COMPACT_TOOLBAR_DETAIL" desc="Explains the 'Compact toolbar' setting.">
+    A shorter toolbar, with smaller buttons and address field.
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_GENERAL_TOOLBAR_COLOR" desc="Setting in Design › Address bar, shown while 'Show the toolbar' is on: a menu choosing the toolbar's color.">
+    Toolbar color
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_GENERAL_TOOLBAR_COLOR_DETAIL" desc="Explains the 'Toolbar color' setting: the toolbar takes the space's color, or the color of the web page shown.">
+    The space's color, or the color of the page you're on.
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_GENERAL_TOOLBAR_COLOR_SPACE" meaning="Toolbar color" desc="Option of the 'Toolbar color' menu: the space's color.">
+    Space
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_GENERAL_TOOLBAR_COLOR_PAGE" meaning="Toolbar color" desc="Option of the 'Toolbar color' menu: the web page's own color.">
+    Page
   </message>
   <message name="IDS_COMPASS_SETTINGS_WINDOW_GENERAL_SHOW_READER_BUTTON" desc="Setting in General › Appearance: show the Reader (reading mode) button in the sidebar's address pill when a page is an article.">
     Reader button in the address
@@ -1156,6 +1216,24 @@
   <message name="IDS_COMPASS_SETTINGS_WINDOW_PROFILE_DELETE_PROFILE" desc="Accessible name of the button deleting a profile.">
     Delete <ph name="PROFILE_NAME">$1<ex>Personal</ex></ph>
   </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_PROFILE_DELETE_HERE_ONLY" desc="Added to the confirmation when deleting a profile that syncs: deleting it here doesn't delete it on the other devices.">
+    Your other devices keep it.
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_PROFILE_ON_OTHER_DEVICES" desc="Under the name of a synced profile this device doesn't have.">
+    Only on your other devices
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_PROFILE_REMOVE_ELLIPSIS" desc="Button that asks to confirm removing a synced profile this device doesn't have from every device.">
+    Remove…
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_PROFILE_REMOVE_EVERYWHERE" desc="Button that removes a synced profile from every device, this one included.">
+    Remove from All Devices
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_PROFILE_REMOVE_EVERYWHERE_CONFIRM" desc="Confirmation before removing a synced profile from every device.">
+    Removes “<ph name="PROFILE_NAME">$1<ex>Work</ex></ph>” from all your devices, with its spaces, tabs, history, passwords and other data on each of them. Move spaces you want to keep to another profile first.
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_PROFILE_REMOVE_PROFILE" desc="Accessible name of the button removing a synced profile this device doesn't have.">
+    Remove <ph name="PROFILE_NAME">$1<ex>Work</ex></ph>
+  </message>
   <message name="IDS_COMPASS_SETTINGS_WINDOW_PROFILE_NAME_OF" desc="Accessible name of the field renaming a profile.">
     Name of <ph name="PROFILE_NAME">$1<ex>Personal</ex></ph>
   </message>
@@ -1371,5 +1449,174 @@
   </message>
   <message name="IDS_COMPASS_SETTINGS_WINDOW_SYNC_AND_IMPORT" desc="Title of the Profiles pane's group of rows opening the Sync and Import pages.">
     Sync and import
+  </message>
+  <!-- Sections and pages (docs/design/settings-window.md) -->
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_SECTION_YOU" desc="Settings window: the toolbar section about the user: default browser, sync and import.">
+    You
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_SECTION_DESIGN" desc="Settings window: the toolbar section with how the browser looks (sidebar, address bar, command bar, pages).">
+    Design
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_SECTION_TABS_LINKS" desc="Settings window: the toolbar section about tabs, links, search and video.">
+    Tabs &amp; Links
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_SECTION_EXTENSIONS" desc="Settings window: the toolbar section with browser extensions, plugins and Boosts.">
+    Extensions
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_SECTION_SYSTEM" desc="Settings window: the toolbar section with About, downloads, languages, performance, accessibility and developer settings.">
+    System
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_APP_ICON" desc="Name of the settings page for choosing the macOS application icon.">
+    App icon
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_APP_ICON_BLURB" desc="Explains where the selected macOS application icon appears.">
+    Choose the Compass icon for all profiles. The Dock updates immediately. Applications may take a moment to refresh.
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_APP_ICON_DEFAULT" meaning="Default app icon" desc="The original Compass application icon.">
+    Default
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_APP_ICON_ERROR" desc="Shown when macOS cannot set a custom application icon.">
+    Could not change the app icon. Check that you can modify Compass in Applications, then try again.
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_APP_ICON_AQUARIUM" desc="Settings window, Design › App icon (macOS): the name of one of the alternative application icons.">
+    Aquarium
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_APP_ICON_BRACKETS" desc="Settings window, Design › App icon (macOS): the name of one of the alternative application icons.">
+    Brackets
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_APP_ICON_CANDY" desc="Settings window, Design › App icon (macOS): the name of one of the alternative application icons.">
+    Candy
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_APP_ICON_COLORFUL" desc="Settings window, Design › App icon (macOS): the name of one of the alternative application icons.">
+    Colorful
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_APP_ICON_FLUTED_GLASS" desc="Settings window, Design › App icon (macOS): the name of one of the alternative application icons.">
+    Fluted Glass
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_APP_ICON_NEON" desc="Settings window, Design › App icon (macOS): the name of one of the alternative application icons.">
+    Neon
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_APP_ICON_PIXEL_CAT" desc="Settings window, Design › App icon (macOS): the name of one of the alternative application icons.">
+    Pixel Cat
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_APP_ICON_SCHOOLBOOK" desc="Settings window, Design › App icon (macOS): the name of one of the alternative application icons.">
+    Schoolbook
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_APP_ICON_LOAD_ERROR" desc="Shown when the list of application icons cannot be loaded.">
+    Could not load the app icons.
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_PAGE_SIDEBAR" desc="Settings window: page about the sidebar (where the tabs are).">
+    Sidebar
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_PAGE_SIDEBAR_BLURB" desc="Settings window: under the Sidebar page&#x27;s title.">
+    Where your tabs live, and how much fits.
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_PAGE_ADDRESS_BAR" desc="Settings window: page about the address and the buttons beside it.">
+    Address bar
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_PAGE_ADDRESS_BAR_BLURB" desc="Settings window: under the Address bar page&#x27;s title.">
+    The address, and the buttons beside it.
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_PAGE_COMMAND_BAR" desc="Settings window: page about the command bar (the search and command box that opens with New Tab).">
+    Command bar
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_PAGE_COMMAND_BAR_BLURB" desc="Settings window: under the Command bar page&#x27;s title.">
+    How the command bar looks when you open it.
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_PAGE_PAGES" desc="Settings window: page about web pages: text size, zoom, the frame around them, dark mode.">
+    Pages
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_PAGE_PAGES_BLURB" desc="Settings window: under the Pages page&#x27;s title.">
+    Text, zoom and the frame around what you read.
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_GROUP_FRAME_AND_THEME" desc="Settings window, Pages page: caption of the group with the page frame and dark mode for websites.">
+    Frame and theme
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_GROUP_TEXT" desc="Settings window, Pages page: caption of the group with font size, page zoom and fonts.">
+    Text
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_PAGE_TABS" desc="Settings window: page about how tabs open.">
+    Tabs
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_PAGE_TABS_BLURB" desc="Settings window: under the Tabs page&#x27;s title.">
+    How new tabs open, and what they show.
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_PAGE_SEARCH" meaning="Settings page title" desc="Settings window: page about the search engine and searching one site.">
+    Search
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_PAGE_SEARCH_BLURB" desc="Settings window: under the Search page&#x27;s title.">
+    Where the command bar looks things up.
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_GROUP_SEARCH_ONE_SITE" desc="Settings window, Search page: caption of the group with bangs and searching a site with Tab.">
+    Search one site
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_PAGE_VIDEO" desc="Settings window: page about picture-in-picture and protected video.">
+    Video
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_PAGE_VIDEO_BLURB" desc="Settings window: under the Video page&#x27;s title.">
+    Picture-in-picture and protected video.
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_PAGE_CHAT" desc="Settings window, AI section: page about chatting with the AI (its connection and what it can do).">
+    Chat
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_PAGE_IN_THE_SIDEBAR" desc="Settings window, AI section: page about the small tasks the AI does in the sidebar.">
+    In the sidebar
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_PAGE_EXTENSIONS_BLURB" desc="Settings window: under the Extensions page&#x27;s title.">
+    Add-ons from the Chrome Web Store.
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_MANAGE_EXTENSIONS" desc="Settings window, Extensions page: row that opens the browser&#x27;s extensions page in a tab.">
+    Manage extensions
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_MANAGE_EXTENSIONS_DETAIL" desc="Settings window, Extensions page: under the Manage extensions row.">
+    Turn them on or off, and change what they can do.
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_PAGE_OVERVIEW" desc="Settings window, Privacy section: its first page, with the safety check.">
+    Overview
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_PAGE_PRIVACY_OVERVIEW_BLURB" desc="Settings window: under the Privacy Overview page&#x27;s title.">
+    What Compass protects, at a glance.
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_PAGE_BROWSING_DATA_BLURB" desc="Settings window: under the Browsing data page&#x27;s title.">
+    What Compass remembers, and for how long.
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_PAGE_TRACKING" desc="Settings window, Privacy section: page about third-party cookies, Do Not Track and tracking in copied links.">
+    Tracking
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_PAGE_TRACKING_BLURB" desc="Settings window: under the Tracking page&#x27;s title.">
+    What sites can learn about you from one to the next.
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_PAGE_AD_BLOCKER_BLURB" desc="Settings window: under the Ad blocker page&#x27;s title. Compass Shield is a product name; keep it in English.">
+    On every site unless you turn it off for one, from Compass Shield.
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_PAGE_SECURITY_BLURB" desc="Settings window: under the Security page&#x27;s title.">
+    Connections, certificates and dangerous sites.
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_PAGE_SITE_SETTINGS_BLURB" desc="Settings window: under the Site settings page&#x27;s title.">
+    What sites can use: location, camera, notifications…
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_GROUP_SAVED" meaning="Settings group caption" desc="Settings window, Passwords page: caption of the group with the saved passwords and the Password Manager.">
+    Saved
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_PAGE_CARDS_BLURB" desc="Settings window: under the Cards page&#x27;s title.">
+    Payment methods Compass fills in for you.
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_PAGE_ADDRESSES_BLURB" desc="Settings window: under the Addresses page&#x27;s title.">
+    Names, addresses, phone numbers and emails.
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_PAGE_DOWNLOADS_BLURB" desc="Settings window: under the Downloads page&#x27;s title.">
+    Where files go.
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_PAGE_LANGUAGES_BLURB" desc="Settings window: under the Languages page&#x27;s title.">
+    Reading, translating and spelling.
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_PAGE_PERFORMANCE_BLURB" desc="Settings window: under the Performance page&#x27;s title.">
+    Memory, battery, graphics and network.
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_PAGE_ACCESSIBILITY_BLURB" desc="Settings window: under the Accessibility page&#x27;s title.">
+    Captions, focus and the keyboard.
+  </message>
+  <message name="IDS_COMPASS_SETTINGS_WINDOW_PAGE_DEVELOPERS_BLURB" desc="Settings window: under the Developers page&#x27;s title.">
+    For people who make sites.
   </message>
 </grit-part>

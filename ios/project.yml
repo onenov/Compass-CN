@@ -23,6 +23,9 @@ settings:
 packages:
   CompassKit:
     path: CompassKit
+  # Compass UI's SwiftUI kit (third_party/compass_ui, a submodule).
+  CompassUI:
+    path: ../third_party/compass_ui
 targets:
   Compass:
     type: application
@@ -159,6 +162,8 @@ targets:
         product: CompassRooms
       - package: CompassKit
         product: CompassTranslate
+      - package: CompassUI
+        product: CompassUI
       # The translation engine (tools/translation/build_ios.py builds it;
       # not checked in), static.
       - framework: Frameworks/BergamotKit.xcframework
@@ -225,6 +230,11 @@ targets:
             LSHandlerRank: Owner
             LSItemContentTypes: [org.compassbrowser.boost]
         UTExportedTypeDeclarations:
+          # A space dragged in the sidebar's switcher (issue #48): only the
+          # app's own drops take it.
+          - UTTypeIdentifier: it.cipi1965.compass.space
+            UTTypeDescription: Compass Space
+            UTTypeConformsTo: [public.data]
           - UTTypeIdentifier: org.compassbrowser.boost
             UTTypeDescription: Compass Boost
             UTTypeConformsTo: [public.json]
