@@ -84,6 +84,7 @@ class SiteActionsView : public views::View {
   void OnThemeChanged() override;
 
  private:
+  class ExtensionTileMenu;
   class Tile;
   class TileGrid;
 
@@ -109,6 +110,7 @@ class SiteActionsView : public views::View {
   void OnShieldPressed();
   void OnDarkModePressed();
   void OnExtensionPressed(const std::string& action_id);
+
   void OnDownloadsPressed();
   void OnPinnedActionPressed(int action_id);
   void OnExtensionsMenuPressed();
@@ -126,6 +128,7 @@ class SiteActionsView : public views::View {
   std::unique_ptr<SharePopup> share_popup_;
   std::vector<std::unique_ptr<AddressActionMenu>> address_action_menus_;
   std::unique_ptr<DownloadsRowMenu> downloads_row_menu_;
+  std::vector<std::unique_ptr<ExtensionTileMenu>> extension_menus_;
   base::WeakPtrFactory<SiteActionsView> weak_factory_{this};
 };
 

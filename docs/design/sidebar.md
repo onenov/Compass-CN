@@ -296,8 +296,9 @@ before. Upstream's own pinned-tab flag isn't used. After every strip-driven
 insert or move, the bridge schedules a re-sync, so a tab dropped before the
 pinned block is put back after it.
 
-**Folders.** Only in Pinned (the model already enforces this). A "New
-folder" button sits in the Pinned header. Double-click renames. Clicking a
+**Folders.** Only in Pinned (the model already enforces this). The + menu's
+New Folder adds one (see "The + menu"; Pinned has no header since
+2026-12-18). Double-click renames. Clicking a
 folder collapses or expands it (see "Folder collapse state"). Deleting a folder removes
 its subtree and closes its live tabs.
 
@@ -309,8 +310,9 @@ its subtree and closes its live tabs.
   under the pointer (`startsDrag_()`).
 - On a tab row, the top half drops before it and the bottom half after it.
   On a folder row, the middle third drops into it.
-- Section bodies take drops at the end, and the empty Pinned section shows a
-  drop hint.
+- Section bodies take drops at the end. An empty Pinned takes no room and
+  shows no hint (since 2026-12-18, Discord #ideas); while something is
+  dragged it opens as a drop zone, as an empty Today does.
 - The page sends `MoveNode(id, new_parent_id, index)`. `index` is the slot
   among `new_parent`'s *current* children, so the page doesn't need to know
   how `SpaceModel::Move()` counts. The handler converts it, checks
@@ -816,7 +818,9 @@ Goal: act on several tabs at once (issue #14), as in Finder and Arc.
     with # Tabs (where the first is; its name then shows to be typed),
     Move to Space ▸, and Close # Tabs.
   - **Delete or Backspace** on a selected row closes them all
-    (`CloseNodes()`).
+    (`CloseNodes()`); so does **Cmd+W** (Ctrl+W), wherever the focus is:
+    Close Tab takes the selection over the active tab
+    (`CloseSidebarSelection()`, from `HandleBrowserCommand()`; issue #53).
   - **Dragging** a selected row moves them all, in order, to where it's
     dropped (`MoveNodes()`: each goes before the first entry at the drop
     slot that isn't moving), into Pinned, Today, a folder or the favorites;
@@ -831,6 +835,7 @@ Goal: act on several tabs at once (issue #14), as in Finder and Arc.
 - Desktop only for now.
 - Tests: `SidebarPageHandlerTest.SelectionMenu`, `ClosesSeveralAsOneStep`,
   `MovesSeveralInOrder`, `PinShortcutTakesTheSelection`,
+  `CloseShortcutTakesTheSelection`,
   `PinToggleTest.SeveralEntries`, `CompassSidebarBrowserTest.SelectsSeveralEntries`.
 
 ## Recent tabs
@@ -991,12 +996,12 @@ an entry's menu under its row.
 
 | Entry | Menu |
 |---|---|
-| Today tab | Copy Link, Duplicate, Reload, Mute Tab, Hibernate Tab · Pin, Add to Favorites, Move to Space ▸ · Close Tab |
-| Pinned tab | Copy Link, Duplicate, Use This Page as Pinned URL, Back to Pinned URL, Reload, Mute Tab, Hibernate Tab · Unpin, Add to Favorites, Move to Space ▸ · Close Tab, Remove from Pinned |
-| Favorite | Copy Link, Duplicate, Use This Page as Favorite URL, Back to Favorite URL, Reload, Mute Tab, Hibernate Tab · Close Tab, Remove from Favorites |
+| Today tab | Copy Link, Duplicate, Reload, Mute Tab, Hibernate Tab, Keep Tab Active · Pin, Add to Favorites, Move to Space ▸ · Close Tab |
+| Pinned tab | Copy Link, Duplicate, Use This Page as Pinned URL, Back to Pinned URL, Reload, Mute Tab, Hibernate Tab, Keep Tab Active · Unpin, Add to Favorites, Move to Space ▸ · Close Tab, Remove from Pinned |
+| Favorite | Copy Link, Duplicate, Use This Page as Favorite URL, Back to Favorite URL, Reload, Mute Tab, Hibernate Tab, Keep Tab Active · Close Tab, Remove from Favorites |
 | Folder | New Folder, Rename, Color ▸ ("Folder colors"), Undo Name or Suggest a Name (Claude, docs/design/ai-sidebar.md), Move to Space ▸ · Delete Folder |
 | Split | Pin or Unpin, Move to Space ▸ · Close Split |
-| Pane | Copy Link, Reload, Mute Tab, Hibernate Tab · Close Tab |
+| Pane | Copy Link, Reload, Mute Tab, Hibernate Tab, Keep Tab Active · Close Tab |
 
 The two pinned URL items show only while the entry is on another page than
 its pinned URL (see "Pinned URL"); a pinned pane gets them too.
@@ -1009,6 +1014,8 @@ In incognito, which has no Pinned, Pin and Unpin are left out (see
 - **Hibernate Tab** only for a live tab that's loaded and off screen (not
   the one its window shows, nor a pane of the split it shows); see
   "Hibernating".
+- **Keep Tab Active**, a check item on every tab (loaded or not, panes and
+  favorites too); see "Hibernating".
 - **Pin** adds to the end of Pinned; **Unpin** puts the entry at the top of
   Today, which keeps its tab where it was in the strip.
 - **Move to Space** lists the other spaces and is left out with only one. It
@@ -1049,6 +1056,49 @@ keeps it in the sidebar.
 observers (`OnNodeHibernatedChanged()`); the page gets `Node.hibernated` and
 `Page.NodeHibernatedChanged()`, and dims a hibernated row's icon and title
 as it does an unloaded entry's. Tabs Memory Saver discards look the same.
+
+### On their own
+
+Goal (Discord #ideas, "Browser Menu, Sidebar Customisation & Automatic Tab
+Hibernation"): tabs hibernate by themselves after a time the user picks,
+except the ones they want kept.
+
+- **When.** Upstream's Memory Saver does it: a hidden tab's timer starts as
+  it leaves the screen, and a tab shown again stops it. Settings' "Hibernate
+  inactive tabs" (docs/design/settings-window.md, "Advanced") turns it off,
+  leaves upstream's timing ("Automatically": 2 to 6 hours by its
+  aggressiveness, and not for tabs revisited often), or sets a delay in
+  Local State's `compass.tabs.hibernate_after_minutes` (1 to 1440). The
+  tuning manager passes the delay to `MemorySaverModePolicy::
+  SetCustomTimeBeforeDiscard()` (patches), which restarts the timers; with a
+  delay, the revisit limit goes, and a tab that can't be discarded when its
+  timer ends is tried again after the same delay.
+- **What stays.** Upstream already keeps tabs that play or played sound in
+  the last minute, are in picture-in-picture, capture the camera, the
+  microphone, a window or the screen (calls), are mirrored, use Bluetooth or
+  USB, have unsaved form edits or DevTools open, or changed their title or
+  favicon in the background (chats). Downloads go on without their tab.
+  Compass adds `compass::ShouldKeepTabActive()`
+  (`browser/window_sync/tab_hibernation.cc`), which upstream's
+  `DiscardEligibilityPolicy` asks for every discard but the user's own
+  (patch, through the header-only `:hibernation_hooks`): it's asked at the
+  moment of the discard, so nothing has to follow moves or pref changes.
+  - **Keep Tab Active**, the tab's menu: `SidebarNode::keep_active()`,
+    saved with the entry like `muted()`, not synced (a sync recreation
+    keeps it). Memory pressure's discards leave it too.
+  - **Keep pinned tabs and favorites active**, settings
+    (`compass.tabs.keep_pinned_active`, off): an entry in Favorites or under
+    a space's Pinned (a split's panes too).
+  - Hibernate Tab still hibernates either.
+- **Not yet:** a list of sites that always stay active (upstream's
+  `tab_discarding.exceptions` exists, with no settings for it); Android and
+  iOS.
+- **Tests:** `CompassSidebarBrowserTest.HibernatesAfterTheDelay` (the pref
+  sets the delay; a pinned tab with the switch on and a tab kept active stay
+  loaded, then hibernate once let go; a tab shown and hidden again hibernates
+  again), `SidebarSerializerTest.RoundTripsTabsKeptActive`,
+  `SettingsWindowBrowserTest.AdvancedPane` (the menu, Custom's field, the
+  switch).
 
 ## Sound
 
@@ -1242,6 +1292,54 @@ ready", and a Relaunch button (docs/design/updates.md).
 - Tests: `UpdateNoticeBrowserTest.*`.
 - After the relaunch, the "Compass updated" card takes over, under it:
   docs/design/whats-new.md.
+
+## Folding Pinned away
+
+Goal (Discord #ideas, "Features to make Compass more efficient", after Cra):
+Pinned without its header and hint, which take room and say what the
+sidebar already shows, and folded out of the way when it's long.
+
+- **No header, no hint.** `#pinned` starts right under the space's name
+  (its accessible name is still "Pinned"). Empty, or folded with nothing to
+  show, it takes no room (`[bare]`) until a drag. The divider stays. What
+  the header's buttons did is in the + menu.
+- **Folding.** A click on the space's name folds Pinned away, another brings
+  it back. A double click on the name still edits the space: the click
+  waits 250 ms (`FOLD_CLICK_DELAY_MS`) and the double click cancels it.
+  Enter or Space on the focused name fold at once. Only a space with
+  something in Pinned, or folded already, folds: then the name is a button
+  (`aria-expanded`), its tooltip says what a click does, and a chevron after
+  it shows on hover, and always while folded. The swipe preview draws the
+  same.
+- **What stays.** Folded, Pinned shows the window's tab if it's pinned, at
+  any depth (a pane's split, the tab alone from a folder:
+  `getShownPinned()` in `node.ts`), so the tab in view never vanishes.
+  Rows glide out and in (the page's FLIP).
+- **What unfolds it.** A drop into Pinned, and the + menu's New Folder and
+  New Live Folder, so what was added shows. New Easel needn't: its tab is
+  pinned and shown.
+- **Model.** `SpaceModel::pinned_collapsed()`, set with
+  `SetPinnedCollapsed()` (the page's `SetPinnedCollapsed()`), per space,
+  the same in every window showing it (`Page.PinnedCollapsedChanged()`,
+  `Tree.pinned_collapsed`). Saved in the space's entry
+  (`"pinned_collapsed": true`), on this device only: it isn't a space change
+  (`OnPinnedCollapsedChanged()`, not `OnSpaceChanged()`), so sync and shared
+  rooms don't see it.
+- **Not yet:** Android and iOS.
+- **Tests:** `CompassSidebarBrowserTest.FoldsPinnedAndPlusMenu` (no header
+  or hint, folding by a click, the window's tab shown folded, a double click
+  not folding, New Folder unfolding), `SidebarPageHandlerTest.NewMenu`,
+  `SidebarSerializerTest.RoundTripsAFoldedPinned`.
+
+## The + menu
+
+The + under the spaces opened a new space. It opens a menu now (Discord
+#ideas, after Cra's): New Space, then New Folder, New Live Folder… (and
+Describe a Live Folder to the AI… with plugins on) and New Easel, what
+Pinned's header had, each at the end of Pinned. Native, as the entries'
+menus (`ShowNewMenu()`, `SidebarPageHandler::CreateNewMenu()`), with icons.
+New Live Folder's editor points at the +. Incognito, or a viewer's shared
+space, has only New Space (Today's header keeps its own New Folder).
 
 ## Folder collapse state
 
@@ -1692,8 +1790,9 @@ space's Pinned today (no store, no sync, no import), so that's a safety net.
 
 **Nowhere to pin.**
 
-- The page: `Tree.has_pinned` is false, so the Pinned header (its live folder
-  and "+" buttons), its section, drop target and divider are left out, and
+- The page: `Tree.has_pinned` is false, so the Pinned section, its drop
+  target and divider are left out, the space's name doesn't fold it, the +
+  menu has only New Space, and
   Today starts at the top. The swipe preview does the same. Drops on Pinned
   are refused (`canDrop_()`), as `MoveNode()`, `OpenLink()` and `AddFolder()`
   are in the handler.
@@ -1715,6 +1814,29 @@ start empty, are kept in memory only (no store) and go with the profile.
 They're not part of any space's Pinned, so they're left as they are: Add to
 Favorites, dragging to the tiles and the command bar's command work in
 incognito as elsewhere.
+
+**More than one window (#52).** Every incognito window is of the same
+off-the-record profile, whose `SpaceList` starts with one space, and a new
+window shows the list's active space: a second incognito window showed the
+first one's, its tabs mirrored in both. A setting, Tabs & Links › Tabs ›
+"New Incognito window" (`compass.incognito.windows`,
+`prefs::IncognitoWindows`), chooses instead:
+
+- **Use the open window** (the default): New Incognito Window (⌘⇧N, the
+  File menu) with one of the profile's incognito windows open brings that
+  window forward with a new tab (`FocusOpenIncognitoWindow()`,
+  `command_bar.cc`, ahead of upstream's command).
+- **Open a separate window:** each incognito window shows a space no other
+  window has or shows (`PickWindowSpace()`, `window_features.cc`): the
+  active one if it's free, else another free one, else a new one. It's that
+  window's own (`SpaceService::SetWindowOwner()`, set before the space is
+  added): other windows don't list it in their spaces or switch to it
+  (`GetSwitchableSpaces()`, `SidebarPageHandler::SendSpaces()`). Once the
+  window is gone, its space goes too, with its tabs, unless it's the list's
+  last (`WindowFeatures::RemoveOwnSpaces()`).
+
+Tests: `CompassSidebarBrowserTest.NewIncognitoWindowUsesTheOpenOne` and
+`CompassSidebarBrowserTest.SeparateIncognitoWindowsHaveTheirOwnTabs`.
 
 **Tests:** `SpaceModelTest.WithoutPinnedEntriesMoveToToday` and
 `WithoutPinnedNothingGoesThere`, `SpaceListTest.RemovesPinnedSections`,

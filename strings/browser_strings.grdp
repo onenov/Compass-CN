@@ -588,6 +588,9 @@
   <message name="IDS_COMPASS_SIDEBAR_CONTEXT_NEW_FOLDER" desc="Name of a folder the user just created in the sidebar, and the context menu item that creates one.">
     New Folder
   </message>
+  <message name="IDS_COMPASS_SIDEBAR_MENU_NEW_SPACE" desc="Sidebar's + menu: create a space.">
+    New Space
+  </message>
   <message name="IDS_COMPASS_SIDEBAR_MENU_NEW_LIVE_FOLDER" desc="Sidebar context menu: create a live folder (a folder a plugin fills with links).">
     New Live Folder…
   </message>
@@ -665,6 +668,9 @@
   </message>
   <message name="IDS_COMPASS_SIDEBAR_MENU_HIBERNATE_TAB" desc="Sidebar context menu of a tab in the background: discard its page to free memory; it stays in the sidebar and loads again when shown.">
     Hibernate Tab
+  </message>
+  <message name="IDS_COMPASS_SIDEBAR_MENU_KEEP_TAB_ACTIVE" desc="Sidebar context menu of a tab, an item with a check mark: while checked, the tab never hibernates (unloads to free memory) on its own.">
+    Keep Tab Active
   </message>
   <message name="IDS_COMPASS_SIDEBAR_MENU_UNMUTE_TAB" desc="Sidebar context menu of a tab.">
     Unmute Tab

@@ -122,8 +122,11 @@ per change:
 - **Omnibox suggestions** from an `AutocompleteController` with the default
   omnibox providers, as `chrome://omnibox` builds it. Results come in
   several passes; each one resends the list. The default match is first,
-  and Enter takes it. Its inline autocompletion is shown selected in the
-  field, as in the omnibox. Tab takes the completion as typed text, caret
+  and Enter takes it. Its inline autocompletion shows after the typed
+  text, in the selection's colors, while the caret is at the end; it's
+  drawn over the field, never put in it ("Input methods" below). Right or
+  End takes it as typed text, Delete removes it, Backspace deletes the
+  last typed character. Tab takes the completion as typed text, caret
   at its end, and queries again, so more words can follow; with no
   completion in the field, Tab fills it with the selected search
   suggestion. Tab never moves focus out of the field. Up and Down work as
@@ -235,6 +238,28 @@ default suggestion. The page remembers the pointer's screen position from
 the first event after opening; a move selects only from a different
 position, and only with a nonzero `movementX` or `movementY`.
 
+### Input methods
+
+The field's value is always what was typed (or, after Up and Down, the
+row's text): the inline completion is `#ghost`, a layer over the input
+that repeats the typed text invisibly and shows the completion after it.
+It was a selection in the field, as the omnibox shows it, which broke
+Vietnamese typing (#16):
+
+- **An IME composing** (Windows' Vietnamese Telex, any CJK IME): results
+  arriving mid-composition rewrote the value under the composition, and
+  the IME's next replacement landed in the wrong place ("goôoogle"). The
+  omnibox doesn't touch the text while composing either; it shows the
+  completion in a label instead (`OmniboxViewViews`,
+  `SetImeInlineAutocompletion()`), as the layer does all the time.
+- **A keyboard that edits by Backspace and retyping** (EVKey, UniKey):
+  for "oo" to become "ô" it sends Backspace and "ô". With the completion
+  selected, Backspace deleted the completion, not the "o": "go" + "ô".
+
+Keys an IME is composing with (`isComposing`, key code 229) don't act on
+the results. The layer hides while the caret isn't at the end
+(`selectionchange`) and when the typed text overflows the field.
+
 ### Tests
 
 `CommandBarPageHandlerTest` (unit): result order for empty and typed
@@ -242,8 +267,10 @@ queries, other spaces' entries, stable IDs within a query, accepting each
 kind of result, including a stale ID, and the omnibox log of an accepted
 suggestion. `CommandBarBrowserTest`: Cmd+T then a URL and Enter makes a
 Today entry, Cmd+L starts from the page's URL and loads in place, opening
-again starts over, Esc closes it without a new tab, and a pointer event
-without movement doesn't change the selection. The Esc test hands the key
+again starts over, Esc closes it without a new tab, a pointer event
+without movement doesn't change the selection, and the inline completion
+stays out of the field through a Backspace and retype and through an IME
+composition (`CompletionStaysOutOfTheField`, `CompletionDuringComposition`). The Esc test hands the key
 to the contents' delegate (the bubble's wrapper), which closes it before
 the renderer sees it; `SimulateKeyPress()` never reached it with the test
 window in the background.
@@ -409,8 +436,11 @@ sidebar (window-frame.md). Expanded:
 
 The combo button's two parts (Everything menu, tab search) are user prefs.
 Compass defaults both to unpinned (tab_strip_prefs patch): the command bar
-covers tab search. Pinning one again from its context menu brings it back
-next to the nav buttons.
+covers tab search, folders are the groups, and both commands are removed
+(`IsRemovedCommand()`). A profile that had one pinned from before, or from
+Chrome, has it unpinned again as it loads (`MigrateCompassProfilePrefs()`;
+it showed clipped at the sidebar's edge, GitHub #57). Test:
+`CompassPrefsTest.UnpinsTabSearchAndTheGroupsMenu`.
 
 The toolbar is still shown in this slice; slice 3 hides it.
 
@@ -846,9 +876,17 @@ back in the toolbar), and the hover outline around them is transparent
 can join them at the row's end: a right click on its tile in the popup
 pins it there (Pin), one on its button there unpins it (Unpin;
 `DownloadsRowMenu`, `compass.sidebar.downloads_in_row`, off by default;
-upstream's menu again in the toolbar); its tile stays in the popup. Tests:
-`SidebarHeaderSiteActionsBrowserTest.DownloadsPinsToTheRow` and
-`SidebarHeaderSiteActionsBrowserTest.PinnedExtensionsHaveARow`.
+upstream's menu again in the toolbar); its tile stays in the popup.
+More pinned extensions than fit the header's width wrap onto more lines,
+each aligned right, Downloads beside the first, rather than dropping the
+ones that don't fit as the toolbar does (`compass::IconContainerLayout`,
+upstream's `FlexLayout` that upstream's toolbar icon containers get
+through a patch; it wraps only when the container has `kWrapsIconsKey`,
+which `UpdateExtensionsLook()` sets for the row). Tests:
+`SidebarHeaderSiteActionsBrowserTest.DownloadsPinsToTheRow`,
+`SidebarHeaderSiteActionsBrowserTest.PinnedExtensionsHaveARow`,
+`SidebarHeaderSiteActionsBrowserTest.PinnedExtensionsWrap` and
+`IconContainerLayoutTest.*`.
 
 ### Address actions
 
@@ -931,7 +969,12 @@ field's site icon as the anchor of what a tile opens,
   extensions menu (each extension's site access, pinning, Manage). A tile
   runs the extension's action (`ExecuteUserAction()`, as the menu's
   entries), the pinned action's `ActionItem`, or toggles the menu, then
-  closes the popup.
+  closes the popup. A right click on an extension's tile opens its menu,
+  the toolbar button's model as a toolbar action (Pin or Unpin, site
+  access, Manage, Remove), run as a views menu by `ExtensionTileMenu`.
+  Upstream's `ExtensionContextMenuController` isn't used: it takes the
+  source for a `MenuButton` and locks its `MenuButtonController`, which a
+  tile doesn't have (a crash on right click in 20261219.0031).
 - The tiles are cards of the popup's look (`BubbleLook`), four a row;
   `PageInfoLook` leaves the section uncarded.
 
@@ -942,16 +985,14 @@ ones off unless turned on). `SidebarHeaderBrowserTest.SiteInfoHasActions`
 (the row of tiles without the setting); `SidebarHeaderSiteActionsBrowserTest`:
 `NoRowUnderThePill` (held, not drawn, and back when turned off),
 `HiddenActionsBubblesAnchorToSiteInfo` (site info, on the new tab page
-too), `NewTabPageOpensTheExtensions`, `DownloadsTileOpensTheDownloads`, `SiteInfoListsTheExtensions` (an extension's tile opens its popup on
-site info and closes the popup), `ExtensionsMenuTileOpensTheMenu`,
+too), `NewTabPageOpensTheExtensions`, `DownloadsTileOpensTheDownloads`, `SiteInfoListsTheExtensions` (an extension's tile has its right-click
+menu, opens its popup on site info and closes the popup), `ExtensionsMenuTileOpensTheMenu`,
 `PinTilePinsTheTab`. The other header tests run with the setting off.
 
 ### Not yet
 
 - The tiles don't follow changes while the popup is open (a badge, a new
   download).
-- No right-click menu on an extension's tile (the extensions menu has
-  pinning and the rest).
 
 ## Slice 4: Favorites
 

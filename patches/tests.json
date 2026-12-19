@@ -361,6 +361,32 @@
   "patches/chrome-browser-password_manager-factories-profile_password_store_factory.cc.patch": {
     "manual": "On Android (docs/design/android.md, \"Passwords\"): signing in to a site offers \"Save password?\"; after Save, tapping the form's username offers the saved login; the password is still listed in Settings › Passwords after force-stopping the app."
   },
+  "patches/chrome-browser-performance_manager-BUILD.gn.patch": "build",
+  "patches/chrome-browser-performance_manager-policies-discard_eligibility_policy.cc.patch": {
+    "tests": [
+      "CompassSidebarBrowserTest.HibernatesAfterTheDelay"
+    ]
+  },
+  "patches/chrome-browser-performance_manager-policies-memory_saver_mode_policy.cc.patch": {
+    "tests": [
+      "CompassSidebarBrowserTest.HibernatesAfterTheDelay"
+    ]
+  },
+  "patches/chrome-browser-performance_manager-policies-memory_saver_mode_policy.h.patch": {
+    "tests": [
+      "CompassSidebarBrowserTest.HibernatesAfterTheDelay"
+    ]
+  },
+  "patches/chrome-browser-performance_manager-public-user_tuning-user_performance_tuning_manager.h.patch": {
+    "tests": [
+      "CompassSidebarBrowserTest.HibernatesAfterTheDelay"
+    ]
+  },
+  "patches/chrome-browser-performance_manager-user_tuning-user_performance_tuning_manager.cc.patch": {
+    "tests": [
+      "CompassSidebarBrowserTest.HibernatesAfterTheDelay"
+    ]
+  },
   "patches/chrome-browser-picture_in_picture-BUILD.gn.patch": "build",
   "patches/chrome-browser-picture_in_picture-auto_picture_in_picture_tab_helper.cc.patch": {
     "tests": [
@@ -373,6 +399,11 @@
   "patches/chrome-browser-picture_in_picture-auto_picture_in_picture_tab_strip_observer_helper.cc.patch": {
     "tests": [
       "CompassAutoPipBrowserTest.SwappingProfiles"
+    ]
+  },
+  "patches/chrome-browser-picture_in_picture-picture_in_picture_window_manager.cc.patch": {
+    "tests": [
+      "CompassCallPipBrowserTest.SitesOwnWindowAwayFromTheSidebar"
     ]
   },
   "patches/chrome-browser-policy-configuration_policy_handler_list_factory.cc.patch": "build",
@@ -872,7 +903,8 @@
     "tests": [
       "CompassAutoPipBrowserTest.PipStyle",
       "CompassAutoPipBrowserTest.ClickThroughShortcut",
-      "CompassAutoPipBrowserTest.PipGestures"
+      "CompassAutoPipBrowserTest.PipGestures",
+      "CompassAutoPipBrowserTest.OpensAwayFromTheSidebar"
     ]
   },
   "patches/chrome-browser-ui-views-overlay-video_overlay_window_views.h.patch": {
@@ -926,6 +958,7 @@
   "patches/chrome-browser-ui-views-tabs-vertical-vertical_tab_strip_top_container.h.patch": {
     "gap": "SidebarHeaderBrowserTest.ButtonsDontDragTheWindow: NonClientHitTest over a header button is HTCLIENT, over empty header HTCAPTION."
   },
+  "patches/chrome-browser-ui-views-toolbar-BUILD.gn.patch": "build",
   "patches/chrome-browser-ui-views-toolbar-pinned_action_toolbar_button_menu_model.cc.patch": {
     "tests": [
       "DownloadsBubbleBrowserTest.ButtonStaysPinned"
@@ -934,6 +967,12 @@
   "patches/chrome-browser-ui-views-toolbar-toolbar_button.cc.patch": {
     "tests": [
       "SidebarHeaderBrowserTest.ReloadIsANavButtonAndButtonsAreRoundedRects"
+    ]
+  },
+  "patches/chrome-browser-ui-views-toolbar-toolbar_icon_container_view.cc.patch": {
+    "tests": [
+      "SidebarHeaderSiteActionsBrowserTest.PinnedExtensionsWrap",
+      "SidebarHeaderSiteActionsBrowserTest.PinnedExtensionsHaveARow"
     ]
   },
   "patches/chrome-browser-ui-views-toolbar-toolbar_ink_drop_util.cc.patch": {

@@ -9,7 +9,9 @@
 
 #include "base/values.h"
 #include "build/build_config.h"
+#include "chrome/common/pref_names.h"
 #include "compass/browser/claude/claude_prefs.h"
+#include "compass/browser/window_sync/tab_hibernation_hooks.h"
 #include "components/prefs/pref_registry_simple.h"
 #include "components/prefs/pref_service.h"
 
@@ -59,6 +61,9 @@ void RegisterCompassProfilePrefs(PrefRegistrySimple* registry) {
       prefs::kSidebarHoverReveal,
       static_cast<int>(prefs::SidebarHoverReveal::kDefault));
   registry->RegisterIntegerPref(
+      prefs::kIncognitoWindows,
+      static_cast<int>(prefs::IncognitoWindows::kFocusOpen));
+  registry->RegisterIntegerPref(
       prefs::kTabsFromPage, static_cast<int>(prefs::TabsFromPage::kTabTree));
   registry->RegisterIntegerPref(
       prefs::kCommandBarCentering,
@@ -94,6 +99,10 @@ void RegisterCompassLocalStatePrefs(PrefRegistrySimple* registry) {
                                 false);
   // The first-run onboarding was finished or skipped.
   registry->RegisterBooleanPref(prefs::kOnboardingDone, false);
+  // When Memory Saver hibernates tabs, and which it leaves
+  // (docs/design/sidebar.md, "Hibernating").
+  registry->RegisterIntegerPref(kHibernateAfterMinutes, 0);
+  registry->RegisterBooleanPref(kKeepPinnedTabsActive, false);
 }
 
 void MigrateCompassProfilePrefs(PrefService* prefs) {
@@ -128,6 +137,22 @@ void MigrateCompassProfilePrefs(PrefService* prefs) {
     }
     prefs->SetList(prefs::kAddressActions, std::move(address_actions));
   }
+
+  // Tab search and the tab groups menu are removed (IsRemovedCommand(),
+  // browser/ui/compass_command_ids.h: the command bar finds tabs, folders
+  // are the groups), but a profile can still have them pinned to the
+  // sidebar's top row from before, or from Chrome: the combo button showed
+  // there, clipped at the sidebar's edge (GitHub #57). Unpinned, upstream
+  // hides it. Only where upstream registers them (not on Android, where
+  // pref_names.h doesn't declare them either).
+#if !BUILDFLAG(IS_ANDROID)
+  for (const char* name : {::prefs::kTabSearchPinnedToTabstrip,
+                           ::prefs::kEverythingMenuPinnedToTabstrip}) {
+    if (prefs->FindPreference(name)) {
+      prefs->ClearPref(name);
+    }
+  }
+#endif  // !BUILDFLAG(IS_ANDROID)
 }
 
 }  // namespace compass
