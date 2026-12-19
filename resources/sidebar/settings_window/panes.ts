@@ -258,6 +258,7 @@ export const SECTIONS: SettingsSection[] = [
             rows: [
               {id: 'newTabOpensTab', pic: 'new_tab'},
               {id: 'tabsFromPage', pic: 'tab_tree'},
+              'incognitoWindows',
               'startPage',
               'startPageImage',
               'startPageWebsite',
@@ -563,7 +564,10 @@ export const SECTIONS: SettingsSection[] = [
         icon: 'pulse',
         blurb: i18n('settingsWindowPagePerformanceBlurb'),
         parts: [
-          {tag: ADVANCED, layout: [{rows: ['memorySaver', 'energySaver']}]},
+          {
+            tag: ADVANCED,
+            layout: [{rows: ['memorySaver', 'keepPinnedActive', 'energySaver']}],
+          },
           {
             tag: GENERAL,
             layout: [{rows: ['hardwareAcceleration', 'proxy']}],
@@ -713,6 +717,12 @@ export const SEARCH_ROWS: SearchRow[] = [
     label: i18n('generalPaneTabsFromPage'),
     keywords: 'tab tree tree style nested hierarchy flat list links opened ' +
         'from page children',
+  },
+  {
+    id: 'incognitoWindows',
+    label: i18n('generalPaneIncognitoWindows'),
+    keywords: 'incognito private window new separate focus existing ' +
+        'mirror same tabs shortcut',
   },
   {
     id: 'showToolbar',
@@ -916,8 +926,13 @@ export const SEARCH_ROWS: SearchRow[] = [
   },
   {
     id: 'memorySaver',
-    label: i18n('advancedPaneMemorySaver'),
-    keywords: 'performance',
+    label: i18n('advancedPaneHibernate'),
+    keywords: 'performance memory saver sleep discard unload',
+  },
+  {
+    id: 'keepPinnedActive',
+    label: i18n('advancedPaneKeepPinnedActive'),
+    keywords: 'performance memory saver hibernate favorites',
   },
   {
     id: 'energySaver',

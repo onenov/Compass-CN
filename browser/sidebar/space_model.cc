@@ -271,6 +271,16 @@ void SpaceModel::SetSynced(bool synced) {
   }
 }
 
+void SpaceModel::SetPinnedCollapsed(bool collapsed) {
+  if (pinned_collapsed_ == collapsed) {
+    return;
+  }
+  pinned_collapsed_ = collapsed;
+  for (Observer& observer : observers_) {
+    observer.OnPinnedCollapsedChanged(*this);
+  }
+}
+
 void SpaceModel::AddObserver(Observer* observer) {
   observers_.AddObserver(observer);
 }
@@ -991,6 +1001,17 @@ void SpaceModel::SetMuted(SidebarNode* tab, bool muted) {
     return;
   }
   tab->muted_ = muted;
+  for (auto& observer : observers_) {
+    observer.OnNodeChanged(*tab);
+  }
+}
+
+void SpaceModel::SetKeepActive(SidebarNode* tab, bool keep_active) {
+  CHECK_EQ(tab->type(), Type::kTab);
+  if (tab->keep_active_ == keep_active) {
+    return;
+  }
+  tab->keep_active_ = keep_active;
   for (auto& observer : observers_) {
     observer.OnNodeChanged(*tab);
   }

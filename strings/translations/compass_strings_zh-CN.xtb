@@ -42,6 +42,7 @@
 <translation id="1179882107795523482">这些空间之前已经被导入过了，因此它们保持原有的状态未被修改。</translation>
 <translation id="1181037720776840403">移除</translation>
 <translation id="1181868765053426526">{COUNT, plural, =1 {1 个个人资料} other {# 个个人资料}}</translation>
+<translation id="1187117812479888571">标签页休眠前的等待时间（分钟）</translation>
 <translation id="1191145393997856636">之前的版本</translation>
 <translation id="1193972071438901729">移除复制链接中的跟踪参数</translation>
 <translation id="1196284192395670363">任何拥有该链接的人都可以加入，直到链接过期或你取消授权为止。</translation>
@@ -320,6 +321,7 @@
 <translation id="2245007488813216650">正在翻译…</translation>
 <translation id="224931607895663886">停用扩展 <ph name="EXTENSION"/></translation>
 <translation id="2249734006322577433">移除扩展 <ph name="EXTENSION"/></translation>
+<translation id="2251809247798634662">新建无痕窗口</translation>
 <translation id="2252402250586745771">页面边框</translation>
 <translation id="2277348798695860037">已登录 ChatGPT</translation>
 <translation id="2283340219607151381">保存并填写地址信息</translation>
@@ -605,6 +607,7 @@
 <translation id="3571243914541450120">这个版本不需要配置同步服务器。</translation>
 <translation id="3572688773957069115">永远不会过期</translation>
 <translation id="3579138071061395915">切换空间</translation>
+<translation id="3581071471852228488">新建空间、文件夹或画板</translation>
 <translation id="3590289291900222766">启用同步功能即可加入。共享文件会通过你的同步账户进行传输。</translation>
 <translation id="3597526190481106535">固定或取消固定标签页</translation>
 <translation id="3601003877805684971">安装插件</translation>
@@ -621,6 +624,7 @@
 <translation id="3643544124638012815">允许进行此聊天</translation>
 <translation id="3647129295493498876">管理 Cookie、跟踪防护、广告拦截、安全设置和网站权限。</translation>
 <translation id="3656339403326615069"><ph name="PROVIDER"/> · 尚未设置</translation>
+<translation id="3660749726799456173">已有无痕窗口时，选择在该窗口中新建标签页并将窗口移到最前面，或另开独立窗口。</translation>
 <translation id="3661737824501592748">已保存：留空即可保持原设置</translation>
 <translation id="3664120499169308137">Compass 空间</translation>
 <translation id="36655836851659014">添加 API 密钥</translation>
@@ -637,6 +641,7 @@
 <translation id="3712966523643024813">新功能</translation>
 <translation id="3729098248702596793">始终允许“<ph name="APP_NAME"/>”控制此个人资料中的 Compass</translation>
 <translation id="3736346258142020543">如果不拥有谷歌账户，就无法在线查看这些信息是否出现在数据泄露事件中。</translation>
+<translation id="3736517942599716661">不会自动休眠。你仍可从菜单中手动让它们休眠。</translation>
 <translation id="3744111561329211289">后台同步</translation>
 <translation id="3744507655719483519">未找到其他浏览器</translation>
 <translation id="3746910100611277349">该插件无法在此设备上保存。</translation>
@@ -690,6 +695,7 @@
 <translation id="3941619278205207566">Cloudflare 拒绝了：<ph name="DETAIL"/></translation>
 <translation id="3950820424414687140">登录</translation>
 <translation id="3957175045527710923">添加共享的 Boost</translation>
+<translation id="3957495025093292975">1 至 1440 分钟（一天）。</translation>
 <translation id="3959969108528118741">所有者</translation>
 <translation id="3963721102035795474">阅读器模式</translation>
 <translation id="39737243743501536">更改设置 <ph name="SETTING"/></translation>
@@ -707,6 +713,7 @@
 <translation id="4016661850312107269">我们会尽可能地将这条信息分享给尽可能多的人（共 50 人）。</translation>
 <translation id="40183136641181088">按照所示的方式输入代码，例如 7-482913。</translation>
 <translation id="4022311738862705153">来自其他应用的链接</translation>
+<translation id="4022372287748427927">休眠不活跃的标签页</translation>
 <translation id="4024512113536660140"><ph name="NAME"/>（导入项）</translation>
 <translation id="4040846529361396194">你在其他设备上使用的标签页</translation>
 <translation id="4044929084474216639">目前 ChatGPT 的登录功能不可用，请稍后再试。</translation>
@@ -800,11 +807,11 @@
 <translation id="4439431255788160657">这些功能需要使用上述的 API 密钥或网关，或者 Apple Intelligence 才能实现。Claude 的代码模式目前还无法支持这些功能。</translation>
 <translation id="4444362419379869915">填写<ph name="ELEMENT"/></translation>
 <translation id="4453538714053624546">共享画板…</translation>
+<translation id="4456939934543170385">打开独立窗口</translation>
 <translation id="4457425958553625672">打开插件文件夹</translation>
 <translation id="4469939456130480974">已使用<ph name="USER"/>身份登录。</translation>
 <translation id="4472575034687746823">开始设置</translation>
 <translation id="4480238441269352698">将指针停在下载按钮上即可打开列表，从中拖出文件。</translation>
-<translation id="4480997117535368737">将标签页拖到这里以固定</translation>
 <translation id="4487757107934827083">没有什么</translation>
 <translation id="4491109536499578614">图片</translation>
 <translation id="4493420365225734352">{COUNT, plural, =1 {1 天} other {# 天}}</translation>
@@ -824,6 +831,7 @@
 <translation id="4559570512448483575">还没有任何记忆。</translation>
 <translation id="4567822338735136463">{COUNT, plural, =1 {1 分钟前} other {# 分钟前}}</translation>
 <translation id="4570197372480041390">选择…</translation>
+<translation id="4570981363729253601">自动</translation>
 <translation id="4578827549943369334">其他（兼容 OpenAI 的浏览器）</translation>
 <translation id="4587589328781138893">网站</translation>
 <translation id="4607975383694403729">将标签页静音或取消静音</translation>
@@ -1017,6 +1025,7 @@
 <translation id="5436373452490514128">此个人资料的同步功能已关闭。</translation>
 <translation id="5437555704893767216">尽量多显示</translation>
 <translation id="54386246527849903">该网站的开发模式</translation>
+<translation id="5440022378990793052">自定义…</translation>
 <translation id="5447216714599076021">无法创建其新的个人资料。</translation>
 <translation id="5456210549800385255">正在整理…</translation>
 <translation id="5466969975727463524">使用 Cloudflare 进行更新</translation>
@@ -1157,6 +1166,7 @@
 <translation id="6061202470694320643">Widevine 在此网站播放失败，因此网站会将 Compass 识别为支持 PlayReady 的 Edge</translation>
 <translation id="6062405040252994646">工具</translation>
 <translation id="6067014455220527258">拦截广告</translation>
+<translation id="6069648630812306765">使用已打开的窗口</translation>
 <translation id="6080598575721736485">已在此页面拦截 <ph name="COUNT"/> 个请求</translation>
 <translation id="6081294991670879112">{COUNT, plural, =1 {1 个已关联账户} other {# 个已关联账户}}</translation>
 <translation id="6085548537892887677">登录失败</translation>
@@ -1393,6 +1403,7 @@
 <translation id="7019805045859631636">快速</translation>
 <translation id="7022476106034185850">无法整理“今天”中的标签页。</translation>
 <translation id="7029809446516969842">密码</translation>
+<translation id="7029813657916768997">释放一段时间未使用的标签页占用的内存。标签页会保留在侧栏中，再次打开时会重新载入。</translation>
 <translation id="7031228734827861886">该令牌不能使用任何 Cloudflare 账户。</translation>
 <translation id="7053983685419859001">阻止</translation>
 <translation id="7058745831195384262">这个商品已经不在这里了。</translation>
@@ -1525,6 +1536,7 @@
 <translation id="7548295153675666409">要求网站不要跟踪你的行为</translation>
 <translation id="7551887455303282491">{COUNT, plural, =1 {项新功能} other {项新功能}}</translation>
 <translation id="7554791636758816595">新建标签页</translation>
+<translation id="7558699022767696369">保持标签页活跃</translation>
 <translation id="7561196759112975576">始终</translation>
 <translation id="7563346045159503571">已更新插件<ph name="PLUGIN"/></translation>
 <translation id="7577843574270491439">要移除插件“<ph name="PLUGIN"/>”吗？</translation>
@@ -1597,6 +1609,8 @@
 <translation id="7796805306130231371">登录以同步。</translation>
 <translation id="7809881903870848034">这台 Mac 上还有其他个人资料。请选择其他设备应与哪个个人资料同步。</translation>
 <translation id="7817365913807418989">已复制</translation>
+<translation id="7817715832587516921">点按显示固定标签页，连按两下编辑空间</translation>
+<translation id="7820623889708833244">保持固定标签页和收藏项活跃</translation>
 <translation id="7822645360236629076">严格</translation>
 <translation id="7823847462678318479">令牌仅加密保存在此设备上，不会同步，网页也无法读取。若要使用 Claude 订阅，可通过 Claude Code 连接。若你接受下述风险，也可以使用运行 <ph name="BEGIN_CODE"/>claude setup-token<ph name="END_CODE"/> 生成的令牌。</translation>
 <translation id="7826260384602491611">正在添加链接…</translation>
@@ -1695,6 +1709,7 @@
 <translation id="8210837227269712628">当前位于 <ph name="SITE"/></translation>
 <translation id="8212388460228771668">读取扩展的网络请求</translation>
 <translation id="8213146275062996953">Apple 智能功能在系统设置中被关闭了。</translation>
+<translation id="8220662252685623823">{COUNT, plural, other {# 分钟后}}</translation>
 <translation id="8223295325435703569">服务器已经设置好了，但目前还没有响应。请几分钟后再试一次。</translation>
 <translation id="8230418182145941647">阅读、翻译和拼写检查。</translation>
 <translation id="8232343889385851481">使用恢复码进行登录</translation>
@@ -1709,7 +1724,6 @@
 <translation id="826761105961287955">在打开的该标签页中完成登录操作，然后再返回此处。</translation>
 <translation id="8268597460038610895">正在检查更新…</translation>
 <translation id="8275038454117074363">导入</translation>
-<translation id="8275374125384859332">释放长时间未使用的标签页所占的内存。</translation>
 <translation id="8281614478206966466">Compass 新功能</translation>
 <translation id="8281886186245836920">跳过</translation>
 <translation id="8290530410213615062">无法截取此页面。</translation>
@@ -1721,6 +1735,7 @@
 <translation id="8316618172731049784">发送到<ph name="DEVICE_NAME"/></translation>
 <translation id="8317831860107453716">任意数量的人</translation>
 <translation id="8318708350188170959">保存新文件</translation>
+<translation id="8320787289384440190">{COUNT, plural, other {# 小时后}}</translation>
 <translation id="8329391358793414637">导入其他浏览器</translation>
 <translation id="8338539353319426688">为所有个人资料选择 Compass 图标。程序坞会立即更新，“应用程序”文件夹可能需要稍等片刻才会刷新。</translation>
 <translation id="8341676022749656704">你使用的服务器并不属于你登录时所使用的 Cloudflare 账户。请使用该服务器实际被配置所属的账户进行登录。</translation>
@@ -1775,6 +1790,7 @@
 <translation id="855081842937141170">固定标签页</translation>
 <translation id="8571213806525832805">过去 4 周</translation>
 <translation id="8572145142076760732">始终允许“<ph name="APP_NAME"/>”控制 Compass</translation>
+<translation id="8573136103127082416">点按隐藏固定标签页，连按两下编辑空间</translation>
 <translation id="8586353611925512169">个人资料名称</translation>
 <translation id="8590646061339311678">聊天记录以及侧栏中发出的请求都会被发送到 Anthropic，或者说是“高级设置”选项下所指定的那个接口。</translation>
 <translation id="8598627376160226608">新建动态文件夹</translation>
@@ -1814,7 +1830,6 @@
 <translation id="877515298105563553">左右并排</translation>
 <translation id="8776764111818767760">该共享文件夹已不再处于共享状态。你保存的副本仍会保留在此处。</translation>
 <translation id="8779284704003916015">让 Claude Code 使用它自己的工具吧</translation>
-<translation id="8782952946547676069">节省内存</translation>
 <translation id="8797199551262878789">默认浏览器由你的组织管理。</translation>
 <translation id="8797459392481275117">不翻译此网站</translation>
 <translation id="8798099450830957504">默认</translation>

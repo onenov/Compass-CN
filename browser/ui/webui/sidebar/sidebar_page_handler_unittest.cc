@@ -187,7 +187,12 @@ class FakePage : public sidebar::mojom::Page {
       sidebar::mojom::LiveFolderStatePtr state) override {}
   void ShowLiveFolderEditor(const std::optional<std::string>& parent_id,
                             const std::optional<std::string>& folder_id)
-      override {}
+      override {
+    events_.push_back("live folder editor");
+  }
+  void PinnedCollapsedChanged(bool collapsed) override {
+    events_.push_back(collapsed ? "pinned folded" : "pinned unfolded");
+  }
   void ActiveNodeChanged(const std::optional<std::string>& id) override {
     events_.push_back("active " + (id ? hosts_[*id] : "none"));
   }
@@ -298,6 +303,9 @@ class SidebarPageHandlerTest : public CompassBrowserWindowTest {
         browser());
     // Like the page, start with the tree, so later events can name nodes.
     GetTree();
+    // The settings it sends at the start (compact favorites, favorites per
+    // row) aren't what the tests look at: they check their own changes.
+    page_.TakeEvents();
   }
 
   void TearDown() override {
@@ -575,7 +583,9 @@ TEST_F(SidebarPageHandlerTest, CollapsesFolders) {
   handler_remote_->SetFolderCollapsed(id, true);
   Settle();
   EXPECT_TRUE(folder->collapsed());
-  EXPECT_THAT(page_.TakeEvents(), ElementsAre("changed Work collapsed"));
+  // A folder's change brings its color too (none here).
+  EXPECT_THAT(page_.TakeEvents(),
+              ElementsAre("changed Work collapsed", "folder color "));
 
   // The tree carries it, for a page that loads later.
   handler_remote_->RequestTree();
@@ -594,7 +604,8 @@ TEST_F(SidebarPageHandlerTest, CollapsesFolders) {
   handler_remote_->SetFolderCollapsed(id, false);
   Settle();
   EXPECT_FALSE(folder->collapsed());
-  EXPECT_THAT(page_.TakeEvents(), ElementsAre("changed Work"));
+  EXPECT_THAT(page_.TakeEvents(),
+              ElementsAre("changed Work", "folder color "));
 }
 
 TEST_F(SidebarPageHandlerTest, ActivatingAnUnloadedPinnedNodeOpensIt) {
@@ -757,7 +768,8 @@ TEST_F(SidebarPageHandlerTest, TabTreeChangesReachThePage) {
   Settle();
 
   EXPECT_THAT(page_.TakeEvents(),
-              ElementsAre("changed Tree", "changed Tree tree"));
+              ElementsAre("changed Tree", "folder color ", "changed Tree tree",
+                          "folder color "));
 }
 
 TEST_F(SidebarPageHandlerTest, FoldersInToday) {
@@ -1277,8 +1289,8 @@ TEST_F(SidebarPageHandlerTest, TodayEntryMenu) {
   EXPECT_THAT(MenuCommands(TodayId(0)),
               ElementsAre(Command::kRename, Command::kCopyLink,
                           Command::kDuplicate, Command::kReload, Command::kMute,
-                          Command::kPin, Command::kAddToFavorites,
-                          Command::kCloseTab));
+                          Command::kKeepActive, Command::kPin,
+                          Command::kAddToFavorites, Command::kCloseTab));
   EXPECT_THAT(MenuCommands(TodayRootId()), IsEmpty());
   EXPECT_THAT(MenuCommands("not-a-uuid"), IsEmpty());
 
@@ -1313,7 +1325,8 @@ TEST_F(SidebarPageHandlerTest, FlattenTabs) {
   EXPECT_THAT(MenuCommands(head_id),
               ElementsAre(Command::kRename, Command::kCopyLink,
                           Command::kDuplicate, Command::kReload, Command::kMute,
-                          Command::kFlattenTabs, Command::kPin,
+                          Command::kKeepActive, Command::kFlattenTabs,
+                          Command::kPin,
                           Command::kAddToFavorites, Command::kCloseTab));
   // Not on a tab under it.
   EXPECT_THAT(MenuCommands(tree->children()[1]->id().AsLowercaseString()),
@@ -1336,7 +1349,8 @@ TEST_F(SidebarPageHandlerTest, NothingPinsWithoutPinned) {
   EXPECT_THAT(MenuCommands(a),
               ElementsAre(Command::kRename, Command::kCopyLink,
                           Command::kDuplicate, Command::kReload, Command::kMute,
-                          Command::kAddToFavorites, Command::kCloseTab));
+                          Command::kKeepActive, Command::kAddToFavorites,
+                          Command::kCloseTab));
 
   // Dragging, dropping a link, a new folder: Pinned refuses them all.
   handler_remote_->MoveNode(a, PinnedId(), 0);
@@ -1367,7 +1381,8 @@ TEST_F(SidebarPageHandlerTest, PinsAndUnpinsFromTheMenu) {
   EXPECT_THAT(MenuCommands(b),
               ElementsAre(Command::kOpenInSplit, Command::kRename,
                           Command::kCopyLink, Command::kDuplicate,
-                          Command::kReload, Command::kMute, Command::kUnpin,
+                          Command::kReload, Command::kMute,
+                          Command::kKeepActive, Command::kUnpin,
                           Command::kAddToFavorites, Command::kCloseTab,
                           Command::kRemove));
 
@@ -1566,6 +1581,27 @@ TEST_F(SidebarPageHandlerTest, PinShortcutTakesTheSelection) {
   EXPECT_EQ(PinnedIds().size(), 1u);
 }
 
+// Cmd+W closes the selection, as Delete does, as one step for Cmd+Z
+// (issue #53); with one entry selected, it's left to upstream's Close Tab.
+TEST_F(SidebarPageHandlerTest, CloseShortcutTakesTheSelection) {
+  AddTab(browser(), GURL("https://c.test/"));
+  Settle();
+  const std::vector<std::string> today = TodayIds();
+  ASSERT_EQ(today.size(), 3u);
+  handler_remote_->SetSelection({today[2]});
+  Settle();
+  EXPECT_FALSE(CloseSidebarSelection(browser()));
+  EXPECT_EQ(TodayIds().size(), 3u);
+  handler_remote_->SetSelection({today[0], today[2]});
+  Settle();
+  EXPECT_TRUE(HandleBrowserCommand(browser(), IDC_CLOSE_TAB));
+  Settle();
+  EXPECT_THAT(TodayIds(), ElementsAre(today[1]));
+  ASSERT_TRUE(UndoClose(browser()));
+  Settle();
+  EXPECT_EQ(space_model().today_root()->children().size(), 3u);
+}
+
 TEST_F(SidebarPageHandlerTest, RemovesPinnedEntriesFromTheMenu) {
   const std::string a = TodayId(0);
   Choose(a, Command::kPin);
@@ -1582,7 +1618,8 @@ TEST_F(SidebarPageHandlerTest, AddsToAndRemovesFromFavoritesFromTheMenu) {
   // Favorites aren't pinned or moved between spaces.
   EXPECT_THAT(MenuCommands(b),
               ElementsAre(Command::kCopyLink, Command::kDuplicate,
-                          Command::kReload, Command::kMute, Command::kCloseTab,
+                          Command::kReload, Command::kMute,
+                          Command::kKeepActive, Command::kCloseTab,
                           Command::kRemove));
 
   Choose(b, Command::kRemove);
@@ -1728,6 +1765,78 @@ TEST_F(SidebarPageHandlerTest, MutesSilentTabsFromTheMenu) {
   EXPECT_FALSE(contents->IsAudioMuted());
   EXPECT_THAT(page_.TakeEvents(),
               ElementsAre("a.test silent", "changed a.test"));
+}
+
+// The + menu (docs/design/sidebar.md, "The + menu") has what Pinned's header
+// had; New Folder unfolds a folded Pinned.
+TEST_F(SidebarPageHandlerTest, NewMenu) {
+  auto commands = [&] {
+    std::vector<int> out;
+    std::unique_ptr<ui::SimpleMenuModel> menu = handler_->CreateNewMenu();
+    for (size_t i = 0; i < menu->GetItemCount(); ++i) {
+      if (menu->GetTypeAt(i) != ui::MenuModel::TYPE_SEPARATOR) {
+        out.push_back(menu->GetCommandIdAt(i));
+        EXPECT_FALSE(menu->GetIconAt(i).IsEmpty()) << "item " << i;
+      }
+    }
+    return out;
+  };
+  EXPECT_THAT(commands(), AllOf(Contains(Command::kNewSpace),
+                                Contains(Command::kNewFolder),
+                                Contains(Command::kNewEasel)));
+  EXPECT_EQ(commands().front(), Command::kNewSpace);
+
+  handler_remote_->SetPinnedCollapsed(true);
+  Settle();
+  EXPECT_TRUE(space_model().pinned_collapsed());
+  EXPECT_TRUE(GetTree()->pinned_collapsed);
+  page_.TakeEvents();
+
+  handler_->ExecuteNewMenuCommand(Command::kNewFolder);
+  Settle();
+  EXPECT_FALSE(space_model().pinned_collapsed());
+  ASSERT_EQ(space_model().pinned_root()->children().size(), 1u);
+  EXPECT_EQ(space_model().pinned_root()->children()[0]->type(),
+            SidebarNode::Type::kFolder);
+  EXPECT_THAT(page_.TakeEvents(), Contains("pinned unfolded"));
+
+  // Without Pinned (incognito), only New Space.
+  space_model().RemovePinnedSection();
+  EXPECT_THAT(commands(), ElementsAre(Command::kNewSpace));
+  handler_->ExecuteNewMenuCommand(Command::kNewFolder);
+  EXPECT_TRUE(space_model().pinned_root()->children().empty());
+}
+
+// Keep Tab Active is a check item on every tab, loaded or not, kept on the
+// entry (docs/design/sidebar.md, "Hibernating").
+TEST_F(SidebarPageHandlerTest, KeepsTabsActiveFromTheMenu) {
+  SidebarNode* node = space_model().today_root()->children()[0].get();
+  const std::string id = node->id().AsLowercaseString();
+  auto checked = [&] {
+    std::unique_ptr<ui::SimpleMenuModel> menu =
+        handler_->CreateContextMenu(id);
+    std::optional<size_t> index =
+        menu->GetIndexOfCommandId(Command::kKeepActive);
+    EXPECT_TRUE(index);
+    EXPECT_EQ(menu->GetTypeAt(*index), ui::MenuModel::TYPE_CHECK);
+    return menu->IsItemCheckedAt(*index);
+  };
+  EXPECT_FALSE(checked());
+
+  Choose(id, Command::kKeepActive);
+  EXPECT_TRUE(node->keep_active());
+  EXPECT_TRUE(checked());
+
+  // Closed, the entry keeps it.
+  handler_remote_->MoveNode(id, PinnedId(), 0);
+  Settle();
+  handler_remote_->CloseNode(id);
+  Settle();
+  EXPECT_TRUE(node->keep_active());
+  EXPECT_TRUE(checked());
+
+  Choose(id, Command::kKeepActive);
+  EXPECT_FALSE(node->keep_active());
 }
 
 // An entry stays muted while its tab is closed (docs/design/sidebar.md,

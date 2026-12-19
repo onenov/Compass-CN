@@ -42,6 +42,7 @@
 <translation id="1179882107795523482">I suoi spazi erano già stati importati, quindi sono stati lasciati come sono.</translation>
 <translation id="1181037720776840403">Rimuovi</translation>
 <translation id="1181868765053426526">{COUNT, plural, =1 {1 profilo} other {# profili}}</translation>
+<translation id="1187117812479888571">Minuti prima che una scheda vada in ibernazione</translation>
 <translation id="1191145393997856636">Eri qui</translation>
 <translation id="1193972071438901729">Rimuovi il monitoraggio dai link copiati</translation>
 <translation id="1196284192395670363">Chiunque abbia il link può unirsi finché non scade o non lo revochi.</translation>
@@ -320,6 +321,7 @@
 <translation id="2245007488813216650">Traduzione in corso…</translation>
 <translation id="224931607895663886">Disattiva l’estensione <ph name="EXTENSION"/></translation>
 <translation id="2249734006322577433">Rimuovi l’estensione <ph name="EXTENSION"/></translation>
+<translation id="2251809247798634662">Nuova finestra in incognito</translation>
 <translation id="2252402250586745771">Cornice della pagina</translation>
 <translation id="2277348798695860037">Accesso a ChatGPT effettuato</translation>
 <translation id="2283340219607151381">Salva e compila gli indirizzi</translation>
@@ -605,6 +607,7 @@
 <translation id="3571243914541450120">Questa build non include un server di sincronizzazione da configurare.</translation>
 <translation id="3572688773957069115">Non scade mai</translation>
 <translation id="3579138071061395915">Passa allo spazio</translation>
+<translation id="3581071471852228488">Nuovo spazio, cartella o Easel</translation>
 <translation id="3590289291900222766">Attiva la sincronizzazione per unirti. Gli elementi condivisi si sincronizzano tramite il tuo account di sincronizzazione.</translation>
 <translation id="3597526190481106535">Fissa la scheda o rimuovila dalle fissate</translation>
 <translation id="3601003877805684971">Installa un plug-in</translation>
@@ -621,6 +624,7 @@
 <translation id="3643544124638012815">Consenti per questa chat</translation>
 <translation id="3647129295493498876">Cookie, monitoraggio, blocco annunci, sicurezza e cosa possono usare i siti.</translation>
 <translation id="3656339403326615069"><ph name="PROVIDER"/> · Non ancora configurato</translation>
+<translation id="3660749726799456173">Con una finestra in incognito già aperta, portala in primo piano con una nuova scheda, oppure apri un'altra finestra con le sue schede.</translation>
 <translation id="3661737824501592748">Salvato: lascia vuoto per mantenerlo</translation>
 <translation id="3664120499169308137">Spazi di Compass</translation>
 <translation id="36655836851659014">Aggiungi una chiave API</translation>
@@ -637,6 +641,7 @@
 <translation id="3712966523643024813">Novità</translation>
 <translation id="3729098248702596793">Consenti sempre a <ph name="APP_NAME"/> in questo profilo</translation>
 <translation id="3736346258142020543">Senza un account Google non è possibile verificare online se sono comparse in una violazione dei dati.</translation>
+<translation id="3736517942599716661">Non vanno in ibernazione da sole. Puoi comunque ibernarne una dal suo menu.</translation>
 <translation id="3744111561329211289">Sincronizzazione in background</translation>
 <translation id="3744507655719483519">Nessun altro browser trovato</translation>
 <translation id="3746910100611277349">Impossibile salvare il plug-in su questo dispositivo.</translation>
@@ -690,6 +695,7 @@
 <translation id="3941619278205207566">Cloudflare ha rifiutato: <ph name="DETAIL"/></translation>
 <translation id="3950820424414687140">Accedi</translation>
 <translation id="3957175045527710923">Aggiungi un Boost condiviso</translation>
+<translation id="3957495025093292975">Da 1 a 1440 (un giorno).</translation>
 <translation id="3959969108528118741">Proprietario</translation>
 <translation id="3963721102035795474">Lettura</translation>
 <translation id="39737243743501536">Modifica l’impostazione <ph name="SETTING"/></translation>
@@ -707,6 +713,7 @@
 <translation id="4016661850312107269">L’elemento è già condiviso con il numero massimo di persone (50).</translation>
 <translation id="40183136641181088">Inserisci il codice come viene mostrato, ad esempio 7-482913.</translation>
 <translation id="4022311738862705153">Link da altre app</translation>
+<translation id="4022372287748427927">Iberna le schede inattive</translation>
 <translation id="4024512113536660140"><ph name="NAME"/> (importato)</translation>
 <translation id="4040846529361396194">Le tue schede, per gli altri dispositivi</translation>
 <translation id="4044929084474216639">L’accesso a ChatGPT non è al momento disponibile. Riprova tra un momento.</translation>
@@ -800,11 +807,11 @@
 <translation id="4439431255788160657">Queste funzioni richiedono una chiave API (o quella di un gateway) qui sopra, oppure Apple Intelligence. La modalità Claude Code non le supporta ancora.</translation>
 <translation id="4444362419379869915">Compilazione di <ph name="ELEMENT"/></translation>
 <translation id="4453538714053624546">Condividi Easel…</translation>
+<translation id="4456939934543170385">Apri una finestra separata</translation>
 <translation id="4457425958553625672">Apri cartella dei plug-in</translation>
 <translation id="4469939456130480974">Accesso eseguito come <ph name="USER"/>.</translation>
 <translation id="4472575034687746823">Inizia</translation>
 <translation id="4480238441269352698">Fermati con il puntatore sul pulsante dei download per aprire l’elenco e trascinare fuori un file.</translation>
-<translation id="4480997117535368737">Trascina qui le schede per fissarle</translation>
 <translation id="4487757107934827083">nessun sito</translation>
 <translation id="4491109536499578614">Immagine</translation>
 <translation id="4493420365225734352">{COUNT, plural, =1 {1 giorno} other {# giorni}}</translation>
@@ -824,6 +831,7 @@
 <translation id="4559570512448483575">Ancora nessun ricordo.</translation>
 <translation id="4567822338735136463">{COUNT, plural, =1 {1 minuto fa} other {# minuti fa}}</translation>
 <translation id="4570197372480041390">Scegli…</translation>
+<translation id="4570981363729253601">Automaticamente</translation>
 <translation id="4578827549943369334">Altro (compatibile con OpenAI)</translation>
 <translation id="4587589328781138893">Siti</translation>
 <translation id="4607975383694403729">Disattiva o riattiva l’audio della scheda</translation>
@@ -1017,6 +1025,7 @@
 <translation id="5436373452490514128">La sincronizzazione è disattivata per questo profilo.</translation>
 <translation id="5437555704893767216">Quanti ne entrano</translation>
 <translation id="54386246527849903">Modalità sviluppatore per questo sito</translation>
+<translation id="5440022378990793052">Personalizzato…</translation>
 <translation id="5447216714599076021">Impossibile creare il nuovo profilo.</translation>
 <translation id="5456210549800385255">Riordino…</translation>
 <translation id="5466969975727463524">Aggiorna con Cloudflare</translation>
@@ -1157,6 +1166,7 @@
 <translation id="6061202470694320643">Widevine non ha funzionato qui, quindi il sito vede Compass come Edge, con PlayReady</translation>
 <translation id="6062405040252994646">Strumento</translation>
 <translation id="6067014455220527258">Blocca gli annunci</translation>
+<translation id="6069648630812306765">Usa la finestra aperta</translation>
 <translation id="6080598575721736485"><ph name="COUNT"/> bloccati in questa pagina</translation>
 <translation id="6081294991670879112">{COUNT, plural, =1 {1 account collegato} other {# account collegati}}</translation>
 <translation id="6085548537892887677">Accesso non riuscito</translation>
@@ -1393,6 +1403,7 @@
 <translation id="7019805045859631636">Veloce</translation>
 <translation id="7022476106034185850">Impossibile riordinare Oggi.</translation>
 <translation id="7029809446516969842">Password</translation>
+<translation id="7029813657916768997">Libera la memoria occupata dalle schede che non usi da un po’. Restano nella barra laterale e si ricaricano quando le apri.</translation>
 <translation id="7031228734827861886">Il token non può usare nessun account Cloudflare.</translation>
 <translation id="7053983685419859001">Blocca</translation>
 <translation id="7058745831195384262">Questo elemento non c’è più.</translation>
@@ -1525,6 +1536,7 @@
 <translation id="7548295153675666409">Chiedi ai siti di non monitorarti</translation>
 <translation id="7551887455303282491">{COUNT, plural, =1 {novità} other {novità}}</translation>
 <translation id="7554791636758816595">Nuova scheda</translation>
+<translation id="7558699022767696369">Mantieni scheda attiva</translation>
 <translation id="7561196759112975576">Sempre</translation>
 <translation id="7563346045159503571">Plug-in <ph name="PLUGIN"/> aggiornato</translation>
 <translation id="7577843574270491439">Rimuovere “<ph name="PLUGIN"/>”?</translation>
@@ -1597,6 +1609,8 @@
 <translation id="7796805306130231371">Accedi per sincronizzare.</translation>
 <translation id="7809881903870848034">Questo Mac ha altri profili. Scegli con quale profilo degli altri tuoi dispositivi si sincronizza ciascuno.</translation>
 <translation id="7817365913807418989">Copiata</translation>
+<translation id="7817715832587516921">Fai clic per mostrare le schede fissate, doppio clic per modificare lo spazio</translation>
+<translation id="7820623889708833244">Mantieni attive le schede fissate e i preferiti</translation>
 <translation id="7822645360236629076">Rigoroso</translation>
 <translation id="7823847462678318479">Archiviata criptata solo su questo dispositivo; non viene mai sincronizzata e le pagine non la vedono mai. Per usare il tuo abbonamento a Claude, connettiti con Claude Code oppure, accettando i rischi indicati sotto, usa un token di <ph name="BEGIN_CODE"/>claude setup-token<ph name="END_CODE"/>.</translation>
 <translation id="7826260384602491611">Aggiunta del link…</translation>
@@ -1695,6 +1709,7 @@
 <translation id="8210837227269712628">Ora su <ph name="SITE"/></translation>
 <translation id="8212388460228771668">Leggi le richieste di un’estensione</translation>
 <translation id="8213146275062996953">Apple Intelligence è disattivato in Impostazioni di Sistema.</translation>
+<translation id="8220662252685623823">{COUNT, plural, =1 {Dopo 1 minuto} other {Dopo # minuti}}</translation>
 <translation id="8223295325435703569">Il server è configurato ma non risponde ancora. Riprova tra qualche minuto.</translation>
 <translation id="8230418182145941647">Lettura, traduzione e ortografia.</translation>
 <translation id="8232343889385851481">Unisciti con il codice di recupero</translation>
@@ -1709,7 +1724,6 @@
 <translation id="826761105961287955">Completa l’accesso nella scheda che si è aperta, poi torna qui.</translation>
 <translation id="8268597460038610895">Ricerca di aggiornamenti in corso…</translation>
 <translation id="8275038454117074363">Importa</translation>
-<translation id="8275374125384859332">Libera la memoria occupata dalle schede che non usi da un po’.</translation>
 <translation id="8281614478206966466">Novità di Compass</translation>
 <translation id="8281886186245836920">Salta</translation>
 <translation id="8290530410213615062">Impossibile acquisire questa pagina.</translation>
@@ -1721,6 +1735,7 @@
 <translation id="8316618172731049784">Invia a <ph name="DEVICE_NAME"/></translation>
 <translation id="8317831860107453716">Qualsiasi numero di persone</translation>
 <translation id="8318708350188170959">Salva nuovi file</translation>
+<translation id="8320787289384440190">{COUNT, plural, =1 {Dopo 1 ora} other {Dopo # ore}}</translation>
 <translation id="8329391358793414637">Importa un altro browser</translation>
 <translation id="8338539353319426688">Scegli l’icona di Compass per tutti i profili. Il Dock si aggiorna subito; Applicazioni può metterci un momento.</translation>
 <translation id="8341676022749656704">Il tuo server non è nell’account Cloudflare con cui hai eseguito l’accesso. Accedi con l’account in cui è stato configurato.</translation>
@@ -1775,6 +1790,7 @@
 <translation id="855081842937141170">Fissa scheda</translation>
 <translation id="8571213806525832805">Ultime 4 settimane</translation>
 <translation id="8572145142076760732">Consenti sempre a <ph name="APP_NAME"/></translation>
+<translation id="8573136103127082416">Fai clic per nascondere le schede fissate, doppio clic per modificare lo spazio</translation>
 <translation id="8586353611925512169">Nome del profilo</translation>
 <translation id="8590646061339311678">Le chat e le richieste della barra laterale vengono inviate ad Anthropic o all’endpoint indicato in Avanzate.</translation>
 <translation id="8598627376160226608">Nuova cartella live</translation>
@@ -1814,7 +1830,6 @@
 <translation id="877515298105563553">Affiancate</translation>
 <translation id="8776764111818767760">Una cartella condivisa non è più condivisa. La tua copia resta qui.</translation>
 <translation id="8779284704003916015">Consenti a Claude Code di usare i propri strumenti</translation>
-<translation id="8782952946547676069">Risparmio memoria</translation>
 <translation id="8797199551262878789">Il browser predefinito è gestito dalla tua organizzazione.</translation>
 <translation id="8797459392481275117">Non tradurre mai questo sito</translation>
 <translation id="8798099450830957504">Predefinito</translation>

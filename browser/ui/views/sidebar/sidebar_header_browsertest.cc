@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <optional>
+#include <set>
 #include <string>
 
 #include "base/files/file_path.h"
@@ -14,6 +15,7 @@
 #include "base/files/scoped_temp_dir.h"
 #include "base/functional/function_ref.h"
 #include "base/threading/thread_restrictions.h"
+#include "base/strings/stringprintf.h"
 #include "base/strings/utf_string_conversions.h"
 #include "base/test/bind.h"
 #include "base/test/run_until.h"
@@ -34,6 +36,7 @@
 #include "chrome/browser/ui/view_ids.h"
 #include "chrome/browser/ui/views/animations/tab_strip_animations.h"
 #include "chrome/browser/ui/views/bubble_anchor_util_views.h"
+#include "chrome/browser/ui/views/extensions/extension_context_menu_controller.h"
 #include "chrome/browser/ui/views/extensions/extension_popup.h"
 #include "chrome/browser/ui/views/frame/top_container_view.h"
 #include "chrome/browser/ui/views/frame/browser_view.h"
@@ -61,6 +64,7 @@
 #include "chrome/browser/ui/tabs/vertical_tab_strip_state.h"
 #include "chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h"
 #include "chrome/browser/ui/views/tabs/shared/tab_strip_combo_button.h"
+#include "chrome/browser/ui/views/tabs/shared/tab_strip_flat_edge_button.h"
 #include "chrome/browser/ui/views/toolbar/back_forward_button.h"
 #include "chrome/browser/ui/views/toolbar/toolbar_action_view.h"
 #include "chrome/browser/ui/views/toolbar/pinned_toolbar_actions_container.h"
@@ -295,6 +299,32 @@ IN_PROC_BROWSER_TEST_F(SidebarHeaderBrowserTest, ShowsNavButtonsAndPill) {
   // Upstream's combo button is unpinned by default.
   EXPECT_TRUE(header()->GetComboButton()->bounds().IsEmpty() ||
               !header()->GetComboButton()->GetVisible());
+}
+
+// Tab search and the tab groups menu, pinned before the profile loads (from
+// an older Compass, or Chrome), are unpinned as it loads: the combo button
+// doesn't show at the sidebar's edge (GitHub #57).
+IN_PROC_BROWSER_TEST_F(SidebarHeaderBrowserTest, PRE_NoComboButton) {
+  PrefService* prefs = browser()->GetProfile()->GetPrefs();
+  prefs->SetBoolean(::prefs::kTabSearchPinnedToTabstrip, true);
+  prefs->SetBoolean(::prefs::kEverythingMenuPinnedToTabstrip, true);
+}
+
+IN_PROC_BROWSER_TEST_F(SidebarHeaderBrowserTest, NoComboButton) {
+  PrefService* prefs = browser()->GetProfile()->GetPrefs();
+  EXPECT_FALSE(prefs->GetBoolean(::prefs::kTabSearchPinnedToTabstrip));
+  EXPECT_FALSE(prefs->GetBoolean(::prefs::kEverythingMenuPinnedToTabstrip));
+  ASSERT_TRUE(RunUntilLaidOut(browser_view(), [&] {
+    return header()->GetComboButton()->bounds().IsEmpty() ||
+           !header()->GetComboButton()->IsDrawn();
+  }));
+  auto* combo = views::AsViewClass<TabStripComboButton>(
+      header()->GetComboButton());
+  ASSERT_TRUE(combo);
+  for (views::View* part : {static_cast<views::View*>(combo->start_button()),
+                            static_cast<views::View*>(combo->end_button())}) {
+    EXPECT_TRUE(!part || !part->GetVisible());
+  }
 }
 
 // At the narrowest width (#35), the header's controls stay inside it, apart:
@@ -1545,6 +1575,62 @@ class SidebarHeaderSiteActionsBrowserTest : public SidebarHeaderBrowserTest {
   scoped_refptr<const extensions::Extension> extension_;
 };
 
+// More pinned extensions than fit in the header's width wrap onto more lines
+// of the row under the pill, every one shown, rather than dropping the ones
+// that don't fit (IconContainerLayout).
+IN_PROC_BROWSER_TEST_F(SidebarHeaderSiteActionsBrowserTest,
+                       PinnedExtensionsWrap) {
+  constexpr int kCount = 12;
+  std::vector<base::ScopedTempDir> dirs(kCount);
+  std::vector<std::string> ids;
+  ToolbarActionsModel* model =
+      ToolbarActionsModel::Get(browser()->GetProfile());
+  for (int i = 0; i < kCount; ++i) {
+    base::ScopedAllowBlockingForTesting allow_blocking;
+    ASSERT_TRUE(dirs[i].CreateUniqueTempDir());
+    ASSERT_TRUE(base::WriteFile(
+        dirs[i].GetPath().AppendASCII("manifest.json"),
+        base::StringPrintf(R"({"name": "Pinned %d", "version": "1",
+                               "manifest_version": 3, "action": {}})",
+                           i)));
+    scoped_refptr<const extensions::Extension> extension =
+        extensions::ChromeTestExtensionLoader(browser()->GetProfile())
+            .LoadExtension(dirs[i].GetPath());
+    ASSERT_TRUE(extension);
+    ids.push_back(extension->id());
+    model->SetActionVisibility(extension->id(), true);
+  }
+  ASSERT_TRUE(header()->ShowsPinnedExtensionsRow());
+  auto* extensions =
+      views::AsViewClass<ExtensionsToolbarDesktop>(toolbar_controls()[0]);
+  ASSERT_TRUE(extensions);
+  ASSERT_TRUE(RunUntilLaidOut(browser_view(), [&] {
+    return std::ranges::all_of(ids, [&](const std::string& id) {
+      ToolbarActionView* view = extensions->GetViewForId(id);
+      return view && view->IsDrawn() && !view->bounds().IsEmpty();
+    });
+  }));
+  // As wide as the header at most, every icon inside it but for the
+  // trailing column's overhang (the buttons' hover ends at the header's
+  // edge, as on one line), the lines' trailing edges aligned.
+  const gfx::Rect header_bounds = header()->GetBoundsInScreen();
+  EXPECT_LE(extensions->width(), header()->width());
+  std::set<int> lines;
+  std::set<int> line_ends;
+  for (const std::string& id : ids) {
+    const gfx::Rect bounds =
+        extensions->GetViewForId(id)->GetBoundsInScreen();
+    EXPECT_GE(bounds.x(), header_bounds.x()) << bounds.ToString();
+    EXPECT_LE(bounds.bottom(), header_bounds.bottom()) << bounds.ToString();
+    lines.insert(bounds.y());
+    line_ends.insert(bounds.right());
+  }
+  EXPECT_GT(lines.size(), 1u);
+  EXPECT_EQ(*line_ends.rbegin(), extensions->GetBoundsInScreen().right());
+  EXPECT_GE(extensions->GetBoundsInScreen().y(),
+            header()->pill_for_testing()->GetBoundsInScreen().bottom());
+}
+
 IN_PROC_BROWSER_TEST_F(SidebarHeaderSiteActionsBrowserTest, NoRowUnderThePill) {
   views::View* pill = header()->pill_for_testing();
   ASSERT_TRUE(RunUntilLaidOut(browser_view(), [&] { return pill->IsDrawn(); }));
@@ -1644,6 +1730,11 @@ IN_PROC_BROWSER_TEST_F(SidebarHeaderSiteActionsBrowserTest,
     return tile->GetTooltipText().find(u"Popup") != std::u16string::npos;
   });
   ASSERT_NE(it, tiles.end());
+  // A right click: the extension's menu, as on its toolbar button.
+  auto* menu =
+      static_cast<ExtensionContextMenuController*>((*it)->context_menu_controller());
+  ASSERT_TRUE(menu);
+  EXPECT_FALSE(menu->IsMenuRunning());
 
   // The extension's popup opens, pointing at site info, and the popup closes.
   Click(*it);
